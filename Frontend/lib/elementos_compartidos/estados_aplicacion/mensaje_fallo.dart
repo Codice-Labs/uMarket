@@ -18,5 +18,40 @@ String mensajeDeFallo(Object fallo, {required String porDefecto}) {
   if (texto.contains('STOCK_INVALIDO')) {
     return 'Para volver a publicarla hace falta al menos una unidad.';
   }
+  // U market Pro.
+  if (texto.contains('SIN_PRO')) {
+    return 'Esto es de U market Pro, y tu cuenta no lo tiene.';
+  }
+  if (texto.contains('INSUMOS_INSUFICIENTES')) {
+    // "PostgrestException(message: INSUMOS_INSUFICIENTES: Queso, Harina,
+    // code: 22023, ...)": lo que falta va hasta ", code:".
+    final faltan = RegExp(
+      r'INSUMOS_INSUFICIENTES: (.+?)(?=, code:|\)$|$)',
+    ).firstMatch(texto)?.group(1);
+    return faltan == null
+        ? 'No te alcanzan los insumos para esa tanda.'
+        : 'No te alcanza: falta ${faltan.toLowerCase()}.';
+  }
+  if (texto.contains('STOCK_INSUFICIENTE')) {
+    return 'No tienes tantas unidades: revisa el stock.';
+  }
+  if (texto.contains('INSUMO_REPETIDO')) {
+    return 'Ya tienes un insumo con ese nombre.';
+  }
+  if (texto.contains('SIN_RECETA')) {
+    return 'Primero arma la receta: qué lleva y cuánto rinde una tanda.';
+  }
+  if (texto.contains('RINDE_INVALIDO')) {
+    return 'Escribe cuántas unidades salen de una tanda.';
+  }
+  if (texto.contains('CANTIDAD_INVALIDA')) {
+    return 'Revisa la cantidad: tiene que ser mayor que cero.';
+  }
+  if (texto.contains('COSTO_INVALIDO')) {
+    return 'Revisa el costo: no puede ser negativo.';
+  }
+  if (texto.contains('VARIANTE_INEXISTENTE')) {
+    return 'Esa variante ya no existe: elige otra.';
+  }
   return porDefecto;
 }

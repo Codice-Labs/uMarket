@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../../finanzas_local/pantalla/pantalla_finanzas_local.dart';
 import '../../inicio_marketplace/modelos/producto_marketplace.dart';
+import '../../negocio_pro/diseno/acceso_pro_mi_local.dart';
 import '../../publicar_producto/logica/vigencia_publicacion.dart';
 import '../../visualizaciones/indicador_vistas.dart';
 import '../diseno/dialogo_producto.dart';
@@ -218,6 +219,8 @@ class PantallaMiLocal extends StatelessWidget {
                   ),
                 ),
               ),
+              // Solo aparece si la cuenta tiene Pro (hoy, los creadores).
+              AccesoProMiLocal(localId: local.id, nombreLocal: local.nombre),
               const SizedBox(height: 22),
             ],
             _Encabezado(controlador: controlador),

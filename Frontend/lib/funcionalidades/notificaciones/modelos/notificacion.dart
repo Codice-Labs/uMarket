@@ -64,6 +64,8 @@ class Notificacion {
     'ubicacion_pendiente' => Icons.location_on_outlined,
     'egresado_por_verificar' ||
     'egresado_resuelto' => Icons.workspace_premium_outlined,
+    'stock_bajo' => Icons.inventory_2_outlined,
+    'insumo_bajo' => Icons.kitchen_outlined,
     _ => Icons.notifications_none_rounded,
   };
 }

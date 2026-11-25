@@ -24,13 +24,7 @@ class RepositorioFinanzasLocal {
           .select('name, emoji, view_count')
           .eq('store_id', localId),
       cliente.from('stores').select('view_count').eq('id', localId).single(),
-      cliente
-          .from('quick_sales')
-          .select(
-            'product_name, product_emoji, unit_price, quantity, total, '
-            'created_at',
-          )
-          .eq('store_id', localId),
+      _ventasRapidas(cliente, localId),
     ]);
 
     final pedidos = (resultados[0] as List).cast<Map<String, dynamic>>();
@@ -162,6 +156,27 @@ class RepositorioFinanzasLocal {
           {'fecha': _fecha(dia), 'ingresos': ingresosPorDia[_fecha(dia)] ?? 0},
       ],
     });
+  }
+
+  /// Las ventas rapidas (las que registra el atajo del iPhone) son un extra:
+  /// su tabla todavia no existe en la base, y cuando la consulta fallaba se
+  /// caia la pantalla entera con "No pudimos cargar tus finanzas". Sin ellas,
+  /// las finanzas se muestran igual con los pedidos.
+  Future<List<Map<String, dynamic>>> _ventasRapidas(
+    SupabaseClient cliente,
+    String localId,
+  ) async {
+    try {
+      return await cliente
+          .from('quick_sales')
+          .select(
+            'product_name, product_emoji, unit_price, quantity, total, '
+            'created_at',
+          )
+          .eq('store_id', localId);
+    } on PostgrestException {
+      return const [];
+    }
   }
 
   String _fecha(DateTime fecha) =>
