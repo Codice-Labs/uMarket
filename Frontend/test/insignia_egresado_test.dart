@@ -318,7 +318,7 @@ void main() {
     final controlador = ControladorInicioMarketplace(_RepositorioFalso());
     addTearDown(controlador.dispose);
     final carga = controlador.cargar();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(ControladorInicioMarketplace.esperaVisual);
     await carga;
 
     await tester.pumpWidget(

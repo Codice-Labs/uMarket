@@ -53,6 +53,11 @@ class ControladorInicioMarketplace extends ChangeNotifier {
   /// Cuanto se espera a que se deje de escribir para preguntarle a la base.
   static const esperaBusqueda = Duration(milliseconds: 350);
 
+  /// Lo minimo que se ve el esqueleto de carga al abrir el inicio, aunque
+  /// los datos lleguen antes. Las pruebas esperan esto: con un numero fijo
+  /// se quedaban esperando para siempre cuando este tiempo cambio.
+  static const esperaVisual = Duration(milliseconds: 2200);
+
   /// Catálogo sin filtros para construir resultados separados.
   List<ProductoMarketplace> get catalogoCompleto =>
       _todas.isEmpty ? estado.publicaciones : List.unmodifiable(_todas);
@@ -140,7 +145,7 @@ class ControladorInicioMarketplace extends ChangeNotifier {
     estado = estado.copiarCon(cargando: true);
     notifyListeners();
     final esperaVisual = Future<void>.delayed(
-      const Duration(milliseconds: 2200),
+      ControladorInicioMarketplace.esperaVisual,
     );
 
     try {

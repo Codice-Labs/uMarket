@@ -18,7 +18,7 @@ void main() {
 
   Future<void> cargar(WidgetTester tester) async {
     final carga = controlador.cargar();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(ControladorInicioMarketplace.esperaVisual);
     await carga;
     redibujos = 0;
     repositorio.consultas = 0;
