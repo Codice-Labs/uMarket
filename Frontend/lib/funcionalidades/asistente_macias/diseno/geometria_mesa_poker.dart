@@ -10,10 +10,49 @@ import '../logica/coreografia_poker.dart';
 /// se dibujan ahi: cuando una carta termina de volar y aparece la de la mesa,
 /// estan en el mismo lugar, del mismo tamaño y con el mismo giro.
 class GeometriaMesa {
-  GeometriaMesa(this.tamano, {int? yo}) : _yo = yo ?? 0;
+  /// [ocupados]: los asientos con alguien. Con pocos en la mesa se reparten
+  /// alrededor del paño (en la de dos, el otro queda enfrente y no al lado),
+  /// y los libres van a los lugares que sobran.
+  GeometriaMesa(this.tamano, {int? yo, Iterable<int>? ocupados})
+    : _yo = yo ?? 0,
+      _lugarDe = _repartir(yo ?? 0, ocupados);
 
   final Size tamano;
   final int _yo;
+  final List<int>? _lugarDe;
+
+  /// Que lugares usan los que estan sentados, segun cuantos son.
+  static const _repartos = {
+    2: [0, 3],
+    3: [0, 2, 4],
+    4: [0, 1, 3, 5],
+    5: [0, 1, 2, 4, 5],
+  };
+
+  static List<int>? _repartir(int yo, Iterable<int>? ocupados) {
+    if (ocupados == null) return null;
+    int orden(int posicion) => (posicion - yo + 6) % 6;
+    final llenos = ocupados.where((p) => p >= 0 && p < 6).toSet().toList()
+      ..sort((a, b) => orden(a).compareTo(orden(b)));
+    final reparto = _repartos[llenos.length];
+    if (reparto == null) return null;
+    final sobran = [
+      for (var l = 0; l < 6; l++)
+        if (!reparto.contains(l)) l,
+    ];
+    final vacios = [
+      for (var k = 0; k < 6; k++)
+        if (!llenos.contains((yo + k) % 6)) (yo + k) % 6,
+    ];
+    final lugarDe = List.filled(6, 0);
+    for (final (i, p) in llenos.indexed) {
+      lugarDe[p] = reparto[i];
+    }
+    for (final (i, p) in vacios.indexed) {
+      lugarDe[p] = sobran[i];
+    }
+    return lugarDe;
+  }
 
   static const anchoAsiento = 92.0;
   static const altoAsiento = 124.0;
@@ -51,7 +90,7 @@ class GeometriaMesa {
 
   /// La caja de un asiento, sin salirse de la pantalla.
   Rect cajaAsiento(int posicion) {
-    final lugar = _lugares[(posicion - _yo + 6) % 6];
+    final lugar = _lugares[this.lugar(posicion)];
     final punto = Offset(
       pano.left + lugar.dx * pano.width,
       pano.top + lugar.dy * pano.height,
@@ -72,7 +111,7 @@ class GeometriaMesa {
 
   /// El lugar alrededor de la mesa: 0 abajo (el mio), 1 y 2 a la
   /// izquierda, 3 arriba, 4 y 5 a la derecha.
-  int lugar(int posicion) => (posicion - _yo + 6) % 6;
+  int lugar(int posicion) => _lugarDe?[posicion] ?? (posicion - _yo + 6) % 6;
 
   /// Hacia que lado queda el centro de la mesa, mirando desde el asiento:
   /// las cartas y el boton van de ese lado, lejos de la etiqueta y la placa.
