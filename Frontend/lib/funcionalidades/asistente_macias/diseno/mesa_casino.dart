@@ -303,16 +303,20 @@ class BotonMesa extends StatelessWidget {
                         Icon(icono, size: chico ? 16 : 19, color: color),
                       if (icono != null && texto.isNotEmpty)
                         SizedBox(width: chico ? 4 : 7),
+                      // Si no entra (360 de ancho, letra grande), la palabra
+                      // se achica entera en vez de cortarse en "Giran...".
                       if (texto.isNotEmpty)
                         Flexible(
-                          child: Text(
-                            texto,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: color,
-                              fontWeight: FontWeight.w900,
-                              fontSize: chico ? 13 : 15,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              texto,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: color,
+                                fontWeight: FontWeight.w900,
+                                fontSize: chico ? 13 : 15,
+                              ),
                             ),
                           ),
                         ),
