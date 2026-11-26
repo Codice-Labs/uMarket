@@ -355,11 +355,18 @@ class PintorPano extends CustomPainter {
         case TipoApuesta.rojo || TipoApuesta.negro:
           _rombo(
             canvas,
-            caja.center,
-            math.min(caja.width * .62, caja.height * .5),
+            Offset(caja.center.dx, caja.top + caja.height * .28),
+            math.min(caja.width * .42, caja.height * .38),
             apuesta.tipo == TipoApuesta.rojo
                 ? ColoresRuleta.rojo
                 : ColoresRuleta.negro,
+          );
+          _escribir(
+            canvas,
+            apuesta.nombre.toUpperCase(),
+            Offset(caja.center.dx, caja.top + caja.height * .72),
+            chica,
+            _texto,
           );
         default:
           _escribir(
