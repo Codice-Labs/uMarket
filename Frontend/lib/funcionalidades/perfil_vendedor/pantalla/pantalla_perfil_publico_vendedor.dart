@@ -129,6 +129,7 @@ class _PantallaPerfilPublicoVendedorState
         title: NombreConInsignia(
           nombre,
           egresado: local.vendedorEgresado,
+          usuarioId: local.duenoId,
           estilo: TextStyle(color: colorContenido, fontWeight: FontWeight.w900),
         ),
       ),
@@ -168,6 +169,7 @@ class _PantallaPerfilPublicoVendedorState
                                 NombreConInsignia(
                                   nombre,
                                   egresado: local.vendedorEgresado,
+                                  usuarioId: local.duenoId,
                                   estilo: TextStyle(
                                     color: colorContenido,
                                     fontSize: 16,
@@ -712,7 +714,10 @@ class _Publicacion extends StatelessWidget {
     openShape: const RoundedRectangleBorder(),
     openBuilder: (_, _) => PantallaDetalleProducto(
       producto: producto,
-      local: local,
+      // El local de la publicacion y no el del perfil: una persona puede
+      // tener espacio personal y negocio, y al perfil se llega tambien desde
+      // el buscador sin ningun local (ver PersonaMarketplace.comoEspacio).
+      local: producto.local ?? local,
       // Ya se viene del perfil de quien vende: el enlace volveria a
       // apilar la pantalla de la que se acaba de salir.
       vendedorNavegable: false,

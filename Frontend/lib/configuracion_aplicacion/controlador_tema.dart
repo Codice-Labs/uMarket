@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:web/web.dart' as web;
 
-import 'configuracion_tema.dart';
+import 'barra_sistema.dart';
 
 /// Preferencia de tema del usuario, recordada entre sesiones.
 ///
@@ -22,52 +20,32 @@ class ControladorTema extends ChangeNotifier {
   bool get esOscuro => modo == ThemeMode.dark;
 
   Future<void> cargar() async {
-    final prefs = await SharedPreferences.getInstance();
-    modo = (prefs.getBool(_clave) ?? false) ? ThemeMode.dark : ThemeMode.light;
-    _sincronizarBarraDelSistema();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      modo = (prefs.getBool(_clave) ?? false)
+          ? ThemeMode.dark
+          : ThemeMode.light;
+    } catch (_) {
+      // Sin preferencias guardadas (o sin poder leerlas) queda el claro.
+    }
+    _sincronizar();
     notifyListeners();
   }
 
   Future<void> cambiar({required bool oscuro}) async {
     modo = oscuro ? ThemeMode.dark : ThemeMode.light;
-    _sincronizarBarraDelSistema();
+    _sincronizar();
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_clave, oscuro);
   }
 
-  /// Instalada como PWA, la franja de la barra de estado toma su color de la
-  /// etiqueta `theme-color`. Si queda fija, se ve una banda de otro color
-  /// arriba y la app parece recortada; aqui se hace seguir al tema activo.
-  void _sincronizarBarraDelSistema() {
-    if (!kIsWeb) return;
-
-    final color = _aHex(
-      esOscuro ? ConfiguracionTema.fondoOscuro : ConfiguracionTema.fondo,
-    );
-
-    // NodeList no es iterable en Dart: se recorre por indice.
-    final etiquetas = web.document.querySelectorAll('meta[name="theme-color"]');
-    for (var i = 0; i < etiquetas.length; i++) {
-      (etiquetas.item(i) as web.Element?)?.setAttribute('content', color);
-    }
-
-    // iOS toma el color que rodea la barra de estado de la capa HTML real,
-    // no del Scaffold de Flutter. Mantener estas superficies sincronizadas
-    // evita la franja clara/gris al usar el tema oscuro.
-    if (web.document.documentElement case final web.HTMLElement raiz) {
-      raiz.style.setProperty('--app-background', color);
-      raiz.style.backgroundColor = color;
-    }
-    web.document.body?.style.backgroundColor = color;
-
-    final vistaFlutter = web.document.querySelector('flutter-view');
-    if (vistaFlutter case final web.HTMLElement vista) {
-      vista.style.backgroundColor = color;
+  void _sincronizar() {
+    try {
+      sincronizarBarraDelSistema(oscuro: esOscuro);
+    } catch (_) {
+      // Es un adorno: si el sistema no responde, la app sigue igual.
     }
   }
-
-  static String _aHex(Color color) =>
-      '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 }

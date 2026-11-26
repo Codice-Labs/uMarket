@@ -76,7 +76,7 @@ class _MenuDesplegableAplicacionState extends State<MenuDesplegableAplicacion> {
     final tema = Theme.of(context);
     final oscuro = tema.brightness == Brightness.dark;
     final fondo = oscuro
-        ? const Color(0xFF474646)
+        ? ConfiguracionTema.superficieOscura
         : ConfiguracionTema.cremaSuperficie;
 
     return SizedBox(
@@ -106,7 +106,7 @@ class _MenuDesplegableAplicacionState extends State<MenuDesplegableAplicacion> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: oscuro
-                                ? const Color(0xFF474646)
+                                ? ConfiguracionTema.superficieOscuraAlta
                                 : ConfiguracionTema.cremaSuperficie,
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -202,7 +202,8 @@ class _MenuDesplegableAplicacionState extends State<MenuDesplegableAplicacion> {
                                         isDense: true,
                                         filled: true,
                                         fillColor: oscuro
-                                            ? const Color(0xFF474646)
+                                            ? ConfiguracionTema
+                                                  .superficieOscuraAlta
                                             : ConfiguracionTema.cremaSuperficie,
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Seis casillas para escribir o pegar el código que llegó al correo.
 class CampoCodigoVerificacion extends StatefulWidget {
@@ -53,7 +54,8 @@ class _CampoCodigoVerificacionState extends State<CampoCodigoVerificacion> {
   @override
   Widget build(BuildContext context) {
     const verde = Color(0xFF2E7D32);
-    const grafito = Color(0xFF474646);
+    // La tinta de las casillas: grafito en claro, crema en oscuro.
+    final grafito = context.colorTexto;
     const gris = Color(0xFFBBBCA7);
     final tema = Theme.of(context);
     final digitos = _controlador.text;

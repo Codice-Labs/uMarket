@@ -4,6 +4,7 @@ import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../datos/repositorio_finanzas_local.dart';
 import '../modelos/resumen_finanzas.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 class PantallaFinanzasLocal extends StatefulWidget {
   const PantallaFinanzasLocal({required this.localId, super.key});
@@ -28,9 +29,9 @@ class _PantallaFinanzasLocalState extends State<PantallaFinanzasLocal> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFE6E1D5),
+    backgroundColor: _fondo(context),
     appBar: AppBar(
-      backgroundColor: const Color(0xFFE6E1D5),
+      backgroundColor: _fondo(context),
       surfaceTintColor: Colors.transparent,
       title: const Text(
         'Mis finanzas',
@@ -49,7 +50,7 @@ class _PantallaFinanzasLocalState extends State<PantallaFinanzasLocal> {
         }
         return RefreshIndicator.adaptive(
           onRefresh: _actualizar,
-          color: const Color(0xFF474646),
+          color: context.colorTexto,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
@@ -67,6 +68,23 @@ class _PantallaFinanzasLocalState extends State<PantallaFinanzasLocal> {
     ),
   );
 }
+
+/// Crema en claro, como siempre; en oscuro, el grafito del tema.
+Color _fondo(BuildContext context) =>
+    context.segunTema(ConfiguracionTema.crema, ConfiguracionTema.fondoOscuro);
+
+/// Las tarjetas: crema sobre crema en claro (con su borde apenas), y en
+/// oscuro un paso mas claras que el fondo.
+Color _tarjeta(BuildContext context) => context.segunTema(
+  ConfiguracionTema.crema,
+  ConfiguracionTema.superficieOscura,
+);
+
+/// La tarjeta grafito de arriba y la de visitas; en oscuro, la superficie.
+Color _grafito(BuildContext context) => context.segunTema(
+  ConfiguracionTema.grafito,
+  ConfiguracionTema.superficieOscura,
+);
 
 class _ContenidoFinanzas extends StatelessWidget {
   const _ContenidoFinanzas({required this.resumen});
@@ -88,7 +106,7 @@ class _ContenidoFinanzas extends StatelessWidget {
               icono: Icons.today_rounded,
               etiqueta: 'Ventas de hoy',
               valor: _dinero(resumen.ingresosHoy),
-              color: const Color(0xFF474646),
+              color: context.colorTexto,
             ),
           ),
           const SizedBox(width: 12),
@@ -97,7 +115,7 @@ class _ContenidoFinanzas extends StatelessWidget {
               icono: Icons.receipt_long_rounded,
               etiqueta: 'Registradas',
               valor: '${resumen.pedidosCompletados}',
-              color: const Color(0xFF848381),
+              color: context.colorTextoSuave,
             ),
           ),
         ],
@@ -120,7 +138,7 @@ class _ContenidoFinanzas extends StatelessWidget {
         etiqueta: 'Más vendido',
         nombre: resumen.nombreProductoMasVendido,
         detalle: '${resumen.unidadesProductoMasVendido} unidades',
-        color: const Color(0xFF474646),
+        color: context.colorTexto,
       ),
       const SizedBox(height: 10),
       _TarjetaProducto(
@@ -128,7 +146,7 @@ class _ContenidoFinanzas extends StatelessWidget {
         etiqueta: 'Más visto',
         nombre: resumen.nombreProductoMasVisto,
         detalle: '${resumen.vistasProductoMasVisto} vistas',
-        color: const Color(0xFF848381),
+        color: context.colorTextoSuave,
       ),
       const SizedBox(height: 12),
       _CuadriculaRendimiento(resumen: resumen),
@@ -152,11 +170,7 @@ class _TarjetaBalance extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF474646), Color(0xFF474646)],
-      ),
+      color: _grafito(context),
       borderRadius: BorderRadius.circular(28),
       boxShadow: const [
         BoxShadow(
@@ -264,7 +278,7 @@ class _MetricaCompacta extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Color(0xFFE6E1D5),
+      color: _tarjeta(context),
       borderRadius: BorderRadius.circular(22),
       border: Border.all(color: const Color(0x0D474646)),
     ),
@@ -281,7 +295,7 @@ class _MetricaCompacta extends StatelessWidget {
         const SizedBox(height: 3),
         Text(
           etiqueta,
-          style: const TextStyle(color: Color(0xFF848381), fontSize: 11.5),
+          style: TextStyle(color: context.colorTextoSuave, fontSize: 11.5),
         ),
       ],
     ),
@@ -308,7 +322,7 @@ class _TituloSeccion extends StatelessWidget {
       const SizedBox(height: 2),
       Text(
         subtitulo,
-        style: const TextStyle(color: Color(0xFF848381), fontSize: 12.5),
+        style: TextStyle(color: context.colorTextoSuave, fontSize: 12.5),
       ),
     ],
   );
@@ -330,7 +344,7 @@ class _GraficoSemanal extends StatelessWidget {
       height: 210,
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 14),
       decoration: BoxDecoration(
-        color: Color(0xFFE6E1D5),
+        color: _tarjeta(context),
         borderRadius: BorderRadius.circular(24),
       ),
       child: datos.isEmpty
@@ -348,8 +362,8 @@ class _GraficoSemanal extends StatelessWidget {
                           if (punto.ingresos > 0)
                             Text(
                               punto.ingresos.toStringAsFixed(0),
-                              style: const TextStyle(
-                                color: Color(0xFF474646),
+                              style: TextStyle(
+                                color: context.colorTexto,
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -361,10 +375,16 @@ class _GraficoSemanal extends StatelessWidget {
                                 ? 8
                                 : 112 * (punto.ingresos / maximo).clamp(.07, 1),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                colors: [Color(0xFF474646), Color(0xFFBBBCA7)],
+                                colors: [
+                                  context.colorTexto,
+                                  context.segunTema(
+                                    ConfiguracionTema.salviaClara,
+                                    const Color(0xFF6B70A8),
+                                  ),
+                                ],
                               ),
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -372,8 +392,8 @@ class _GraficoSemanal extends StatelessWidget {
                           const SizedBox(height: 9),
                           Text(
                             _dias[punto.fecha.weekday - 1],
-                            style: const TextStyle(
-                              color: Color(0xFF848381),
+                            style: TextStyle(
+                              color: context.colorTextoSuave,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -406,7 +426,7 @@ class _TarjetaProducto extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(15),
     decoration: BoxDecoration(
-      color: Color(0xFFE6E1D5),
+      color: _tarjeta(context),
       borderRadius: BorderRadius.circular(22),
     ),
     child: Row(
@@ -451,8 +471,8 @@ class _TarjetaProducto extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           detalle,
-          style: const TextStyle(
-            color: Color(0xFF848381),
+          style: TextStyle(
+            color: context.colorTextoSuave,
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
           ),
@@ -546,7 +566,7 @@ class _DatoRendimiento extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(15),
     decoration: BoxDecoration(
-      color: Color(0xFFE6E1D5),
+      color: _tarjeta(context),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
@@ -555,14 +575,14 @@ class _DatoRendimiento extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icono, color: const Color(0xFF474646), size: 18),
+            Icon(icono, color: context.colorTexto, size: 18),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
                 etiqueta,
                 maxLines: 1,
-                style: const TextStyle(
-                  color: Color(0xFF848381),
+                style: TextStyle(
+                  color: context.colorTextoSuave,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
@@ -578,7 +598,13 @@ class _DatoRendimiento extends StatelessWidget {
         ),
         Text(
           detalle,
-          style: const TextStyle(color: Color(0xFF969A82), fontSize: 10),
+          style: TextStyle(
+            color: context.segunTema(
+              ConfiguracionTema.salvia,
+              ConfiguracionTema.textoSecundarioOscuro,
+            ),
+            fontSize: 10,
+          ),
         ),
       ],
     ),
@@ -598,7 +624,7 @@ class _TarjetaVisitas extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF474646),
+        color: _grafito(context),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
@@ -656,11 +682,7 @@ class _ErrorFinanzas extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.query_stats_rounded,
-            size: 48,
-            color: Color(0xFF474646),
-          ),
+          Icon(Icons.query_stats_rounded, size: 48, color: context.colorTexto),
           const SizedBox(height: 14),
           const Text('No pudimos cargar tus finanzas.'),
           const SizedBox(height: 12),

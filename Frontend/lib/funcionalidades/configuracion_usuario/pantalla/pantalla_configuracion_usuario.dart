@@ -18,6 +18,7 @@ import '../diseno/opcion_cuenta_institucional.dart';
 import '../diseno/opcion_egresado.dart';
 import '../diseno/opcion_notificaciones.dart';
 import '../diseno/opcion_privacidad.dart';
+import '../diseno/opcion_tema_aplicacion.dart';
 import '../datos/repositorio_publicidad_admin.dart';
 
 /// Perfil y preferencias organizados en tarjetas agrupadas.
@@ -50,7 +51,7 @@ class _PantallaConfiguracionUsuarioState
     animation: ControladorInstalacion.instancia,
     builder: (context, _) {
       return ColoredBox(
-        color: Colors.white,
+        color: _colores(context).fondo,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(18, 20, 18, 126),
           child: Center(
@@ -113,6 +114,7 @@ class _PantallaConfiguracionUsuarioState
                       const OpcionNotificaciones(),
                       if (ControladorInstalacion.instancia.disponible)
                         const OpcionInstalarApp(),
+                      const OpcionTemaAplicacion(),
                       const OpcionAyuda(),
                       const OpcionAcercaDe(),
                     ],
@@ -137,6 +139,13 @@ class _PantallaConfiguracionUsuarioState
   );
 }
 
+/// Blanco y negro en claro, como lo dejo Lucas; en oscuro, crema sobre el
+/// grafito del tema.
+({Color fondo, Color contenido}) _colores(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? (fondo: ConfiguracionTema.fondoOscuro, contenido: ConfiguracionTema.crema)
+    : (fondo: Colors.white, contenido: Colors.black);
+
 class _GrupoAjustes extends StatelessWidget {
   const _GrupoAjustes({required this.titulo, required this.opciones});
 
@@ -145,11 +154,11 @@ class _GrupoAjustes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const colorContenido = Colors.black;
+    final (:fondo, contenido: colorContenido) = _colores(context);
 
     final temaGrupo = Theme.of(context).copyWith(
       dividerColor: colorContenido,
-      listTileTheme: const ListTileThemeData(
+      listTileTheme: ListTileThemeData(
         iconColor: colorContenido,
         textColor: colorContenido,
         titleTextStyle: TextStyle(
@@ -162,7 +171,7 @@ class _GrupoAjustes extends StatelessWidget {
           fontSize: 12,
           height: 1.2,
         ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 20),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
         minLeadingWidth: 28,
         minTileHeight: 72,
       ),
@@ -184,7 +193,7 @@ class _GrupoAjustes extends StatelessWidget {
           padding: const EdgeInsets.only(left: 14, bottom: 10),
           child: Text(
             titulo.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               color: colorContenido,
               fontSize: 13,
               fontWeight: FontWeight.w800,
@@ -193,7 +202,7 @@ class _GrupoAjustes extends StatelessWidget {
           ),
         ),
         Material(
-          color: Colors.white,
+          color: fondo,
           borderRadius: BorderRadius.circular(27),
           clipBehavior: Clip.antiAlias,
           child: Theme(
@@ -202,7 +211,7 @@ class _GrupoAjustes extends StatelessWidget {
               children: [
                 for (var i = 0; i < opciones.length; i++) ...[
                   IconTheme(
-                    data: const IconThemeData(color: colorContenido, size: 26),
+                    data: IconThemeData(color: colorContenido, size: 26),
                     child: opciones[i],
                   ),
                   if (i < opciones.length - 1)

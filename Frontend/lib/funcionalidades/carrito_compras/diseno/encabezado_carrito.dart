@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
+
 class EncabezadoCarrito extends StatelessWidget {
   const EncabezadoCarrito({required this.alCerrar, super.key});
 
@@ -15,7 +17,7 @@ class EncabezadoCarrito extends StatelessWidget {
           'Detalle del carrito',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF474646),
+            color: context.colorTexto,
           ),
         ),
         Align(
@@ -27,7 +29,7 @@ class EncabezadoCarrito extends StatelessWidget {
               backgroundColor: Theme.of(
                 context,
               ).colorScheme.surfaceContainerHighest,
-              foregroundColor: const Color(0xFF474646),
+              foregroundColor: context.colorTexto,
             ),
             icon: const Icon(Icons.close_rounded, size: 22),
           ),

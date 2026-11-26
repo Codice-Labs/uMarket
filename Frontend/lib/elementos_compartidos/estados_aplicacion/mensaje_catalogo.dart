@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Aviso con reintento para cuando una carga del backend falla.
 ///
@@ -25,14 +26,14 @@ class MensajeCatalogo extends StatelessWidget {
         Text(
           mensaje,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFF848381), height: 1.4),
+          style: TextStyle(color: context.colorTextoSuave, height: 1.4),
         ),
         const SizedBox(height: 18),
         OutlinedButton.icon(
           onPressed: alReintentar,
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF474646),
-            side: const BorderSide(color: Color(0xFF848381), width: 1.4),
+            foregroundColor: context.colorTexto,
+            side: BorderSide(color: context.colorTextoSuave, width: 1.4),
             shape: const StadiumBorder(),
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           ),

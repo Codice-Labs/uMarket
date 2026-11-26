@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
+import '../../../elementos_compartidos/insignias/insignia_pro.dart';
 import '../modelos/usuario_upsa.dart';
 import '../pantalla/pantalla_editar_perfil.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Encabezado de perfil centrado de la pantalla de ajustes.
 class TarjetaPerfilUsuario extends StatelessWidget {
@@ -27,30 +29,40 @@ class TarjetaPerfilUsuario extends StatelessWidget {
         Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
-              width: 132,
-              height: 132,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: esOscuro
-                    ? const Color(0xFF474646)
-                    : const Color(0xFFE6E1D5),
-                shape: BoxShape.circle,
+            ListenableBuilder(
+              listenable: InsigniasPro.instancia,
+              builder: (context, foto) => AnilloPro(
+                activo: InsigniasPro.instancia.esPro(usuarioActualId()),
+                grosor: 3.5,
+                child: foto!,
               ),
-              child: switch (usuario.avatarUrl) {
-                final String url => Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => _Inicial(usuario: usuario),
+              child: Container(
+                width: 132,
+                height: 132,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: esOscuro
+                      ? ConfiguracionTema.superficieOscuraAlta
+                      : const Color(0xFFE6E1D5),
+                  shape: BoxShape.circle,
                 ),
-                _ => _Inicial(usuario: usuario),
-              },
+                child: switch (usuario.avatarUrl) {
+                  final String url => Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => _Inicial(usuario: usuario),
+                  ),
+                  _ => _Inicial(usuario: usuario),
+                },
+              ),
             ),
             Positioned(
               right: -3,
               bottom: 5,
               child: Material(
-                color: esOscuro ? const Color(0xFF474646) : Color(0xFFE6E1D5),
+                color: esOscuro
+                    ? ConfiguracionTema.superficieOscuraAlta
+                    : Color(0xFFE6E1D5),
                 shape: const CircleBorder(),
                 elevation: 2,
                 child: InkWell(
@@ -74,6 +86,7 @@ class TarjetaPerfilUsuario extends StatelessWidget {
         NombreConInsignia(
           usuario.nombre,
           egresado: usuario.esEgresadoVerificado,
+          usuarioId: usuarioActualId(),
           textAlign: TextAlign.center,
           estilo: TextStyle(
             color: colorTexto,
@@ -110,11 +123,11 @@ class TarjetaPerfilUsuario extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             foregroundColor: colorTexto,
             backgroundColor: esOscuro
-                ? const Color(0xFF474646)
+                ? ConfiguracionTema.superficieOscuraAlta
                 : const Color(0xFFE6E1D5),
             side: BorderSide(
               color: esOscuro
-                  ? const Color(0xFF474646)
+                  ? ConfiguracionTema.superficieOscuraAlta
                   : const Color(0xFFE6E1D5),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),

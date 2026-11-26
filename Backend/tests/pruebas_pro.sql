@@ -460,6 +460,19 @@ begin
     format('select * from public.pro_lineas_de_venta(%L, now() - interval ''1 day'', now())', v_local),
     'Las lineas de venta crudas no se llaman directo');
 
+  -- --------------------------------------------------------------------------
+  raise notice '--- La insignia, a la vista';
+  perform pg_temp.actuar_como(v_comprador);
+  perform pg_temp.afirmar(
+    (select array_agg(u order by u) from unnest(public.quienes_son_pro(
+       array[v_creador, v_vendedor, v_regalo, v_vencido, v_creador])) u)
+    = (select array_agg(u order by u) from unnest(array[v_creador, v_regalo]) u),
+    'Cualquiera ve quien es Pro (el creador y el regalo vigente), sin repetir');
+  perform set_config('role', 'anon', true);
+  perform pg_temp.afirmar_sin_permiso(
+    format('select public.quienes_son_pro(array[%L]::uuid[])', v_creador),
+    'Sin sesion no se pregunta');
+
   perform pg_temp.actuar_como(v_creador);
   perform public.pro_borrar_insumo(v_almidon);
   perform pg_temp.actuar_como_admin();

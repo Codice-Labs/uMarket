@@ -53,11 +53,10 @@ abstract final class EstiloTarjetaProducto {
   static bool _esOscuro(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  static Color _principal(BuildContext context) => _esOscuro(context)
-      ? ConfiguracionTema.crema
-      : ConfiguracionTema.grafito;
+  static Color _principal(BuildContext context) =>
+      _esOscuro(context) ? ConfiguracionTema.crema : ConfiguracionTema.grafito;
 
   static Color _secundario(BuildContext context) => _esOscuro(context)
-      ? ConfiguracionTema.salviaClara
+      ? ConfiguracionTema.textoSecundarioOscuro
       : ConfiguracionTema.grisCalido;
 }

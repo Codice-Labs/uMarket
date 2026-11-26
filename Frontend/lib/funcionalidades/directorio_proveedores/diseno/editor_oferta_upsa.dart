@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../datos/repositorio_directorio.dart';
 import '../modelos/proveedor_upsa.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Si el negocio aparece en el directorio de la UPSA, y que le ofrece.
 ///
@@ -156,7 +157,7 @@ class _EditorOfertaUpsaState extends State<EditorOfertaUpsa> {
           child: FilledButton(
             onPressed: _guardando ? null : _guardar,
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF474646),
+              backgroundColor: context.colorPrincipal,
               shape: const StadiumBorder(),
             ),
             child: Text(_guardando ? 'Guardando…' : 'Guardar'),

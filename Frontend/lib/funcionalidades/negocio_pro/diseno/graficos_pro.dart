@@ -112,8 +112,8 @@ class _GraficoVentasProState extends State<GraficoVentasPro> {
                             if (tramo.ganancia != null) ...[
                               TextSpan(
                                 text: '  ·  ${bs(tramo.ganancia!)}',
-                                style: const TextStyle(
-                                  color: ColoresPro.oroOscuro,
+                                style: TextStyle(
+                                  color: ColoresPro.of(context).acentoTexto,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
@@ -156,6 +156,7 @@ class _GraficoVentasProState extends State<GraficoVentasPro> {
                       avance: avance,
                       elegido: _elegido,
                       colorBarra: colores.barra,
+                      colorGanado: colores.acento,
                       colorLinea: colores.borde,
                     ),
                   ),
@@ -189,7 +190,7 @@ class _GraficoVentasProState extends State<GraficoVentasPro> {
               children: [
                 _Leyenda(color: colores.barra, texto: 'Vendido'),
                 const SizedBox(width: 16),
-                const _Leyenda(color: ColoresPro.oro, texto: 'Ganado'),
+                _Leyenda(color: ColoresPro.of(context).acento, texto: 'Ganado'),
               ],
             ),
           ],
@@ -236,6 +237,7 @@ class _PintorBarras extends CustomPainter {
     required this.avance,
     required this.elegido,
     required this.colorBarra,
+    required this.colorGanado,
     required this.colorLinea,
   });
 
@@ -243,6 +245,7 @@ class _PintorBarras extends CustomPainter {
   final double avance;
   final int? elegido;
   final Color colorBarra;
+  final Color colorGanado;
   final Color colorLinea;
 
   @override
@@ -297,8 +300,8 @@ class _PintorBarras extends CustomPainter {
           (size.height - 6) * (ganancia / maximo) * avance,
         );
         pintura.color = atenuada
-            ? ColoresPro.oro.withValues(alpha: .4)
-            : ColoresPro.oro;
+            ? colorGanado.withValues(alpha: .4)
+            : colorGanado;
         canvas.drawRRect(
           RRect.fromRectAndCorners(
             Rect.fromLTWH(x, size.height - altoGanancia, grosor, altoGanancia),
@@ -318,7 +321,8 @@ class _PintorBarras extends CustomPainter {
       anterior.avance != avance ||
       anterior.elegido != elegido ||
       anterior.tramos != tramos ||
-      anterior.colorBarra != colorBarra;
+      anterior.colorBarra != colorBarra ||
+      anterior.colorGanado != colorGanado;
 }
 
 /// Días de la semana por horas: dónde se juntan las ventas. Cuanto más
@@ -418,9 +422,13 @@ class _Celda extends StatelessWidget {
     decoration: BoxDecoration(
       color: intensidad <= 0
           ? vacia.withValues(alpha: vacia.a * .7)
+          // El mejor momento, en naranja; el resto, del morado tenue al
+          // Morado U.
+          : intensidad >= .999
+          ? ColoresPro.of(context).acento
           : Color.lerp(
-              ColoresPro.oro.withValues(alpha: .22),
-              ColoresPro.oro,
+              ColoresPro.of(context).principal.withValues(alpha: .2),
+              ColoresPro.of(context).principal,
               math.sqrt(intensidad),
             ),
       borderRadius: BorderRadius.circular(4),
@@ -441,7 +449,6 @@ class BarraCanalesPro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colores = ColoresPro.of(context);
     final total = porApp + enMano;
     final fraccionApp = total <= 0 ? .5 : porApp / total;
     return TarjetaPro(
@@ -457,12 +464,14 @@ class BarraCanalesPro extends StatelessWidget {
                   if (fraccionApp > 0)
                     Expanded(
                       flex: (fraccionApp * 1000).round().clamp(1, 1000),
-                      child: ColoredBox(color: colores.texto),
+                      child: ColoredBox(
+                        color: ColoresPro.of(context).principal,
+                      ),
                     ),
                   if (fraccionApp < 1)
                     Expanded(
                       flex: ((1 - fraccionApp) * 1000).round().clamp(1, 1000),
-                      child: const ColoredBox(color: ColoresPro.oro),
+                      child: ColoredBox(color: ColoresPro.of(context).acento),
                     ),
                 ],
               ),
@@ -473,14 +482,14 @@ class BarraCanalesPro extends StatelessWidget {
             children: [
               Expanded(
                 child: _DatoCanal(
-                  color: colores.texto,
+                  color: ColoresPro.of(context).principal,
                   titulo: 'Por la app',
                   valor: bs(porApp),
                 ),
               ),
               Expanded(
                 child: _DatoCanal(
-                  color: ColoresPro.oro,
+                  color: ColoresPro.of(context).acento,
                   titulo: 'En mano',
                   valor: bs(enMano),
                 ),

@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../datos/repositorio_pro.dart';
 import '../diseno/graficos_pro.dart';
@@ -157,7 +156,7 @@ class _PestanaGananciasProState extends State<PestanaGananciasPro>
                     if (estado.connectionState != ConnectionState.done) {
                       return const Padding(
                         padding: EdgeInsets.only(top: 80),
-                        child: Center(child: IndicadorCarga(tamanio: 90)),
+                        child: Center(child: CargandoPro()),
                       );
                     }
                     if (estado.hasError || !estado.hasData) {
@@ -216,14 +215,14 @@ class _SelectorPeriodo extends StatelessWidget {
                       labelStyle: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: periodo == elegido
-                            ? const Color(0xFF3A2500)
-                            : colores.texto,
+                            ? Colors.white
+                            : colores.textoSuave,
                       ),
-                      selectedColor: ColoresPro.oro,
+                      selectedColor: ColoresPro.of(context).principal,
                       backgroundColor: colores.tarjeta,
                       side: BorderSide(
                         color: periodo == elegido
-                            ? ColoresPro.oro
+                            ? ColoresPro.of(context).principal
                             : colores.borde,
                       ),
                       shape: const StadiumBorder(),
@@ -508,35 +507,19 @@ class _TarjetaGanancia extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: colores.heroe,
         ),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
+        // La sombra suave de las tarjetas del perfil.
         boxShadow: const [
           BoxShadow(
-            color: Color(0x33201F1F),
-            blurRadius: 24,
-            offset: Offset(0, 12),
+            color: Color(0x22474646),
+            blurRadius: 18,
+            offset: Offset(0, 8),
           ),
         ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          Positioned(
-            right: -60,
-            top: -70,
-            child: Container(
-              width: 210,
-              height: 210,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    ColoresPro.oro.withValues(alpha: .28),
-                    ColoresPro.oro.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
             child: Column(
@@ -545,10 +528,10 @@ class _TarjetaGanancia extends StatelessWidget {
                 Text(
                   'GANANCIA · ${periodo.etiqueta.toUpperCase()}',
                   style: const TextStyle(
-                    color: Color(0xBFE6E1D5),
-                    fontSize: 11,
+                    color: ColoresPro.suaveSobreHeroe,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
+                    letterSpacing: 1,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -557,12 +540,7 @@ class _TarjetaGanancia extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     bs(totales.ganancia),
-                    style: const TextStyle(
-                      color: ColoresPro.crema,
-                      fontSize: 40,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -1.6,
-                    ),
+                    style: EstilosPro.cifra(44, color: ColoresPro.sobreHeroe),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -573,16 +551,19 @@ class _TarjetaGanancia extends StatelessWidget {
                     if (margen != null)
                       _Pastilla(
                         texto: 'Margen ${porcentaje(margen)}',
-                        color: ColoresPro.oro,
-                        tinta: const Color(0xFF3A2500),
+                        color: ColoresPro.of(context).acento,
+                        tinta: Colors.black,
                       ),
                     if (cambio != null)
                       _Pastilla(
                         texto:
                             '${cambio >= 0 ? '▲' : '▼'} '
                             '${porcentaje(cambio.abs())} vs el periodo anterior',
-                        color: (cambio >= 0 ? ColoresPro.sube : ColoresPro.baja)
-                            .withValues(alpha: .22),
+                        color:
+                            (cambio >= 0
+                                    ? ColoresPro.subeSobreHeroe
+                                    : ColoresPro.bajaSobreHeroe)
+                                .withValues(alpha: .2),
                         tinta: cambio >= 0
                             ? const Color(0xFF8EE3B0)
                             : const Color(0xFFF2B4A2),
@@ -590,7 +571,7 @@ class _TarjetaGanancia extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Container(height: 1, color: const Color(0x1FE6E1D5)),
+                Container(height: 1, color: const Color(0x24E6E1D5)),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -611,7 +592,7 @@ class _TarjetaGanancia extends StatelessWidget {
                 if (totales.ingresosSinCosto > 0) ...[
                   const SizedBox(height: 14),
                   Material(
-                    color: const Color(0x14E6E1D5),
+                    color: const Color(0x17E6E1D5),
                     borderRadius: BorderRadius.circular(14),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
@@ -623,7 +604,7 @@ class _TarjetaGanancia extends StatelessWidget {
                             const Icon(
                               Icons.info_outline_rounded,
                               size: 18,
-                              color: ColoresPro.oro,
+                              color: ColoresPro.acentoSobreHeroe,
                             ),
                             const SizedBox(width: 9),
                             Expanded(
@@ -631,8 +612,8 @@ class _TarjetaGanancia extends StatelessWidget {
                                 '${bs(totales.ingresosSinCosto)} vendidos de '
                                 'productos sin costo no cuentan en la ganancia.',
                                 style: const TextStyle(
-                                  color: Color(0xD9E6E1D5),
-                                  fontSize: 12,
+                                  color: ColoresPro.suaveSobreHeroe,
+                                  fontSize: 12.5,
                                   height: 1.3,
                                 ),
                               ),
@@ -641,9 +622,9 @@ class _TarjetaGanancia extends StatelessWidget {
                             const Text(
                               'Anotar',
                               style: TextStyle(
-                                color: ColoresPro.oro,
+                                color: ColoresPro.acentoSobreHeroe,
                                 fontWeight: FontWeight.w900,
-                                fontSize: 12.5,
+                                fontSize: 13,
                               ),
                             ),
                           ],
@@ -658,8 +639,8 @@ class _TarjetaGanancia extends StatelessWidget {
                     'Algunas ventas son de antes de anotar el costo: usan el '
                     'costo de hoy.',
                     style: TextStyle(
-                      color: Color(0x99E6E1D5),
-                      fontSize: 11,
+                      color: Color(0xB3E6E1D5),
+                      fontSize: 11.5,
                       height: 1.3,
                     ),
                   ),
@@ -714,13 +695,13 @@ class _DatoHeroe extends StatelessWidget {
     children: [
       Text(
         titulo,
-        style: const TextStyle(color: Color(0xA6E6E1D5), fontSize: 11.5),
+        style: const TextStyle(color: ColoresPro.suaveSobreHeroe, fontSize: 12),
       ),
       const SizedBox(height: 2),
       Text(
         valor,
         style: const TextStyle(
-          color: ColoresPro.crema,
+          color: ColoresPro.sobreHeroe,
           fontSize: 16,
           fontWeight: FontWeight.w900,
         ),
@@ -836,7 +817,7 @@ class _FilaRanking extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: fraccion,
                     minHeight: 4,
-                    color: puesto == 1 ? ColoresPro.oro : ColoresPro.oroOscuro,
+                    color: ColoresPro.of(context).acento,
                     backgroundColor: colores.tarjetaAlta,
                   ),
                 ),
@@ -859,8 +840,8 @@ class _FilaRanking extends StatelessWidget {
                 if (margen != null)
                   Text(
                     'margen ${porcentaje(margen)}',
-                    style: const TextStyle(
-                      color: ColoresPro.oroOscuro,
+                    style: TextStyle(
+                      color: ColoresPro.of(context).acentoTexto,
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                     ),
@@ -872,12 +853,14 @@ class _FilaRanking extends StatelessWidget {
               label: const Text('Sin costo'),
               onPressed: alAnotarCosto,
               visualDensity: VisualDensity.compact,
-              labelStyle: const TextStyle(
+              labelStyle: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
-                color: ColoresPro.baja,
+                color: ColoresPro.of(context).baja,
               ),
-              side: BorderSide(color: ColoresPro.baja.withValues(alpha: .4)),
+              side: BorderSide(
+                color: ColoresPro.of(context).baja.withValues(alpha: .4),
+              ),
               backgroundColor: Colors.transparent,
             ),
         ],

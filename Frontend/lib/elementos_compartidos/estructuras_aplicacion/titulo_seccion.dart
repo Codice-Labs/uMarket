@@ -45,10 +45,10 @@ class TituloSeccion extends StatelessWidget {
         Expanded(child: titulo),
         TextButton(
           onPressed: alVerTodo,
-          child: const Text(
+          child: Text(
             'Ver todo',
             style: TextStyle(
-              color: ConfiguracionTema.primario,
+              color: color ?? context.colorTexto,
               fontWeight: FontWeight.w800,
             ),
           ),

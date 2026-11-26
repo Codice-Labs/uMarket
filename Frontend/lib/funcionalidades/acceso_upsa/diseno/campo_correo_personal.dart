@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Correo del personal de la UPSA: lo que va antes de la arroba, con el
 /// dominio fijo al lado.
@@ -24,9 +25,7 @@ class CampoCorreoPersonal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final colorBorde = esValido
-        ? const Color(0xFF474646)
-        : const Color(0xFFBBBCA7);
+    final colorBorde = esValido ? context.colorTexto : const Color(0xFFBBBCA7);
 
     return TextField(
       controller: controlador,
@@ -52,7 +51,7 @@ class CampoCorreoPersonal extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
         suffixIcon: esValido
-            ? const Icon(Icons.check_circle_rounded, color: Color(0xFF474646))
+            ? Icon(Icons.check_circle_rounded, color: context.colorTexto)
             : null,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(28),

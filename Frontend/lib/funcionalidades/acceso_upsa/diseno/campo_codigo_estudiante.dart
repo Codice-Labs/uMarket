@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Campo del código institucional, con el dominio siempre a la vista.
 ///
@@ -39,7 +40,7 @@ class CampoCodigoEstudiante extends StatelessWidget {
     final colorBorde = hayError
         ? tema.colorScheme.error
         : esValido
-        ? const Color(0xFF474646)
+        ? context.colorTexto
         : const Color(0xFFBBBCA7);
     final estiloPrefijo = TextStyle(
       color: tema.colorScheme.onSurface,
@@ -78,10 +79,7 @@ class CampoCodigoEstudiante extends StatelessWidget {
             helperText: dominioAdentro ? null : dominio,
             helperStyle: estiloDominio,
             suffixIcon: esValido
-                ? const Icon(
-                    Icons.check_circle_rounded,
-                    color: Color(0xFF474646),
-                  )
+                ? Icon(Icons.check_circle_rounded, color: context.colorTexto)
                 : null,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(28),

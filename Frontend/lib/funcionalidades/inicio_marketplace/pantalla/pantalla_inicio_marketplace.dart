@@ -31,6 +31,7 @@ import '../logica/controlador_inicio_marketplace.dart';
 import '../logica/estado_inicio_marketplace.dart';
 import '../modelos/categoria_marketplace.dart';
 import '../modelos/local_universitario.dart';
+import '../modelos/persona_marketplace.dart';
 import '../modelos/producto_marketplace.dart';
 import '../modelos/publicidad.dart';
 
@@ -323,6 +324,9 @@ class _PantallaInicioMarketplaceState extends State<PantallaInicioMarketplace> {
                         child: _ResultadosBusqueda(
                           consulta: estado.busqueda,
                           publicaciones: controlador.resultadosBusqueda,
+                          locales: controlador.localesHallados,
+                          personas: controlador.personasHalladas,
+                          buscandoEnServidor: controlador.buscandoEnServidor,
                           alCerrar: () => controlador.buscar(''),
                         ),
                       ),
@@ -339,15 +343,27 @@ class _PantallaInicioMarketplaceState extends State<PantallaInicioMarketplace> {
 }
 
 /// Resultados universales que aparecen inmediatamente debajo del buscador.
+///
+/// Lo ya bajado responde al instante. Lo que la base encuentra en todo
+/// U market llega cuando se deja de escribir: negocios que todavia no
+/// publicaron nada y personas con cuenta que nunca vendieron.
 class _ResultadosBusqueda extends StatelessWidget {
   const _ResultadosBusqueda({
     required this.consulta,
     required this.publicaciones,
+    required this.locales,
+    required this.personas,
+    required this.buscandoEnServidor,
     required this.alCerrar,
   });
 
   final String consulta;
   final List<ProductoMarketplace> publicaciones;
+
+  /// Lo que encontro la base, tengan o no publicaciones.
+  final List<LocalUniversitario> locales;
+  final List<PersonaMarketplace> personas;
+  final bool buscandoEnServidor;
   final VoidCallback alCerrar;
 
   /// Simplifica mayúsculas y acentos para encontrar resultados al escribir.
@@ -362,34 +378,17 @@ class _ResultadosBusqueda extends StatelessWidget {
   bool _coincide(String texto, String buscado) =>
       _normalizar(texto).contains(buscado);
 
+  void _abrir(BuildContext context, Widget pantalla) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    alCerrar();
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => pantalla));
+  }
+
   @override
   Widget build(BuildContext context) {
     final buscado = _normalizar(consulta.trim());
-
-    // Un mismo local puede tener muchas publicaciones: se muestra una vez.
-    final localesPorId = <String, LocalUniversitario>{};
-    for (final publicacion in publicaciones) {
-      final local = publicacion.local;
-      if (local == null) continue;
-      if (_coincide(local.nombreVisible, buscado) ||
-          _coincide(local.descripcion, buscado) ||
-          _coincide(local.categoria, buscado)) {
-        localesPorId[local.id] = local;
-      }
-    }
-
-    // La publicación inicial permite abrir el perfil completo del vendedor.
-    final personas = <String, (LocalUniversitario, ProductoMarketplace)>{};
-    for (final publicacion in publicaciones) {
-      final local = publicacion.local;
-      if (local == null || local.vendedorNombre.trim().isEmpty) continue;
-      if (_coincide(local.vendedorNombre, buscado)) {
-        final clave = local.duenoId.isEmpty
-            ? local.vendedorNombre.toLowerCase()
-            : local.duenoId;
-        personas.putIfAbsent(clave, () => (local, publicacion));
-      }
-    }
 
     final publicacionesHalladas = [
       for (final publicacion in publicaciones)
@@ -399,80 +398,211 @@ class _ResultadosBusqueda extends StatelessWidget {
           publicacion,
     ];
 
-    final resultados = <Widget>[
-      for (final publicacion in publicacionesHalladas)
-        _ResultadoBusqueda(
-          icono: Icons.sell_rounded,
-          titulo: publicacion.nombre,
-          subtitulo: publicacion.local!.nombreVisible,
-          imagenUrl: publicacion.imagenUrl,
-          alPresionar: () {
-            FocusManager.instance.primaryFocus?.unfocus();
-            alCerrar();
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => PantallaDetalleProducto(
+    // Un negocio sale una vez, lo encuentre la base o lo ya bajado. El
+    // espacio personal no: se llama como su dueño y va con las personas.
+    final negocios = <String, LocalUniversitario>{
+      for (final local in locales)
+        if (!local.esPersonal) local.id: local,
+    };
+    for (final publicacion in publicaciones) {
+      final local = publicacion.local;
+      if (local == null || local.esPersonal) continue;
+      if (_coincide(local.nombreVisible, buscado) ||
+          _coincide(local.descripcion, buscado) ||
+          _coincide(local.categoria, buscado)) {
+        negocios.putIfAbsent(local.id, () => local);
+      }
+    }
+
+    // Una persona sale una vez. Primero las que encontro la base por su
+    // nombre, en su orden; si ademas hay algo suyo publicado, su perfil abre
+    // con eso a mano.
+    final gente = <String, _PersonaHallada>{
+      for (final persona in personas)
+        if (persona.nombre.isNotEmpty)
+          persona.id: (
+            espacio: persona.comoEspacio(),
+            publicacion: null,
+            carrera: persona.carrera,
+          ),
+    };
+    for (final publicacion in publicaciones) {
+      final local = publicacion.local;
+      if (local == null || local.vendedorNombre.trim().isEmpty) continue;
+      if (!_coincide(local.vendedorNombre, buscado)) continue;
+      final clave = local.duenoId.isEmpty
+          ? local.vendedorNombre.toLowerCase()
+          : local.duenoId;
+      final previa = gente[clave];
+      if (previa?.publicacion != null) continue;
+      gente[clave] = (
+        espacio: local,
+        publicacion: publicacion,
+        carrera: previa?.carrera ?? '',
+      );
+    }
+
+    final secciones = [
+      (
+        'Publicaciones',
+        [
+          for (final publicacion in publicacionesHalladas)
+            _ResultadoBusqueda(
+              icono: Icons.sell_rounded,
+              titulo: publicacion.nombre,
+              subtitulo: publicacion.local!.nombreVisible,
+              imagenUrl: publicacion.imagenUrl,
+              alPresionar: () => _abrir(
+                context,
+                PantallaDetalleProducto(
                   producto: publicacion,
                   local: publicacion.local!,
                   vendedorNavegable: true,
                 ),
               ),
-            );
-          },
-        ),
-      for (final persona in personas.values)
-        _ResultadoBusqueda(
-          icono: Icons.person_rounded,
-          titulo: persona.$1.vendedorNombre,
-          egresado: persona.$1.vendedorEgresado,
-          subtitulo: persona.$1.vendedorEgresado
-              ? 'Egresado verificado'
-              : 'Persona',
-          imagenUrl: persona.$1.vendedorAvatarUrl,
-          alPresionar: () {
-            FocusManager.instance.primaryFocus?.unfocus();
-            alCerrar();
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => PantallaPerfilPublicoVendedor(
-                  local: persona.$1,
-                  publicacionInicial: persona.$2,
+            ),
+        ],
+      ),
+      (
+        'Negocios',
+        [
+          for (final local in negocios.values)
+            _ResultadoBusqueda(
+              icono: Icons.storefront_rounded,
+              titulo: local.nombreVisible,
+              usuarioId: local.duenoId,
+              // De quien es: tambien se encuentra por el nombre del dueño.
+              subtitulo: [
+                local.categoria,
+                if (local.personaDetras case final String dueno) dueno,
+              ].where((parte) => parte.isNotEmpty).join(' · '),
+              imagenUrl: local.logoUrl,
+              alPresionar: () =>
+                  _abrir(context, PantallaDetalleLocal(local: local)),
+            ),
+        ],
+      ),
+      (
+        'Personas',
+        [
+          for (final persona in gente.values)
+            _ResultadoBusqueda(
+              icono: Icons.person_rounded,
+              titulo: persona.espacio.vendedorNombre,
+              egresado: persona.espacio.vendedorEgresado,
+              usuarioId: persona.espacio.duenoId,
+              subtitulo: persona.carrera.isNotEmpty
+                  ? persona.carrera
+                  : persona.espacio.vendedorEgresado
+                  ? 'Egresado verificado'
+                  : 'Persona',
+              imagenUrl: persona.espacio.vendedorAvatarUrl,
+              alPresionar: () => _abrir(
+                context,
+                PantallaPerfilPublicoVendedor(
+                  local: persona.espacio,
+                  publicacionInicial: persona.publicacion,
                 ),
               ),
-            );
-          },
-        ),
-      for (final local in localesPorId.values)
-        _ResultadoBusqueda(
-          icono: Icons.storefront_rounded,
-          titulo: local.nombreVisible,
-          // El espacio personal se llama como su dueño.
-          egresado: local.esPersonal && local.vendedorEgresado,
-          subtitulo: local.categoria,
-          imagenUrl: local.logoUrl,
-          alPresionar: () {
-            FocusManager.instance.primaryFocus?.unfocus();
-            alCerrar();
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => PantallaDetalleLocal(local: local),
-              ),
-            );
-          },
-        ),
-    ];
+            ),
+        ],
+      ),
+    ].where((seccion) => seccion.$2.isNotEmpty).toList();
 
-    if (resultados.isEmpty) return const _BusquedaVacia();
+    // Hasta que la base responde no se dice que no hay nada.
+    final enCamino = buscandoEnServidor && buscado.length >= 2;
+    if (secciones.isEmpty) {
+      if (enCamino) return const _BuscandoEnTodo();
+      return _BusquedaVacia(
+        consulta: consulta.trim(),
+        corta: buscado.length < 2,
+      );
+    }
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < resultados.length; i++) ...[
-          resultados[i],
-          if (i < resultados.length - 1) const Divider(height: 1),
+        for (final (titulo, filas) in secciones) ...[
+          _TituloResultados(titulo),
+          for (var i = 0; i < filas.length; i++) ...[
+            filas[i],
+            if (i < filas.length - 1) const Divider(height: 1),
+          ],
         ],
+        // Al final, para que lo que ya se ve no se mueva cuando llegue.
+        if (enCamino) const _BuscandoEnTodo(compacto: true),
       ],
     );
   }
+}
+
+/// Alguien que se encontro: su espacio (o el que se arma desde su perfil),
+/// algo suyo publicado si lo hay, y su carrera si la base la trajo.
+typedef _PersonaHallada = ({
+  LocalUniversitario espacio,
+  ProductoMarketplace? publicacion,
+  String carrera,
+});
+
+class _TituloResultados extends StatelessWidget {
+  const _TituloResultados(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+    child: Semantics(
+      header: true,
+      child: Text(
+        texto,
+        style: TextStyle(
+          color: Theme.of(context).textTheme.bodyMedium?.color,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: .3,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Mientras la base busca en todo U market.
+class _BuscandoEnTodo extends StatelessWidget {
+  const _BuscandoEnTodo({this.compacto = false});
+
+  /// Debajo de resultados que ya se ven, en vez de ocupar el panel.
+  final bool compacto;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: compacto ? 14 : 34,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox.square(
+            dimension: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              'Buscando en todo U market…',
+              style: TextStyle(
+                color: Theme.of(context).textTheme.bodyMedium?.color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _ResultadoBusqueda extends StatelessWidget {
@@ -483,6 +613,7 @@ class _ResultadoBusqueda extends StatelessWidget {
     required this.alPresionar,
     this.imagenUrl,
     this.egresado = false,
+    this.usuarioId,
   });
 
   final IconData icono;
@@ -490,6 +621,9 @@ class _ResultadoBusqueda extends StatelessWidget {
 
   /// Lleva la insignia dorada junto al titulo.
   final bool egresado;
+
+  /// De quien es: si tiene U market Pro, el nombre lleva la pastilla PRO.
+  final String? usuarioId;
   final String subtitulo;
   final String? imagenUrl;
   final VoidCallback alPresionar;
@@ -501,10 +635,14 @@ class _ResultadoBusqueda extends StatelessWidget {
     title: NombreConInsignia(
       titulo,
       egresado: egresado,
+      usuarioId: usuarioId,
       estilo: const TextStyle(fontWeight: FontWeight.w800),
     ),
-    subtitle: Text(subtitulo),
-    trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF474646)),
+    subtitle: subtitulo.isEmpty ? null : Text(subtitulo),
+    trailing: Icon(
+      Icons.chevron_right_rounded,
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
   );
 }
 
@@ -517,8 +655,12 @@ class _ImagenResultado extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CircleAvatar(
     radius: 22,
-    backgroundColor: const Color(0xFF474646),
-    foregroundColor: Color(0xFFE6E1D5),
+    // En oscuro, un paso arriba del panel para que el circulo se vea.
+    backgroundColor: context.segunTema(
+      ConfiguracionTema.grafito,
+      ConfiguracionTema.superficieOscuraAlta,
+    ),
+    foregroundColor: ConfiguracionTema.crema,
     child: imagenUrl == null || imagenUrl!.isEmpty
         ? Icon(icono, size: 21)
         : ClipOval(
@@ -534,29 +676,54 @@ class _ImagenResultado extends StatelessWidget {
 }
 
 class _BusquedaVacia extends StatelessWidget {
-  const _BusquedaVacia();
+  const _BusquedaVacia({required this.consulta, required this.corta});
+
+  final String consulta;
+
+  /// Una sola letra: todavia no se le pregunto a la base.
+  final bool corta;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 34),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: const Column(
-      children: [
-        Icon(Icons.search_off_rounded, size: 42, color: Color(0xFF474646)),
-        SizedBox(height: 10),
-        Text(
-          'No encontramos resultados',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-        ),
-        SizedBox(height: 5),
-        Text('Prueba con otro nombre, publicación o local.'),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+      decoration: BoxDecoration(
+        color: esquema.surface,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            corta ? Icons.search_rounded : Icons.search_off_rounded,
+            size: 42,
+            color: esquema.onSurface,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            corta ? 'Sigue escribiendo' : 'No encontramos “$consulta”',
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: esquema.onSurface,
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            corta
+                ? 'Con dos letras buscamos en todo U market.'
+                : 'Busca por lo que vende, por el nombre del negocio '
+                      'o por el de la persona.',
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _AnuncioPrincipal extends StatefulWidget {
@@ -1043,8 +1210,11 @@ class _CategoriasInicio extends StatelessWidget {
                     final categoria = categorias[indice];
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: ConfiguracionTema.cremaSuperficie,
-                        foregroundColor: const Color(0xFF474646),
+                        backgroundColor: context.segunTema(
+                          ConfiguracionTema.cremaSuperficie,
+                          ConfiguracionTema.superficieOscuraAlta,
+                        ),
+                        foregroundColor: context.colorTexto,
                         child: Icon(categoria.icono),
                       ),
                       title: Text(
@@ -1052,9 +1222,9 @@ class _CategoriasInicio extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       trailing: categoria.id == categoriaId
-                          ? const Icon(
+                          ? Icon(
                               Icons.check_circle_rounded,
-                              color: Color(0xFF474646),
+                              color: context.colorTexto,
                             )
                           : null,
                       onTap: () => Navigator.of(context).pop(categoria.id),
@@ -1162,6 +1332,14 @@ class _CategoriasInicio extends StatelessWidget {
   }
 }
 
+/// La categoria elegida: salvia en claro, como siempre; en oscuro, crema.
+Color _colorElegida(BuildContext context) =>
+    context.segunTema(ConfiguracionTema.salviaClara, ConfiguracionTema.crema);
+
+/// Sobre la categoria elegida va grafito en los dos temas.
+Color _colorContenido(BuildContext context, bool seleccionada) =>
+    seleccionada ? ConfiguracionTema.grafito : context.colorTexto;
+
 class _TarjetaCategoriaGrande extends StatelessWidget {
   const _TarjetaCategoriaGrande({
     required this.categoria,
@@ -1177,9 +1355,7 @@ class _TarjetaCategoriaGrande extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: seleccionada
-        ? ConfiguracionTema.salviaClara
-        : ConfiguracionTema.cremaSuperficie,
+    color: seleccionada ? _colorElegida(context) : context.colorTarjeta(),
     borderRadius: BorderRadius.circular(24),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -1204,7 +1380,7 @@ class _TarjetaCategoriaGrande extends StatelessWidget {
                   errorBuilder: (_, _, _) => Icon(
                     categoria.icono,
                     size: 72,
-                    color: ConfiguracionTema.primario,
+                    color: _colorContenido(context, seleccionada),
                   ),
                 ),
               ),
@@ -1217,8 +1393,8 @@ class _TarjetaCategoriaGrande extends StatelessWidget {
                 categoria.nombre,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: ConfiguracionTema.grafito,
+                style: TextStyle(
+                  color: _colorContenido(context, seleccionada),
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
                 ),
@@ -1244,9 +1420,7 @@ class _TarjetaCategoriaCompacta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: seleccionada
-        ? ConfiguracionTema.salviaClara
-        : ConfiguracionTema.cremaSuperficie,
+    color: seleccionada ? _colorElegida(context) : context.colorTarjeta(),
     borderRadius: BorderRadius.circular(20),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -1261,7 +1435,7 @@ class _TarjetaCategoriaCompacta extends StatelessWidget {
                 child: Icon(
                   categoria.icono,
                   size: 42,
-                  color: ConfiguracionTema.primario,
+                  color: _colorContenido(context, seleccionada),
                 ),
               ),
               const SizedBox(height: 6),
@@ -1269,8 +1443,8 @@ class _TarjetaCategoriaCompacta extends StatelessWidget {
                 categoria.nombre,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: ConfiguracionTema.grafito,
+                style: TextStyle(
+                  color: _colorContenido(context, seleccionada),
                   fontSize: 12,
                   fontWeight: FontWeight.w900,
                 ),
@@ -1572,16 +1746,17 @@ class _TarjetaPublicacion extends StatelessWidget {
     );
   }
 
+  /// En oscuro, un paso mas clara que el fondo para que se vea la tarjeta.
+  Color _fondo(BuildContext context) => context.colorTarjeta(
+    superficieSuave ? _superficieDescubre : Colors.white,
+  );
+
   Widget _cuerpo(
     BuildContext context, {
     required ValueChanged<bool> alResaltar,
     required Widget foto,
   }) => Material(
-    color: Theme.of(context).brightness == Brightness.dark
-        ? ConfiguracionTema.grafito
-        : superficieSuave
-        ? _superficieDescubre
-        : Colors.white,
+    color: _fondo(context),
     borderRadius: EstiloTarjetaProducto.borde,
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -1589,11 +1764,7 @@ class _TarjetaPublicacion extends StatelessWidget {
       onHighlightChanged: alResaltar,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? ConfiguracionTema.grafito
-              : superficieSuave
-              ? _superficieDescubre
-              : Colors.white,
+          color: _fondo(context),
           borderRadius: EstiloTarjetaProducto.borde,
         ),
         child: Column(
@@ -1669,8 +1840,8 @@ class _TarjetaPublicacion extends StatelessWidget {
                             tooltip: 'Ver publicación',
                             onPressed: () => _abrir(context),
                             style: IconButton.styleFrom(
-                              backgroundColor: ConfiguracionTema.primario,
-                              foregroundColor: Color(0xFFE6E1D5),
+                              backgroundColor: context.colorPrincipal,
+                              foregroundColor: context.colorSobrePrincipal,
                               minimumSize: const Size(30, 30),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               visualDensity: VisualDensity.compact,

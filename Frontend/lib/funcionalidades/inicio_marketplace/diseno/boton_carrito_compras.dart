@@ -27,7 +27,7 @@ class BotonCarritoCompras extends StatelessWidget {
             backgroundColor: sobreFondoMarca
                 ? Colors.transparent
                 : Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF474646)
+                ? ConfiguracionTema.superficieOscuraAlta
                 : ConfiguracionTema.cremaSuperficie,
             foregroundColor: sobreFondoMarca
                 ? Colors.white

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../favoritos/logica/controlador_favoritos.dart';
 import '../../favoritos/pantalla/pantalla_favoritos.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Acceso desde Ajustes a los productos marcados con corazón.
 class OpcionFavoritos extends StatelessWidget {
@@ -16,10 +17,7 @@ class OpcionFavoritos extends StatelessWidget {
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const PantallaFavoritos()),
         ),
-        leading: const Icon(
-          Icons.favorite_border_rounded,
-          color: Color(0xFF474646),
-        ),
+        leading: Icon(Icons.favorite_border_rounded, color: context.colorTexto),
         title: const Text('Favoritos'),
         subtitle: Text(
           controlador.cantidad == 0
@@ -40,8 +38,8 @@ class OpcionFavoritos extends StatelessWidget {
                 ),
                 child: Text(
                   '${controlador.cantidad}',
-                  style: const TextStyle(
-                    color: Color(0xFF474646),
+                  style: TextStyle(
+                    color: context.colorTexto,
                     fontWeight: FontWeight.w900,
                   ),
                 ),

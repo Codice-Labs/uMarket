@@ -7,6 +7,7 @@ import '../../inicio_marketplace/modelos/local_universitario.dart';
 import '../../inicio_marketplace/modelos/producto_marketplace.dart';
 import '../../visualizaciones/indicador_vistas.dart';
 import '../pantalla/pantalla_detalle_producto.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Cuadrícula responsiva de productos inspirada en un catálogo de mercado.
 class ListaProductosLocal extends StatelessWidget {
@@ -127,7 +128,7 @@ class _TarjetaProductoState extends State<_TarjetaProducto> {
   Widget build(BuildContext context) {
     final oscuro = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: oscuro ? const Color(0xFF474646) : Colors.white,
+      color: oscuro ? ConfiguracionTema.superficieOscura : Colors.white,
       borderRadius: EstiloTarjetaProducto.borde,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -135,7 +136,7 @@ class _TarjetaProductoState extends State<_TarjetaProducto> {
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border.all(
-              color: oscuro ? const Color(0xFF474646) : Colors.white,
+              color: oscuro ? ConfiguracionTema.superficieOscura : Colors.white,
             ),
             borderRadius: EstiloTarjetaProducto.borde,
             boxShadow: oscuro
@@ -165,10 +166,9 @@ class _TarjetaProductoState extends State<_TarjetaProducto> {
                     right: 7,
                     child: IconButton(
                       tooltip: 'Guardar en favoritos',
-                      onPressed: () =>
-                          ControladorFavoritos.instancia.alternar(
-                            widget.producto,
-                          ),
+                      onPressed: () => ControladorFavoritos.instancia.alternar(
+                        widget.producto,
+                      ),
                       style: IconButton.styleFrom(
                         foregroundColor: const Color(0xFFAE7960),
                       ),

@@ -76,7 +76,7 @@ class _TarjetaPublicidad extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: Theme.of(context).brightness == Brightness.dark
-        ? ConfiguracionTema.grafito
+        ? ConfiguracionTema.superficieOscura
         : Colors.white,
     borderRadius: BorderRadius.circular(18),
     clipBehavior: Clip.antiAlias,

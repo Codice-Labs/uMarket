@@ -46,7 +46,7 @@ class PantallaSinConexion extends StatelessWidget {
               FilledButton(
                 onPressed: alReintentar,
                 style: FilledButton.styleFrom(
-                  backgroundColor: ConfiguracionTema.grafito,
+                  backgroundColor: context.colorPrincipal,
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 34,

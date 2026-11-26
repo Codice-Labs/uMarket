@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upsa_eat/configuracion_aplicacion/configuracion_tema.dart';
 import 'package:upsa_eat/elementos_compartidos/estados_aplicacion/mensaje_fallo.dart';
+import 'package:upsa_eat/elementos_compartidos/insignias/insignia_egresado.dart';
+import 'package:upsa_eat/elementos_compartidos/insignias/insignia_pro.dart';
 import 'package:upsa_eat/funcionalidades/negocio_pro/datos/fuente_ejemplo_pro.dart';
 import 'package:upsa_eat/funcionalidades/negocio_pro/diseno/acceso_pro_mi_local.dart';
 import 'package:upsa_eat/funcionalidades/negocio_pro/diseno/marca_pro.dart';
@@ -228,7 +230,45 @@ void main() {
     });
   });
 
+  group('la pastilla PRO', () {
+    Widget pastillas({bool menosMovimiento = false}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: menosMovimiento),
+        child: const Scaffold(
+          body: Row(
+            children: [
+              PastillaPro(),
+              AnilloPro(activo: true, child: SizedBox.square(dimension: 40)),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('gira como las cartas legendarias', (tester) async {
+      await tester.pumpWidget(pastillas());
+      await tester.pump(const Duration(milliseconds: 500));
+      // Sigue pidiendo cuadros: el borde da vueltas.
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      // Sin pumpAndSettle: una animacion sin fin no se asienta nunca.
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('se queda quieta si el telefono pide menos movimiento', (
+      tester,
+    ) async {
+      await tester.pumpWidget(pastillas(menosMovimiento: true));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(find.byType(PastillaPro), findsOneWidget);
+    });
+  });
+
   group('las pantallas', () {
+    // Quietas: con la pastilla girando, pumpAndSettle no termina nunca.
+    setUp(() => PastillaPro.animada = false);
+    tearDown(() => PastillaPro.animada = true);
+
     testWidgets('Pro muestra ganancias, inventario e insumos', (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1;
@@ -339,20 +379,22 @@ void main() {
       expect(queso.cantidad, 2.5);
     });
 
-    testWidgets('quien no tiene Pro no ve ni la entrada', (tester) async {
+    testWidgets('quien no tiene Pro ve la tarjeta de siempre', (tester) async {
       await tester.pumpWidget(
         _app(
           Scaffold(
             body: AccesoProMiLocal(
               localId: 'l',
               nombreLocal: 'Local',
+              sinPro: const Text('Mis finanzas de siempre'),
               consultar: () async => false,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('U market'), findsNothing);
+      expect(find.text('Mis finanzas de siempre'), findsOneWidget);
+      expect(find.byType(PastillaPro), findsNothing);
     });
 
     testWidgets('quien tiene Pro ve la entrada y entra', (tester) async {
@@ -368,8 +410,52 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('U market'), findsOneWidget);
+      expect(find.text('Mis finanzas'), findsOneWidget);
+      expect(find.byType(PastillaPro), findsOneWidget);
       expect(find.text('Ganancias, inventario e insumos'), findsOneWidget);
+    });
+
+    testWidgets('el nombre de quien es Pro lleva la pastilla', (tester) async {
+      InsigniasPro.instancia.fijar(['ana']);
+      await tester.pumpWidget(
+        _app(
+          const Scaffold(
+            body: Column(
+              children: [
+                NombreConInsignia(
+                  'Ana Pérez',
+                  egresado: true,
+                  usuarioId: 'ana',
+                  maxLines: 1,
+                ),
+                // En dos renglones la pastilla va pegada a la última palabra.
+                SizedBox(
+                  width: 120,
+                  child: NombreConInsignia(
+                    'Ana Pérez',
+                    egresado: false,
+                    usuarioId: 'ana',
+                  ),
+                ),
+                NombreConInsignia(
+                  'Lucas Tejerina',
+                  egresado: false,
+                  usuarioId: 'lucas',
+                  maxLines: 1,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PastillaPro), findsNWidgets(2));
+      expect(find.byType(InsigniaEgresado), findsOneWidget);
+      // Ancha como "PRO", no como el renglón.
+      for (final pastilla in tester.widgetList(find.byType(PastillaPro))) {
+        expect(tester.getSize(find.byWidget(pastilla)).width, lessThan(60));
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('en modo oscuro también se arma', (tester) async {

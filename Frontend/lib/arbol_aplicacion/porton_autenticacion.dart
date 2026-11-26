@@ -14,6 +14,7 @@ import '../funcionalidades/notificaciones/datos/servicio_push.dart';
 import '../funcionalidades/notificaciones/logica/controlador_notificaciones.dart';
 import '../funcionalidades/navegacion_principal/arbol/arbol_navegacion_principal.dart';
 import '../funcionalidades/onboarding_usuario/arbol/arbol_onboarding.dart';
+import '../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Situacion del perfil del usuario autenticado.
 enum _EstadoPerfil {
@@ -266,13 +267,13 @@ class _PantallaErrorSesion extends StatelessWidget {
               Text(
                 detalle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF848381), fontSize: 12),
+                style: TextStyle(color: context.colorTextoSuave, fontSize: 12),
               ),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: alReintentar,
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF474646),
+                  backgroundColor: context.colorPrincipal,
                   shape: const StadiumBorder(),
                 ),
                 child: const Text('Reintentar'),

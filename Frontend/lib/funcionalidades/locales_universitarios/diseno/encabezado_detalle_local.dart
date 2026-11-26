@@ -41,6 +41,7 @@ class EncabezadoDetalleLocal extends StatelessWidget {
               NombreConInsignia(
                 local.esPersonal ? local.vendedorNombre : local.nombre,
                 egresado: local.esPersonal && local.vendedorEgresado,
+                usuarioId: local.duenoId,
                 estilo: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                 ),
@@ -111,6 +112,7 @@ class _AccesoVendedor extends StatelessWidget {
               child: NombreConInsignia(
                 local.vendedorNombre,
                 egresado: local.vendedorEgresado,
+                usuarioId: local.duenoId,
                 estilo: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),

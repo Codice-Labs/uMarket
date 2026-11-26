@@ -42,7 +42,7 @@ class BarraResumenCarrito extends StatelessWidget {
                       child: Row(
                         children: [
                           Material(
-                            color: Colors.white,
+                            color: context.colorTarjeta(Colors.white),
                             borderRadius: BorderRadius.circular(28),
                             elevation: 10,
                             shadowColor: Color(0x61474646),
@@ -52,8 +52,8 @@ class BarraResumenCarrito extends StatelessWidget {
                               child: Center(
                                 child: Text(
                                   '${carrito.unidades}',
-                                  style: const TextStyle(
-                                    color: Color(0xFF474646),
+                                  style: TextStyle(
+                                    color: context.colorTexto,
                                     fontSize: 20,
                                     fontWeight: FontWeight.w900,
                                   ),

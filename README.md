@@ -6,7 +6,7 @@ Marketplace para la Universidad Privada de Santa Cruz de la Sierra. Los
 estudiantes publican lo que venden, quien compra encarga desde la aplicación y
 la entrega se coordina entre los dos, dentro del campus.
 
-Hecho por **CDLJ Studio**.
+Hecho por **Códice Labs**.
 
 ---
 
@@ -505,4 +505,4 @@ escrito se olvida justo cuando hay apuro.
 ---
 
 **U market** · Universidad Privada de Santa Cruz de la Sierra
-Un proyecto de **CDLJ Studio**.
+Un proyecto de **Códice Labs**.

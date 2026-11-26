@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../../elementos_compartidos/imagenes/foto_red.dart';
@@ -42,16 +41,6 @@ class _PantallaChatPedidoState extends State<PantallaChatPedido> {
   static const _repositorio = RepositorioChatPedido();
   static const _pedidos = RepositorioPedidos();
 
-  /// Cuanto se espera antes de ofrecer WhatsApp.
-  ///
-  /// El chat es el camino normal y el telefono el ultimo recurso, asi que la
-  /// salida no puede estar ahi desde el principio: si esta, se usa siempre y
-  /// la conversacion vuelve a irse de la aplicacion. Pero tampoco puede no
-  /// estar: en iPhone las notificaciones solo llegan con la aplicacion
-  /// instalada en la pantalla de inicio, o sea que la otra persona puede no
-  /// haberse enterado de nada.
-  static const _esperaAntesDeWhatsapp = Duration(minutes: 2);
-
   late final Stream<List<MensajePedido>> _mensajes = _repositorio.escuchar(
     widget.pedidoId,
   );
@@ -60,40 +49,11 @@ class _PantallaChatPedidoState extends State<PantallaChatPedido> {
   final _desplazamiento = ScrollController();
 
   bool _enviando = false;
-  bool _abriendoWhatsapp = false;
   int _cuantosHabia = 0;
 
   /// Dónde quedaron en encontrarse. Es lo que se está coordinando, así que
   /// tenerlo a la vista ahorra la mitad de los mensajes.
   String? _puntoEntrega;
-
-  /// Si lo ultimo que se dijo es mio y ya lleva rato sin respuesta.
-  ///
-  /// Se recalcula en cada emision del hilo, que llega cada pocos segundos por
-  /// el sondeo de respaldo: no hace falta un temporizador aparte.
-  bool _esperaLarga(List<MensajePedido> mensajes) {
-    if (mensajes.isEmpty) return false;
-    final ultimo = mensajes.last;
-    if (!ultimo.mio) return false;
-    return DateTime.now().difference(ultimo.creadoEn) > _esperaAntesDeWhatsapp;
-  }
-
-  Future<void> _abrirWhatsapp() async {
-    setState(() => _abriendoWhatsapp = true);
-    try {
-      final contacto = await _pedidos.obtenerContacto(widget.pedidoId);
-      if (!await launchUrl(
-        Uri.parse(contacto.enlace),
-        mode: LaunchMode.externalApplication,
-      )) {
-        throw Exception('No se pudo abrir WhatsApp');
-      }
-    } catch (_) {
-      if (mounted) _avisar('No se pudo abrir WhatsApp.');
-    } finally {
-      if (mounted) setState(() => _abriendoWhatsapp = false);
-    }
-  }
 
   @override
   void initState() {
@@ -268,12 +228,6 @@ class _PantallaChatPedidoState extends State<PantallaChatPedido> {
                       ),
                     ),
             ),
-            if (_esperaLarga(mensajes))
-              _RespaldoWhatsapp(
-                contraparte: widget.contraparte,
-                ocupado: _abriendoWhatsapp,
-                alPresionar: _abrirWhatsapp,
-              ),
             _Redaccion(
               campo: _campo,
               foco: _foco,
@@ -302,23 +256,26 @@ abstract final class _ColoresChat {
 
   /// Detras de los mensajes. Mas apagado que la cabecera.
   static Color fondo(BuildContext context) => _oscuro(context)
-      ? const Color(0xFF383737)
+      ? ConfiguracionTema.fondoOscuro
       : ConfiguracionTema.cremaSuperficie;
 
   /// La barra con el perfil, un escalon por encima del fondo.
   static Color cabecera(BuildContext context) =>
-      _oscuro(context) ? ConfiguracionTema.grafito : Colors.white;
+      _oscuro(context) ? ConfiguracionTema.superficieOscura : Colors.white;
 
-  static Color separador(BuildContext context) =>
-      _oscuro(context) ? const Color(0xFF2E2D2D) : const Color(0xFFE3E0D8);
+  static Color separador(BuildContext context) => _oscuro(context)
+      ? ConfiguracionTema.bordeOscuro
+      : const Color(0xFFE3E0D8);
 
   /// Lo que escribo yo.
+  /// En oscuro, un azul noche encendido: crema encima a 6,7:1.
   static Color miBurbuja(BuildContext context) =>
-      _oscuro(context) ? const Color(0xFF6E7260) : ConfiguracionTema.grafito;
+      _oscuro(context) ? const Color(0xFF3D4390) : ConfiguracionTema.grafito;
 
   /// Lo que escribe la otra persona.
-  static Color suBurbuja(BuildContext context) =>
-      _oscuro(context) ? const Color(0xFF565454) : ConfiguracionTema.crema;
+  static Color suBurbuja(BuildContext context) => _oscuro(context)
+      ? ConfiguracionTema.superficieOscuraAlta
+      : ConfiguracionTema.crema;
 }
 
 /// La foto de la otra persona en la cabecera.
@@ -579,7 +536,7 @@ class _Redaccion extends StatelessWidget {
                     hintText: 'Escribe un mensaje',
                     filled: true,
                     fillColor: oscuro
-                        ? const Color(0xFF474646)
+                        ? ConfiguracionTema.superficieOscuraAlta
                         : const Color(0xFFE6E1D5),
                     isDense: true,
                     // El contador de 1000 caracteres en un chat solo estorba.
@@ -628,70 +585,6 @@ class _Redaccion extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Respaldo por WhatsApp
-// ---------------------------------------------------------------------------
-/// Aparece solo cuando la otra persona lleva dos minutos sin contestar.
-///
-/// Antes estaba siempre a la vista, en el detalle del pedido, y eso hacia que
-/// se usara de primera: la conversacion volvia a irse de la aplicacion sin
-/// haberle dado una oportunidad al chat.
-class _RespaldoWhatsapp extends StatelessWidget {
-  const _RespaldoWhatsapp({
-    required this.contraparte,
-    required this.ocupado,
-    required this.alPresionar,
-  });
-
-  final String contraparte;
-  final bool ocupado;
-  final VoidCallback alPresionar;
-
-  @override
-  Widget build(BuildContext context) {
-    final oscuro = Theme.of(context).brightness == Brightness.dark;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-        decoration: BoxDecoration(
-          color: oscuro ? const Color(0xFF474646) : const Color(0xFFE6E1D5),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${contraparte.split(' ').first} no responde hace un rato.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.3,
-                  color: oscuro
-                      ? const Color(0xFFBBBCA7)
-                      : const Color(0xFF474646),
-                ),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: ocupado ? null : alPresionar,
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF474646),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-              ),
-              icon: const Icon(Icons.phone_outlined, size: 17),
-              label: const Text(
-                'WhatsApp',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-              ),
-            ),
-          ],
         ),
       ),
     );

@@ -15,6 +15,7 @@ import '../diseno/encabezado_acceso_upsa.dart';
 import '../diseno/campo_correo_personal.dart';
 import '../diseno/formulario_correo_upsa.dart';
 import '../diseno/mensaje_acceso_exclusivo.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Acceso institucional minimalista y responsivo.
 class PantallaAccesoUpsa extends StatefulWidget {
@@ -404,12 +405,13 @@ class _PantallaAccesoUpsaState extends State<PantallaAccesoUpsa>
     await _cargarCuentas();
   }
 
-  Widget _marca() => const MarcaUMarket(
+  /// Negro en claro, como siempre; crema en oscuro.
+  Widget _marca() => MarcaUMarket(
     textAlign: TextAlign.center,
-    colorU: Colors.black,
-    colorMarket: Colors.black,
+    colorU: context.segunTema(Colors.black, ConfiguracionTema.crema),
+    colorMarket: context.segunTema(Colors.black, ConfiguracionTema.crema),
     style: TextStyle(
-      color: Colors.black,
+      color: context.segunTema(Colors.black, ConfiguracionTema.crema),
       fontFamily: 'Nunito',
       fontSize: 40,
       letterSpacing: -1.4,

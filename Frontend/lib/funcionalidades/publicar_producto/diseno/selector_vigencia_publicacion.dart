@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../elementos_compartidos/menus_aplicacion/elemento_menu_desplegable.dart';
 import '../../../elementos_compartidos/menus_aplicacion/menu_desplegable_aplicacion.dart';
 import '../logica/vigencia_publicacion.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// "¿Hasta cuándo se ve?": hasta que se venda (sin fecha, en un local), 24
 /// horas, o hasta un día. Es el mismo menú de la categoría, para que el
@@ -234,7 +235,7 @@ Future<DateTime?> elegirFinVigencia(
                       const SizedBox(width: 10),
                       FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF474646),
+                          backgroundColor: context.colorPrincipal,
                         ),
                         onPressed: valida
                             ? () => Navigator.of(contexto).pop(fin)

@@ -377,18 +377,18 @@ class _BarraLigera extends StatelessWidget {
               // Del tema: fija en gris claro, la barra quedaba blanca flotando
               // sobre el fondo oscuro.
               color: esOscuro
-                  ? const Color(0xFF474646)
+                  ? ConfiguracionTema.superficieOscura
                   : ConfiguracionTema.cremaSuperficie,
               borderRadius: BorderRadius.circular(38),
               border: Border.all(
                 color: esOscuro
-                    ? const Color(0xFF969A82)
+                    ? ConfiguracionTema.bordeOscuro
                     : const Color(0xFFBBBCA7),
               ),
               boxShadow: [
                 BoxShadow(
                   color: esOscuro
-                      ? const Color(0x40474646)
+                      ? const Color(0x66000000)
                       : const Color(0x33474646),
                   blurRadius: 16,
                   offset: const Offset(0, 5),

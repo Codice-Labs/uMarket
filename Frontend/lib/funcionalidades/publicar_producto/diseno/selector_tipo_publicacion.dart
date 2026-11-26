@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Selector segmentado del tipo de publicación.
 class SelectorTipoPublicacion extends StatelessWidget {
@@ -15,7 +16,7 @@ class SelectorTipoPublicacion extends StatelessWidget {
     padding: const EdgeInsets.all(5),
     decoration: BoxDecoration(
       color: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF474646)
+          ? ConfiguracionTema.superficieOscura
           : const Color(0xFFE6E1D5),
       borderRadius: BorderRadius.circular(22),
     ),

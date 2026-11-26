@@ -6,6 +6,7 @@ import '../../directorio_proveedores/pantalla/pantalla_solicitudes_egresado.dart
 import '../logica/controlador_notificaciones.dart';
 import '../logica/navegador_notificaciones.dart';
 import '../modelos/notificacion.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Centro de avisos del usuario, con una jerarquia visual inspirada en iOS.
 class PantallaNotificaciones extends StatefulWidget {
@@ -177,8 +178,16 @@ class _Encabezado extends StatelessWidget {
                     icon: const Icon(Icons.done_all_rounded, size: 18),
                     label: const Text('Leer todas'),
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF4A08A1),
-                      backgroundColor: const Color(0x144A08A1),
+                      // El morado de siempre; en oscuro, uno claro que se
+                      // lea sobre el grafito.
+                      foregroundColor: context.segunTema(
+                        const Color(0xFF4A08A1),
+                        const Color(0xFFD2C2F5),
+                      ),
+                      backgroundColor: context.segunTema(
+                        const Color(0x144A08A1),
+                        const Color(0x29D2C2F5),
+                      ),
                       textStyle: const TextStyle(fontWeight: FontWeight.w800),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 13,

@@ -9,6 +9,7 @@ import '../../inicio_marketplace/modelos/variante_producto.dart';
 import '../../publicar_producto/diseno/selector_categoria_publicacion.dart';
 import '../../publicar_producto/diseno/selector_vigencia_publicacion.dart';
 import '../../publicar_producto/logica/vigencia_publicacion.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Datos con los que se crea o edita un producto del inventario.
 class DatosProducto {
@@ -182,7 +183,7 @@ Future<DatosProducto?> mostrarDialogoProducto(
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF474646),
+              backgroundColor: context.colorPrincipal,
             ),
             onPressed: () {
               final monto = double.tryParse(precio.text.replaceAll(',', '.'));

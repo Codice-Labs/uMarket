@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
+
 import '../../pedidos/datos/repositorio_pedidos.dart';
 import '../diseno/boton_continuar_pedido.dart';
 import '../diseno/lista_productos_carrito.dart';
@@ -103,9 +105,9 @@ class _PantallaCarritoComprasState extends State<PantallaCarritoCompras> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: controlador,
     builder: (context, _) => Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colorFondo,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.colorFondo,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -113,7 +115,7 @@ class _PantallaCarritoComprasState extends State<PantallaCarritoCompras> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20, top: 6, bottom: 6),
           child: Material(
-            color: Colors.white,
+            color: context.colorFondo,
             shape: const CircleBorder(),
             child: IconButton(
               onPressed: () => Navigator.maybePop(context),
@@ -121,10 +123,10 @@ class _PantallaCarritoComprasState extends State<PantallaCarritoCompras> {
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Carrito',
           style: TextStyle(
-            color: Color(0xFF474646),
+            color: context.colorTexto,
             fontWeight: FontWeight.w800,
             fontSize: 22,
           ),
@@ -133,7 +135,7 @@ class _PantallaCarritoComprasState extends State<PantallaCarritoCompras> {
           Padding(
             padding: const EdgeInsets.only(right: 20, top: 6, bottom: 6),
             child: Material(
-              color: Colors.white,
+              color: context.colorFondo,
               shape: const CircleBorder(),
               child: PopupMenuButton<void>(
                 tooltip: 'Opciones',
@@ -151,9 +153,7 @@ class _PantallaCarritoComprasState extends State<PantallaCarritoCompras> {
         ],
       ),
       body: _buscandoSolicitud
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF474646)),
-            )
+          ? Center(child: CircularProgressIndicator(color: context.colorTexto))
           : SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
               child: Center(
@@ -168,7 +168,7 @@ class _PantallaCarritoComprasState extends State<PantallaCarritoCompras> {
                         Container(
                           padding: const EdgeInsets.only(bottom: 18),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.colorFondo,
                             borderRadius: BorderRadius.circular(30),
                           ),
                           child: Column(

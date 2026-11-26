@@ -13,6 +13,7 @@ import '../diseno/invitacion_abrir_local.dart';
 import '../diseno/lista_locales.dart';
 import '../logica/controlador_locales.dart';
 import 'pantalla_detalle_local.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Catálogo de negocios del campus, con búsqueda y filtros de categoría.
 class PantallaLocalesUniversitarios extends StatefulWidget {
@@ -119,10 +120,10 @@ class _PantallaLocalesUniversitariosState
                               ),
                               TextButton(
                                 onPressed: controlador.mostrarTodos,
-                                child: const Text(
+                                child: Text(
                                   'Quitar filtro',
                                   style: TextStyle(
-                                    color: Color(0xFF474646),
+                                    color: context.colorTexto,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -243,22 +244,26 @@ class _ResultadosBusquedaLocales extends StatelessWidget {
     }).toList();
 
     if (resultados.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.search_off_rounded, size: 42, color: Color(0xFF969A82)),
-            SizedBox(height: 10),
-            Text(
+            const Icon(
+              Icons.search_off_rounded,
+              size: 42,
+              color: Color(0xFF969A82),
+            ),
+            const SizedBox(height: 10),
+            const Text(
               'No encontramos locales',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
             ),
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text(
               'Prueba escribiendo otro nombre o categoría.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF848381)),
+              style: TextStyle(color: context.colorTextoSuave),
             ),
           ],
         ),
@@ -274,8 +279,11 @@ class _ResultadosBusquedaLocales extends StatelessWidget {
         final local = resultados[indice];
         return ListTile(
           leading: CircleAvatar(
-            backgroundColor: const Color(0xFFE6E1D5),
-            foregroundColor: const Color(0xFF474646),
+            backgroundColor: context.segunTema(
+              ConfiguracionTema.crema,
+              ConfiguracionTema.superficieOscuraAlta,
+            ),
+            foregroundColor: context.colorTexto,
             backgroundImage: local.logoUrl == null
                 ? null
                 : NetworkImage(local.logoUrl!),
@@ -327,10 +335,10 @@ class _SinLocales extends StatelessWidget {
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Puedes ser el primero en abrir el tuyo.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF848381)),
+            style: TextStyle(color: context.colorTextoSuave),
           ),
         ],
       ),

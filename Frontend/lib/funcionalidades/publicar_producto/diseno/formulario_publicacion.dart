@@ -139,7 +139,7 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
           FilledButton(
             onPressed: () => Navigator.of(contexto).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: ConfiguracionTema.primario,
+              backgroundColor: context.colorPrincipal,
             ),
             child: const Text('Continuar'),
           ),
@@ -367,7 +367,9 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
                   // que el campo no se veia y la pista parecia un texto
                   // suelto que no se podia tocar. Blanco con un borde fino lo
                   // separa sin salirse de la paleta.
-                  fillColor: oscuro ? const Color(0xFF5A5858) : Colors.white,
+                  fillColor: oscuro
+                      ? ConfiguracionTema.superficieOscuraAlta
+                      : Colors.white,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
                     borderSide: BorderSide.none,
@@ -376,7 +378,7 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
                     borderRadius: BorderRadius.circular(18),
                     borderSide: BorderSide(
                       color: oscuro
-                          ? const Color(0xFF6E6C6C)
+                          ? ConfiguracionTema.bordeOscuro
                           : const Color(0xFFD3CDBF),
                     ),
                   ),
@@ -690,12 +692,10 @@ class _PasoPublicacion extends StatelessWidget {
                     : Text(
                         numero,
                         key: ValueKey(numero),
-                        style: TextStyle(
-                          color: activo
-                              ? ConfiguracionTema.primario
-                              : Theme.of(context).brightness == Brightness.dark
-                              ? Color(0xFFE6E1D5)
-                              : Color(0xFF474646),
+                        // El circulo es crema en los dos temas: el
+                        // numero va siempre en grafito.
+                        style: const TextStyle(
+                          color: ConfiguracionTema.grafito,
                           fontSize: 10,
                           fontWeight: FontWeight.w900,
                         ),
@@ -722,7 +722,7 @@ class _TarjetaFormulario extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(2, 4, 2, 18),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: oscuro ? const Color(0xFF474646) : Color(0xFFE6E1D5),
+        color: oscuro ? ConfiguracionTema.superficieOscura : Color(0xFFE6E1D5),
         borderRadius: BorderRadius.circular(26),
       ),
       child: Column(

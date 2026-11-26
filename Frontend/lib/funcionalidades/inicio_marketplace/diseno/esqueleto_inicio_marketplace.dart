@@ -262,7 +262,7 @@ class _TarjetaProductoEsqueleto extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: Theme.of(context).brightness == Brightness.dark
-        ? ConfiguracionTema.grafito
+        ? ConfiguracionTema.superficieOscura
         : superficieSuave
         ? const Color(0xFFF5F4F0)
         : Colors.white,

@@ -73,7 +73,7 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
           fillColor:
               widget.colorFondo ??
               (oscuro
-                  ? const Color(0xFF474646)
+                  ? ConfiguracionTema.superficieOscuraAlta
                   : ConfiguracionTema.cremaSuperficie),
           isDense: true,
           contentPadding: EdgeInsets.symmetric(

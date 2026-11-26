@@ -1,6 +1,4 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
-import '../../../configuracion_aplicacion/modo_local.dart';
+import '../../../elementos_compartidos/insignias/insignia_pro.dart';
 import '../datos/repositorio_pro.dart';
 
 /// Si la cuenta tiene U market Pro.
@@ -13,16 +11,22 @@ abstract final class AccesoPro {
   static Future<bool>? _consulta;
   static String? _cuenta;
 
+  /// Lo último que se supo de la cuenta actual, o nulo si todavía no se
+  /// preguntó: sirve para dibujar sin esperar.
+  static bool? get ultimo => _cuenta == usuarioActualId() ? _ultimo : null;
+  static bool? _ultimo;
+
   static Future<bool> consultar({
     FuenteDatosPro fuente = const RepositorioPro(),
   }) {
-    if (ModoLocal.activo) return Future.value(false);
-    final cuenta = Supabase.instance.client.auth.currentUser?.id;
+    final cuenta = usuarioActualId();
     if (cuenta == null) return Future.value(false);
     if (_consulta == null || cuenta != _cuenta) {
       _cuenta = cuenta;
+      _ultimo = null;
       _consulta = fuente.tengoPro().then((tiene) {
         if (tiene == null) _consulta = null;
+        _ultimo = tiene;
         return tiene ?? false;
       });
     }
@@ -33,5 +37,6 @@ abstract final class AccesoPro {
   static void olvidar() {
     _consulta = null;
     _cuenta = null;
+    _ultimo = null;
   }
 }

@@ -63,7 +63,7 @@ class _BarraNavegacionNormal extends StatelessWidget {
         child: Container(
           height: 76,
           decoration: BoxDecoration(
-            color: ConfiguracionTema.cremaSuperficie,
+            color: context.colorTarjeta(),
             borderRadius: BorderRadius.circular(38),
             border: Border.all(color: const Color(0xFFBBBCA7)),
             boxShadow: const [
@@ -93,7 +93,12 @@ class _BarraNavegacionNormal extends StatelessWidget {
                         Icon(
                           i == 0 ? _destinos[i].$2 : _destinos[i].$1,
                           size: 24,
-                          color: i == 0 ? Colors.white : Colors.grey.shade700,
+                          color: i == 0
+                              ? Colors.white
+                              : context.segunTema(
+                                  Colors.grey.shade700,
+                                  ConfiguracionTema.textoSecundarioOscuro,
+                                ),
                         ),
                         const SizedBox(height: 3),
                         Text(

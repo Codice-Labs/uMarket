@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Botón principal del acceso, con el mismo cuerpo que tenía el de Google.
 ///
@@ -26,21 +27,24 @@ class BotonAccesoCorreo extends StatelessWidget {
     height: 54,
     child: FilledButton.icon(
       style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFF474646),
-        foregroundColor: Color(0xFFE6E1D5),
-        disabledBackgroundColor: const Color(0xFFE6E1D5),
+        backgroundColor: context.colorPrincipal,
+        foregroundColor: context.colorSobrePrincipal,
+        disabledBackgroundColor: context.segunTema(
+          ConfiguracionTema.crema,
+          ConfiguracionTema.superficieOscuraAlta,
+        ),
         shape: const StadiumBorder(),
       ),
       onPressed: habilitado && !cargando ? alPresionar : null,
       // El indicador ocupa el sitio del icono para que el botón no cambie de
       // tamaño al empezar a cargar.
       icon: cargando
-          ? const SizedBox(
+          ? SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Color(0xFFE6E1D5),
+                color: context.colorSobrePrincipal,
               ),
             )
           : Icon(icono, size: 20),

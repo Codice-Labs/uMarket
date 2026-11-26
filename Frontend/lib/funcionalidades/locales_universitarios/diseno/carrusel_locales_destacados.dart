@@ -67,9 +67,7 @@ class _TarjetaDestacada extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Theme.of(context).brightness == Brightness.dark
-        ? ConfiguracionTema.grafito
-        : Colors.white,
+    color: context.colorTarjeta(Colors.white),
     borderRadius: BorderRadius.circular(24),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -124,20 +122,20 @@ class _TarjetaDestacada extends StatelessWidget {
                                 ),
                               ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward_rounded,
                         size: 19,
-                        color: ConfiguracionTema.primario,
+                        color: context.colorTexto,
                       ),
                     ],
                   ),
                   const Spacer(),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.location_on_rounded,
                         size: 15,
-                        color: ConfiguracionTema.primario,
+                        color: context.colorTexto,
                       ),
                       const SizedBox(width: 3),
                       Expanded(

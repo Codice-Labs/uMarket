@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/estados_aplicacion/mensaje_fallo.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../datos/repositorio_pro.dart';
@@ -102,7 +101,7 @@ class _PestanaInsumosProState extends State<PestanaInsumosPro>
         future: _insumos,
         builder: (context, estado) {
           if (estado.connectionState != ConnectionState.done) {
-            return const Center(child: IndicadorCarga(tamanio: 90));
+            return const Center(child: CargandoPro());
           }
           if (estado.hasError || !estado.hasData) {
             return ErrorPro(alReintentar: () => setState(_cargar));
@@ -191,7 +190,9 @@ class _Resumen extends StatelessWidget {
                   '${insumos.length} ${insumos.length == 1 ? 'insumo' : 'insumos'}'
                   '${bajos == 0 ? '' : ' · $bajos por acabarse'}',
                   style: TextStyle(
-                    color: bajos == 0 ? colores.textoSuave : ColoresPro.baja,
+                    color: bajos == 0
+                        ? colores.textoSuave
+                        : ColoresPro.of(context).baja,
                     fontSize: 12.5,
                     fontWeight: bajos == 0 ? null : FontWeight.w800,
                   ),
@@ -253,13 +254,13 @@ class _TarjetaInsumo extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: ColoresPro.baja.withValues(alpha: .14),
+                    color: ColoresPro.of(context).baja.withValues(alpha: .14),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Se acaba',
                     style: TextStyle(
-                      color: ColoresPro.baja,
+                      color: ColoresPro.of(context).baja,
                       fontSize: 11,
                       fontWeight: FontWeight.w900,
                     ),
@@ -274,7 +275,9 @@ class _TarjetaInsumo extends StatelessWidget {
                 TextSpan(
                   text: 'Tienes ${insumo.cantidadConUnidad}',
                   style: TextStyle(
-                    color: insumo.bajo ? ColoresPro.baja : colores.texto,
+                    color: insumo.bajo
+                        ? ColoresPro.of(context).baja
+                        : colores.texto,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../elementos_compartidos/imagenes/pantalla_recortar_portada.dart';
 import '../../../elementos_compartidos/imagenes/servicio_imagenes.dart';
 import '../../mi_local/datos/repositorio_mi_local.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Edicion de la identidad del negocio: nombre, descripcion y logo.
 ///
@@ -175,8 +176,8 @@ class _EditorNegocioState extends State<EditorNegocio> {
         FilledButton.icon(
           onPressed: _guardando ? null : _guardar,
           style: FilledButton.styleFrom(
-            backgroundColor: Color(0xFF474646),
-            foregroundColor: Color(0xFFE6E1D5),
+            backgroundColor: context.colorPrincipal,
+            foregroundColor: context.colorSobrePrincipal,
             disabledBackgroundColor: const Color(0xFF474646),
             disabledForegroundColor: Color(0xB3E6E1D5),
             shape: const StadiumBorder(),

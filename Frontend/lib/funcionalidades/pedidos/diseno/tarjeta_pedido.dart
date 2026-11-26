@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/imagenes/foto_producto.dart';
 
 import '../modelos/pedido.dart';
+import 'colores_pedidos.dart';
 
 /// Pedido presentado como historial visual: marca, estado, productos y total.
 class TarjetaPedido extends StatelessWidget {
@@ -23,16 +25,6 @@ class TarjetaPedido extends StatelessWidget {
   final VoidCallback? alRepetir;
   final bool repitiendo;
   final int mensajesSinLeer;
-
-  Color get _colorEstado => switch (pedido.estado) {
-    EstadoPedido.entregado => const Color(0xFF098B67),
-    EstadoPedido.cancelado ||
-    EstadoPedido.rechazado ||
-    EstadoPedido.vencido => const Color(0xFFB2194B),
-    EstadoPedido.aceptado ||
-    EstadoPedido.porConfirmar => const Color(0xFF252B68),
-    EstadoPedido.solicitado => const Color(0xFFE4572E),
-  };
 
   String get _fecha {
     const dias = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
@@ -94,7 +86,10 @@ class TarjetaPedido extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: const Color(0xFFE93636),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(
+                                color: context.colorFondo,
+                                width: 2,
+                              ),
                             ),
                             child: Text(
                               '$mensajesSinLeer',
@@ -121,15 +116,15 @@ class TarjetaPedido extends StatelessWidget {
                             Text(
                               pedido.etiquetaPara(soyVendedor: soyVendedor),
                               style: TextStyle(
-                                color: _colorEstado,
+                                color: context.colorEstadoPedido(pedido.estado),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                             Text(
                               _fecha,
-                              style: const TextStyle(
-                                color: Color(0xFF37323F),
+                              style: TextStyle(
+                                color: context.fechaPedidos,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -143,8 +138,8 @@ class TarjetaPedido extends StatelessWidget {
                               : pedido.nombreLocal,
                           egresado: soyVendedor && pedido.compradorEgresado,
                           maxLines: soyVendedor ? null : 2,
-                          estilo: const TextStyle(
-                            color: Color(0xFF10091D),
+                          estilo: TextStyle(
+                            color: context.tintaPedidos,
                             fontSize: 18,
                             height: 1.14,
                             fontWeight: FontWeight.w900,
@@ -161,8 +156,8 @@ class TarjetaPedido extends StatelessWidget {
                               .join(' · '),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF625C68),
+                          style: TextStyle(
+                            color: context.tintaSuavePedidos,
                             fontSize: 13,
                             height: 1.25,
                           ),
@@ -173,8 +168,8 @@ class TarjetaPedido extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     'Bs ${pedido.total.toStringAsFixed(0)}',
-                    style: const TextStyle(
-                      color: Color(0xFF10091D),
+                    style: TextStyle(
+                      color: context.tintaPedidos,
                       fontSize: 17,
                       fontWeight: FontWeight.w900,
                     ),
@@ -214,20 +209,20 @@ class TarjetaPedido extends StatelessWidget {
               onPressed: repitiendo ? null : alRepetir,
               style: FilledButton.styleFrom(
                 elevation: 0,
-                backgroundColor: const Color(0xFFF6F5F7),
-                disabledBackgroundColor: const Color(0xFFF6F5F7),
-                foregroundColor: const Color(0xFF10091D),
+                backgroundColor: context.botonPedidos,
+                disabledBackgroundColor: context.botonPedidos,
+                foregroundColor: context.tintaPedidos,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(22),
                 ),
               ),
               icon: repitiendo
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 19,
                       height: 19,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFF10091D),
+                        color: context.tintaPedidos,
                       ),
                     )
                   : const Icon(Icons.replay_rounded, size: 24),
@@ -242,7 +237,7 @@ class TarjetaPedido extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 22),
-        const Divider(height: 1, color: Color(0xFFEDEBF0)),
+        Divider(height: 1, color: context.lineaPedidos),
       ],
     ),
   );
@@ -268,7 +263,7 @@ class _ImagenPedido extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reemplazo = ColoredBox(
-      color: const Color(0xFFF4F3F5),
+      color: context.rellenoPedidos,
       child: Center(
         child: Text(emoji, style: TextStyle(fontSize: tamanio * .42)),
       ),
@@ -280,9 +275,9 @@ class _ImagenPedido extends StatelessWidget {
       height: esLogo ? tamanio : null,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F3F5),
+        color: context.rellenoPedidos,
         borderRadius: BorderRadius.circular(radio),
-        border: Border.all(color: const Color(0xFFE7E5E9)),
+        border: Border.all(color: context.bordePedidos),
       ),
       child: esLogo
           ? (url == null
@@ -292,11 +287,7 @@ class _ImagenPedido extends StatelessWidget {
                     anchoVisible: tamanio,
                     alFallar: reemplazo,
                   ))
-          : FotoProducto(
-              url: url,
-              anchoVisible: tamanio,
-              alFallar: reemplazo,
-            ),
+          : FotoProducto(url: url, anchoVisible: tamanio, alFallar: reemplazo),
     );
   }
 }

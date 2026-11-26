@@ -5,6 +5,7 @@ import '../../inicio_marketplace/modelos/producto_marketplace.dart';
 import '../../publicar_producto/diseno/selector_vigencia_publicacion.dart';
 import '../../publicar_producto/logica/vigencia_publicacion.dart';
 import '../datos/repositorio_mi_local.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Lo que se elige para que una publicación vuelva al catálogo: hasta cuándo
 /// se ve y, si se vendió o se agotó, cuántas hay ahora.
@@ -74,7 +75,7 @@ Future<DatosVolverAPublicar?> mostrarDialogoVolverAPublicar(
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF474646),
+              backgroundColor: context.colorPrincipal,
             ),
             onPressed: () {
               int? stock;
@@ -164,7 +165,7 @@ Future<bool> marcarComoVendida(
         FilledButton(
           onPressed: () => Navigator.of(contexto).pop(true),
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF474646),
+            backgroundColor: context.colorPrincipal,
           ),
           child: const Text('Sí, ya lo vendí'),
         ),

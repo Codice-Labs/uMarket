@@ -70,52 +70,82 @@ class _PantallaProState extends State<PantallaPro> {
       child: Scaffold(
         appBar: AppBar(
           surfaceTintColor: Colors.transparent,
-          titleSpacing: 0,
-          title: Row(
+          toolbarHeight: 64,
+          title: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(
-                child: Text(
-                  widget.nombreLocal,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -.5,
+              // Lo unico que distingue a Pro: la pastilla junto al titulo.
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Mis finanzas',
+                    style: TextStyle(
+                      color: colores.texto,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
+                  const SizedBox(width: 8),
+                  const InsigniaPro(compacta: true),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                widget.nombreLocal,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: colores.textoSuave,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(width: 8),
-              const InsigniaPro(),
             ],
           ),
-          bottom: TabBar(
-            indicatorColor: ColoresPro.oro,
-            indicatorWeight: 3,
-            indicatorSize: TabBarIndicatorSize.label,
-            dividerColor: colores.borde,
-            labelColor: colores.texto,
-            unselectedLabelColor: colores.textoSuave,
-            labelStyle: const TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 14.5,
+          // Las mismas pestañas en pildora de Mis pedidos.
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(60),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    color: colores.tarjetaAlta,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 18),
+                  labelColor: colores.texto,
+                  unselectedLabelColor: colores.texto,
+                  labelStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                  ),
+                  unselectedLabelStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  tabs: const [
+                    Tab(height: 44, text: 'Ganancias'),
+                    Tab(height: 44, text: 'Inventario'),
+                    Tab(height: 44, text: 'Insumos'),
+                  ],
+                ),
+              ),
             ),
-            unselectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 14.5,
-            ),
-            tabs: const [
-              Tab(text: 'Ganancias'),
-              Tab(text: 'Inventario'),
-              Tab(text: 'Insumos'),
-            ],
           ),
         ),
         floatingActionButton: Builder(
           builder: (context) => FloatingActionButton.extended(
             onPressed: () => _venderEnMano(context),
-            backgroundColor: ColoresPro.oro,
-            foregroundColor: const Color(0xFF3A2500),
+            backgroundColor: colores.principal,
+            foregroundColor: colores.sobrePrincipal,
+            elevation: 3,
             // El tema de la app hace redondos los botones flotantes; este
             // lleva texto y tiene que ser una pastilla.
             shape: const StadiumBorder(),

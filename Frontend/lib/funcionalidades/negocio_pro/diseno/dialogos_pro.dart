@@ -157,7 +157,7 @@ class _DialogoCostoState extends State<_DialogoCosto> {
                           '${producto.precio > 0 ? ' (${porcentaje(gana / producto.precio)})' : ''}.'
                     : 'Ojo: te cuesta más de lo que cobras '
                           '(${bs(producto.precio)}).',
-                color: gana >= 0 ? null : ColoresPro.baja,
+                color: gana >= 0 ? null : ColoresPro.of(context).baja,
               ),
             ],
             const SizedBox(height: 18),
@@ -180,7 +180,7 @@ class _DialogoCostoState extends State<_DialogoCosto> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              _Aviso(texto: _error!, color: ColoresPro.baja),
+              _Aviso(texto: _error!, color: ColoresPro.of(context).baja),
             ],
           ],
         ),
@@ -383,7 +383,7 @@ class _DialogoInsumoState extends State<_DialogoInsumo> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              _Aviso(texto: _error!, color: ColoresPro.baja),
+              _Aviso(texto: _error!, color: ColoresPro.of(context).baja),
             ],
           ],
         ),
@@ -525,7 +525,7 @@ class _DialogoCompraState extends State<_DialogoCompra> {
             ],
             if (_error != null) ...[
               const SizedBox(height: 10),
-              _Aviso(texto: _error!, color: ColoresPro.baja),
+              _Aviso(texto: _error!, color: ColoresPro.of(context).baja),
             ],
           ],
         ),
@@ -571,7 +571,7 @@ Future<bool> confirmarBorrarInsumoPro(
         FilledButton(
           onPressed: () => Navigator.of(contexto).pop(true),
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFAE7960),
+            backgroundColor: ColoresPro.of(context).baja,
           ),
           child: const Text('Borrar'),
         ),

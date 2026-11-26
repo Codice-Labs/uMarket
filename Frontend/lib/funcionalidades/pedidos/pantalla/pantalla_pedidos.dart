@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../configuracion_aplicacion/configuracion_rutas.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/estados_aplicacion/mensaje_catalogo.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../../carrito_compras/logica/controlador_carrito_compras.dart';
 import '../../inicio_marketplace/datos/repositorio_inicio_marketplace.dart';
+import '../diseno/colores_pedidos.dart';
 import '../diseno/tarjeta_pedido.dart';
 import '../logica/controlador_pedidos.dart';
 import '../logica/repetir_pedido.dart';
@@ -136,7 +138,7 @@ class _PantallaPedidosState extends State<PantallaPedidos>
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Colors.white,
+    color: context.colorFondo,
     child: AnimatedBuilder(
       animation: widget.controlador,
       builder: (context, _) {
@@ -154,12 +156,12 @@ class _PantallaPedidosState extends State<PantallaPedidos>
                   dividerColor: Colors.transparent,
                   indicatorSize: TabBarIndicatorSize.tab,
                   indicator: BoxDecoration(
-                    color: const Color(0xFFF4F3F5),
+                    color: context.rellenoPedidos,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   labelPadding: const EdgeInsets.symmetric(horizontal: 18),
-                  labelColor: const Color(0xFF10091D),
-                  unselectedLabelColor: const Color(0xFF10091D),
+                  labelColor: context.tintaPedidos,
+                  unselectedLabelColor: context.tintaPedidos,
                   labelStyle: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
@@ -185,7 +187,13 @@ class _PantallaPedidosState extends State<PantallaPedidos>
                 ),
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFF1EFF3)),
+            Divider(
+              height: 1,
+              color: context.segunTema(
+                const Color(0xFFF1EFF3),
+                ConfiguracionTema.superficieOscura,
+              ),
+            ),
             Expanded(
               child: switch (controlador) {
                 ControladorPedidos(cargando: true) => const Center(
@@ -295,7 +303,7 @@ class _ListaPedidos extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: alRefrescar,
-    color: const Color(0xFF252B68),
+    color: context.acentoPedidos,
     child: ListView(
       physics: const AlwaysScrollableScrollPhysics(
         parent: ClampingScrollPhysics(),
@@ -309,17 +317,17 @@ class _ListaPedidos extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 90),
                   child: Column(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.receipt_long_outlined,
                         size: 48,
-                        color: Color(0xFFB9B5BE),
+                        color: context.iconoVacioPedidos,
                       ),
                       const SizedBox(height: 15),
                       Text(
                         vacio,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Color(0xFF625C68),
+                        style: TextStyle(
+                          color: context.tintaSuavePedidos,
                           fontSize: 15,
                         ),
                       ),

@@ -5,6 +5,7 @@ import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/imagenes/pantalla_recortar_portada.dart';
 import '../../../elementos_compartidos/imagenes/servicio_imagenes.dart';
 import '../logica/controlador_mi_local.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Flujo guiado para registrar un local.
 class PantallaCrearLocal extends StatefulWidget {
@@ -130,8 +131,14 @@ class _PantallaCrearLocalState extends State<PantallaCrearLocal> {
                           ),
                           decoration: BoxDecoration(
                             color: indice <= _pagina
-                                ? const Color(0xFF848381)
-                                : const Color(0xFFE6E1D5),
+                                ? context.segunTema(
+                                    ConfiguracionTema.grisCalido,
+                                    ConfiguracionTema.crema,
+                                  )
+                                : context.segunTema(
+                                    ConfiguracionTema.crema,
+                                    ConfiguracionTema.superficieOscuraAlta,
+                                  ),
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
@@ -159,15 +166,25 @@ class _PantallaCrearLocalState extends State<PantallaCrearLocal> {
                               _continuar();
                             },
                             textCapitalization: TextCapitalization.words,
-                            style: const TextStyle(color: Color(0xFF474646)),
-                            cursorColor: const Color(0xFF474646),
-                            decoration: const InputDecoration(
+                            style: TextStyle(color: context.colorTexto),
+                            cursorColor: context.colorTexto,
+                            decoration: InputDecoration(
                               labelText: 'Nombre del local',
                               hintText: 'Ej. Sabor Campus',
                               filled: true,
-                              fillColor: Color(0xFFE6E1D5),
-                              labelStyle: TextStyle(color: Color(0xFF848381)),
-                              hintStyle: TextStyle(color: Color(0xFF969A82)),
+                              fillColor: context.segunTema(
+                                ConfiguracionTema.crema,
+                                ConfiguracionTema.superficieOscuraAlta,
+                              ),
+                              labelStyle: TextStyle(
+                                color: context.colorTextoSuave,
+                              ),
+                              hintStyle: TextStyle(
+                                color: context.segunTema(
+                                  ConfiguracionTema.salvia,
+                                  ConfiguracionTema.grisCalido,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -232,7 +249,7 @@ class _PantallaCrearLocalState extends State<PantallaCrearLocal> {
                     child: FilledButton(
                       onPressed: _guardando ? null : _continuar,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF474646),
+                        backgroundColor: context.colorPrincipal,
                         padding: const EdgeInsets.symmetric(vertical: 17),
                       ),
                       child: _guardando
@@ -348,9 +365,12 @@ class _BurbujaPregunta extends StatelessWidget {
           child: Container(
             width: 22,
             height: 22,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE6E1D5),
-              boxShadow: [
+            decoration: BoxDecoration(
+              color: context.segunTema(
+                ConfiguracionTema.crema,
+                ConfiguracionTema.superficieOscura,
+              ),
+              boxShadow: const [
                 BoxShadow(
                   color: Color(0x0D474646),
                   blurRadius: 8,
@@ -365,7 +385,10 @@ class _BurbujaPregunta extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: Color(0xFFE6E1D5),
+          color: context.segunTema(
+            ConfiguracionTema.crema,
+            ConfiguracionTema.superficieOscura,
+          ),
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: Theme.of(context).dividerColor),
           boxShadow: const [
@@ -385,7 +408,7 @@ class _BurbujaPregunta extends StatelessWidget {
                 backgroundColor: Theme.of(
                   context,
                 ).colorScheme.primary.withValues(alpha: .12),
-                foregroundColor: const Color(0xFF474646),
+                foregroundColor: context.colorTexto,
                 child: Icon(icono, size: 22),
               ),
               const SizedBox(height: 16),
@@ -399,7 +422,7 @@ class _BurbujaPregunta extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               descripcion,
-              style: const TextStyle(color: Color(0xFF848381), height: 1.4),
+              style: TextStyle(color: context.colorTextoSuave, height: 1.4),
             ),
             const SizedBox(height: 22),
             child,

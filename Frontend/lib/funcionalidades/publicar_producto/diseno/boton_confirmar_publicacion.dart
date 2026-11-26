@@ -16,10 +16,10 @@ class BotonConfirmarPublicacion extends StatelessWidget {
       child: FilledButton(
         onPressed: alPresionar,
         style: FilledButton.styleFrom(
-          backgroundColor: ConfiguracionTema.primario,
+          backgroundColor: context.colorPrincipal,
           disabledBackgroundColor: const Color(0xFFE6E1D5),
           disabledForegroundColor: const Color(0xFF848381),
-          foregroundColor: Color(0xFFE6E1D5),
+          foregroundColor: context.colorSobrePrincipal,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),

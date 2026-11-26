@@ -36,8 +36,9 @@ class BorradorPublicacion {
           for (final cruda in (json['variantes'] as List?) ?? const [])
             switch (cruda) {
               final String nombre => VarianteEditable(nombre: nombre),
-              final Map<String, dynamic> mapa =>
-                VarianteEditable.desdeJson(mapa),
+              final Map<String, dynamic> mapa => VarianteEditable.desdeJson(
+                mapa,
+              ),
               _ => const VarianteEditable(nombre: ''),
             },
         ]..removeWhere((variante) => variante.nombre.isEmpty),

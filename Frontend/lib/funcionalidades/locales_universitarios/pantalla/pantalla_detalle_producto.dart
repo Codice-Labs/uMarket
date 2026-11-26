@@ -376,8 +376,16 @@ class _PantallaDetalleProductoState extends State<PantallaDetalleProducto>
       );
   }
 
+  /// La ficha es blanca en los dos temas (ver los titulos de abajo): con el
+  /// modo oscuro activo, adentro manda el tema claro para que la letra crema
+  /// del oscuro no se cuele sobre el blanco.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: ConfiguracionTema.temaClaro,
+    child: Builder(builder: _construir),
+  );
+
+  Widget _construir(BuildContext context) {
     final fotos = _producto.galeriaUrls;
 
     return Scaffold(
@@ -1370,6 +1378,7 @@ class _Vendedor extends StatelessWidget {
                   NombreConInsignia(
                     local.vendedorNombre,
                     egresado: local.vendedorEgresado,
+                    usuarioId: local.duenoId,
                     estilo: TextStyle(
                       color: colorContenido,
                       fontWeight: FontWeight.w900,

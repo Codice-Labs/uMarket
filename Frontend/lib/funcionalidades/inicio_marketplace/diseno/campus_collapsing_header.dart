@@ -8,6 +8,7 @@ import '../logica/ubicacion_comprador.dart';
 import '../modelos/categoria_marketplace.dart';
 import 'barra_busqueda_marketplace.dart';
 import 'boton_carrito_compras.dart';
+import '../../../elementos_compartidos/insignias/insignia_pro.dart';
 
 /// Cabecera compartida por Inicio y Locales.
 ///
@@ -414,7 +415,7 @@ class _AvatarEncabezado extends StatelessWidget {
       ),
     );
 
-    final circulo = Container(
+    final foto = Container(
       width: 38,
       height: 38,
       decoration: BoxDecoration(
@@ -437,6 +438,17 @@ class _AvatarEncabezado extends StatelessWidget {
               marcador: respaldo(),
               alFallar: respaldo(),
             ),
+    );
+
+    // Con U market Pro, la foto lleva el anillo de la marca.
+    final circulo = ListenableBuilder(
+      listenable: InsigniasPro.instancia,
+      builder: (context, foto) => AnilloPro(
+        activo: InsigniasPro.instancia.esPro(usuarioActualId()),
+        grosor: 2.2,
+        child: foto!,
+      ),
+      child: foto,
     );
 
     final presionar = alPresionar;

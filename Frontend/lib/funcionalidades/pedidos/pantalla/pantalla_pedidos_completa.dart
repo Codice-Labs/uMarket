@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../configuracion_aplicacion/configuracion_rutas.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../arbol/arbol_pedidos.dart';
+import '../diseno/colores_pedidos.dart';
 
 /// Pedidos como pantalla independiente (se abre desde el encabezado del
 /// inicio o desde Configuracion; ya no ocupa un lugar en la barra inferior).
@@ -11,11 +13,13 @@ class PantallaPedidosCompleta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: context.colorFondo,
     appBar: AppBar(
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
-      backgroundColor: Colors.white,
-      foregroundColor: const Color(0xFF10091D),
+      systemOverlayStyle: context.temaOscuro
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      backgroundColor: context.colorFondo,
+      foregroundColor: context.tintaPedidos,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: true,

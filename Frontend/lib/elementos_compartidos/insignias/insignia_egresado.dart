@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'insignia_pro.dart';
+
 /// La insignia dorada del egresado verificado: va junto al nombre, donde
 /// sea que aparezca, como la de Instagram. Solo la llevan quienes un admin
 /// verifico (lo dicen las vistas publicas: es_egresado, vendedor_egresado).
@@ -39,8 +41,9 @@ class InsigniaEgresado extends StatelessWidget {
   );
 }
 
-/// Un nombre con la insignia al lado si es egresado verificado. Se usa
-/// donde iba un Text, con el mismo maxLines que tenia.
+/// Un nombre con sus insignias al lado: la de egresado verificado y, si se
+/// pasa [usuarioId] y esa persona tiene U market Pro, la pastilla PRO. Se
+/// usa donde iba un Text, con el mismo maxLines que tenia.
 ///
 /// Si el nombre puede ocupar varias lineas, la insignia va pegada a la
 /// ultima palabra, como en Instagram (ver [nombreConInsigniaEnTexto]). En
@@ -50,6 +53,7 @@ class NombreConInsignia extends StatelessWidget {
   const NombreConInsignia(
     this.nombre, {
     required this.egresado,
+    this.usuarioId,
     this.estilo,
     this.maxLines,
     this.textAlign,
@@ -58,14 +62,27 @@ class NombreConInsignia extends StatelessWidget {
 
   final String nombre;
   final bool egresado;
+
+  /// De quien es el nombre: si tiene Pro, lleva la pastilla PRO.
+  final String? usuarioId;
   final TextStyle? estilo;
   final int? maxLines;
   final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) {
+    final id = usuarioId;
+    if (id == null || id.isEmpty) return _construir(context, pro: false);
+    return ListenableBuilder(
+      listenable: InsigniasPro.instancia,
+      builder: (context, _) =>
+          _construir(context, pro: InsigniasPro.instancia.esPro(id)),
+    );
+  }
+
+  Widget _construir(BuildContext context, {required bool pro}) {
     final corte = maxLines == null ? null : TextOverflow.ellipsis;
-    if (!egresado) {
+    if (!egresado && !pro) {
       return Text(
         nombre,
         style: estilo,
@@ -80,7 +97,8 @@ class NombreConInsignia extends StatelessWidget {
         TextSpan(
           children: nombreConInsigniaEnTexto(
             nombre,
-            egresado: true,
+            egresado: egresado,
+            pro: pro,
             estilo: estilo,
           ),
         ),
@@ -111,8 +129,14 @@ class NombreConInsignia extends StatelessWidget {
             textWidthBasis: TextWidthBasis.longestLine,
           ),
         ),
-        SizedBox(width: letra * escala * .25),
-        InsigniaEgresado(tamano: letra * escala * 1.05),
+        if (egresado) ...[
+          SizedBox(width: letra * escala * .25),
+          InsigniaEgresado(tamano: letra * escala * 1.05),
+        ],
+        if (pro) ...[
+          SizedBox(width: letra * escala * .3),
+          PastillaPro(alto: (letra * escala * .9).clamp(15.0, 40.0)),
+        ],
       ],
     );
   }
@@ -127,9 +151,10 @@ class NombreConInsignia extends StatelessWidget {
 List<InlineSpan> nombreConInsigniaEnTexto(
   String nombre, {
   required bool egresado,
+  bool pro = false,
   TextStyle? estilo,
 }) {
-  if (!egresado) return [TextSpan(text: nombre)];
+  if (!egresado && !pro) return [TextSpan(text: nombre)];
 
   final limpio = nombre.trimRight();
   final corte = limpio.lastIndexOf(' ') + 1;
@@ -138,15 +163,27 @@ List<InlineSpan> nombreConInsigniaEnTexto(
     WidgetSpan(
       alignment: PlaceholderAlignment.baseline,
       baseline: TextBaseline.alphabetic,
-      child: _UltimaPalabra(limpio.substring(corte), estilo: estilo),
+      child: _UltimaPalabra(
+        limpio.substring(corte),
+        egresado: egresado,
+        pro: pro,
+        estilo: estilo,
+      ),
     ),
   ];
 }
 
 class _UltimaPalabra extends StatelessWidget {
-  const _UltimaPalabra(this.palabra, {this.estilo});
+  const _UltimaPalabra(
+    this.palabra, {
+    required this.egresado,
+    required this.pro,
+    this.estilo,
+  });
 
   final String palabra;
+  final bool egresado;
+  final bool pro;
   final TextStyle? estilo;
 
   @override
@@ -161,13 +198,25 @@ class _UltimaPalabra extends StatelessWidget {
         TextSpan(
           text: palabra,
           children: [
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Padding(
-                padding: EdgeInsets.only(left: tamano * .2, right: tamano * .1),
-                child: InsigniaEgresado(tamano: tamano),
+            if (egresado)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: tamano * .2,
+                    right: tamano * .1,
+                  ),
+                  child: InsigniaEgresado(tamano: tamano),
+                ),
               ),
-            ),
+            if (pro)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: EdgeInsets.only(left: tamano * .28),
+                  child: PastillaPro(alto: (tamano * .86).clamp(15.0, 40.0)),
+                ),
+              ),
           ],
         ),
         style: estilo,

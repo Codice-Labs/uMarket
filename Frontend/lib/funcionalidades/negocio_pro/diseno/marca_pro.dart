@@ -1,96 +1,133 @@
 import 'package:flutter/material.dart';
 
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
+import '../../../elementos_compartidos/insignias/insignia_pro.dart';
 
-/// Los colores de Pro: los de la app (crema, grafito, salvia) más un dorado
-/// que marca lo que es Pro y lo que se gana. Funcionan en modo claro y oscuro.
+/// Los colores de Pro: los mismos de la app, en claro y en oscuro.
+///
+/// Pro no es otro mundo dentro de U market: se ve como Mi local, con sus
+/// tarjetas crema, el grafito para lo importante y el naranja coral para lo
+/// ganado. Lo que lo distingue es la pastilla PRO, nada mas.
 class ColoresPro {
-  const ColoresPro._({
-    required this.tarjeta,
-    required this.tarjetaAlta,
-    required this.texto,
-    required this.textoSuave,
-    required this.borde,
-    required this.heroe,
-    required this.barra,
-  });
+  const ColoresPro._(this._oscuro);
 
-  factory ColoresPro.of(BuildContext context) {
-    final oscuro = Theme.of(context).brightness == Brightness.dark;
-    return oscuro
-        ? const ColoresPro._(
-            tarjeta: Color(0xFF3B3A3A),
-            tarjetaAlta: Color(0xFF555453),
-            texto: ConfiguracionTema.crema,
-            textoSuave: ConfiguracionTema.salviaClara,
-            borde: Color(0x33E6E1D5),
-            heroe: [Color(0xFF201F1F), Color(0xFF353434)],
-            barra: Color(0x55BBBCA7),
-          )
-        : const ColoresPro._(
-            tarjeta: ConfiguracionTema.cremaSuperficie,
-            tarjetaAlta: ConfiguracionTema.crema,
-            texto: ConfiguracionTema.grafito,
-            textoSuave: ConfiguracionTema.grisCalido,
-            borde: Color(0x14474646),
-            heroe: [Color(0xFF2B2A29), Color(0xFF474646)],
-            barra: Color(0xFFDCD8CB),
-          );
-  }
+  final bool _oscuro;
 
-  final Color tarjeta;
-  final Color tarjetaAlta;
-  final Color texto;
-  final Color textoSuave;
-  final Color borde;
+  static const _clara = ColoresPro._(false);
+  static const _oscura = ColoresPro._(true);
 
-  /// El degradé de la tarjeta grande de ganancia.
-  final List<Color> heroe;
+  factory ColoresPro.of(BuildContext context) =>
+      context.temaOscuro ? _oscura : _clara;
 
-  /// Las barras de lo vendido (lo ganado va en dorado).
-  final Color barra;
+  Color get fondo =>
+      _oscuro ? ConfiguracionTema.fondoOscuro : ConfiguracionTema.fondo;
 
-  static const oro = ConfiguracionTema.amarilloDorado;
-  static const oroOscuro = Color(0xFFB86E00);
-  static const sube = Color(0xFF1E9E55);
-  static const baja = Color(0xFFC8654A);
-  static const crema = ConfiguracionTema.crema;
+  /// La tarjeta de siempre, como las categorias del inicio.
+  Color get tarjeta => _oscuro
+      ? ConfiguracionTema.superficieOscura
+      : ConfiguracionTema.cremaSuperficie;
+
+  /// Un paso arriba de la tarjeta: chips, iconos, la pestaña elegida.
+  Color get tarjetaAlta => _oscuro
+      ? ConfiguracionTema.superficieOscuraAlta
+      : ConfiguracionTema.crema;
+
+  Color get texto =>
+      _oscuro ? ConfiguracionTema.crema : ConfiguracionTema.grafito;
+
+  Color get textoSuave => _oscuro
+      ? ConfiguracionTema.textoSecundarioOscuro
+      : ConfiguracionTema.grisCalido;
+
+  Color get borde =>
+      _oscuro ? ConfiguracionTema.bordeOscuro : const Color(0x1A474646);
+
+  /// La tarjeta grande de lo ganado: grafito, como la de Mis finanzas en
+  /// Mi local; en oscuro, el azul noche del encabezado. Oscura en los dos
+  /// temas: lo que va encima usa los colores `...SobreHeroe`.
+  List<Color> get heroe => _oscuro
+      ? const [Color(0xFF30366F), ConfiguracionTema.superficieOscuraAlta]
+      : const [Color(0xFF595857), ConfiguracionTema.grafito];
+
+  /// Las barras de lo vendido; lo ganado va en [acento].
+  Color get barra =>
+      _oscuro ? const Color(0xFF5B6199) : ConfiguracionTema.salviaClara;
+
+  /// Botones y la opcion elegida: grafito como "+ Producto" en Mi local; en
+  /// oscuro, crema con letra tinta.
+  Color get principal =>
+      _oscuro ? ConfiguracionTema.principalOscuro : ConfiguracionTema.grafito;
+
+  /// La letra sobre [principal].
+  Color get sobrePrincipal => _oscuro
+      ? ConfiguracionTema.sobrePrincipalOscuro
+      : ConfiguracionTema.crema;
+
+  /// Enlaces y botones de texto.
+  Color get enlace =>
+      _oscuro ? ConfiguracionTema.crema : ConfiguracionTema.grafito;
+
+  /// Lo ganado y lo que hay que mirar primero: barras, cifras grandes.
+  Color get acento => ConfiguracionTema.naranjaCoral;
+
+  /// El mismo naranja para letra chica, que llegue a 4,5:1 sobre la
+  /// tarjeta: el coral puro se queda en 3,4:1.
+  Color get acentoTexto =>
+      _oscuro ? const Color(0xFFFFB896) : const Color(0xFFC43E12);
+
+  /// Lo que mejora (verde) y lo que falta o empeora (rojo), legibles sobre
+  /// el fondo de cada tema. Siempre van con un icono o un signo, no solos.
+  Color get sube => _oscuro ? const Color(0xFF5FD3A9) : const Color(0xFF15803D);
+  Color get baja => _oscuro ? const Color(0xFFFFA08F) : const Color(0xFFB42318);
+
+  // Sobre la tarjeta grande, que es oscura en los dos temas.
+  static const sobreHeroe = ConfiguracionTema.crema;
+  static const suaveSobreHeroe = Color(0xFFCFCCC4);
+  static const acentoSobreHeroe = Color(0xFFFF8A5C);
+  static const subeSobreHeroe = Color(0xFF5FD3A9);
+  static const bajaSobreHeroe = Color(0xFFFFA08F);
 }
 
-/// La pastilla dorada "PRO".
+/// Cifras grandes: la Nunito de la app, gruesa y con numeros del mismo
+/// ancho para que no bailen al cambiar.
+abstract final class EstilosPro {
+  static TextStyle cifra(double tamano, {Color? color}) => TextStyle(
+    fontWeight: FontWeight.w900,
+    fontSize: tamano,
+    letterSpacing: -tamano * .02,
+    height: 1.08,
+    color: color,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+}
+
+/// La pastilla "PRO" de la barra: la misma que va junto a los nombres.
 class InsigniaPro extends StatelessWidget {
   const InsigniaPro({this.compacta = false, super.key});
 
   final bool compacta;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.symmetric(
-      horizontal: compacta ? 6 : 8,
-      vertical: compacta ? 1.5 : 2.5,
-    ),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFFFFC44D), ColoresPro.oro],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      'PRO',
-      style: TextStyle(
-        color: const Color(0xFF3A2500),
-        fontSize: compacta ? 9 : 10.5,
-        fontWeight: FontWeight.w900,
-        letterSpacing: 1.1,
-        height: 1.2,
-      ),
+  Widget build(BuildContext context) => PastillaPro(alto: compacta ? 16 : 20);
+}
+
+/// Mientras carga: el mismo circulo de la app.
+class CargandoPro extends StatelessWidget {
+  const CargandoPro({super.key});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 34,
+    height: 34,
+    child: CircularProgressIndicator(
+      strokeWidth: 3,
+      color: ColoresPro.of(context).principal,
     ),
   );
 }
 
-/// La tarjeta de base de las pantallas de Pro.
+/// La tarjeta de base de las pantallas de Pro: sin borde, como las de Mi
+/// local.
 class TarjetaPro extends StatelessWidget {
   const TarjetaPro({
     required this.child,
@@ -104,18 +141,15 @@ class TarjetaPro extends StatelessWidget {
   final VoidCallback? alTocar;
 
   @override
-  Widget build(BuildContext context) {
-    final colores = ColoresPro.of(context);
-    return Material(
-      color: colores.tarjeta,
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: alTocar,
-        child: Padding(padding: relleno, child: child),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Material(
+    color: ColoresPro.of(context).tarjeta,
+    borderRadius: BorderRadius.circular(22),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: alTocar,
+      child: Padding(padding: relleno, child: child),
+    ),
+  );
 }
 
 class TituloSeccionPro extends StatelessWidget {
@@ -144,16 +178,15 @@ class TituloSeccionPro extends StatelessWidget {
                 titulo,
                 style: TextStyle(
                   color: colores.texto,
-                  fontSize: 19,
+                  fontSize: 20,
                   fontWeight: FontWeight.w900,
-                  letterSpacing: -.4,
                 ),
               ),
               if (subtitulo != null) ...[
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   subtitulo!,
-                  style: TextStyle(color: colores.textoSuave, fontSize: 12.5),
+                  style: TextStyle(color: colores.textoSuave, fontSize: 13),
                 ),
               ],
             ],
@@ -191,10 +224,10 @@ class VacioPro extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: ColoresPro.oro.withValues(alpha: .16),
+              color: colores.tarjetaAlta,
               shape: BoxShape.circle,
             ),
-            child: Icon(icono, color: ColoresPro.oroOscuro, size: 28),
+            child: Icon(icono, color: colores.texto, size: 26),
           ),
           const SizedBox(height: 14),
           Text(
@@ -202,17 +235,17 @@ class VacioPro extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: colores.texto,
-              fontSize: 16.5,
+              fontSize: 17,
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             texto,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: colores.textoSuave,
-              fontSize: 13,
+              fontSize: 13.5,
               height: 1.4,
             ),
           ),
@@ -278,28 +311,31 @@ class MetricaPro extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icono, size: 19, color: colores.textoSuave),
-          const SizedBox(height: 10),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: colores.tarjetaAlta,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icono, size: 18, color: colores.texto),
+          ),
+          const SizedBox(height: 12),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               valor,
               maxLines: 1,
-              style: TextStyle(
-                color: colores.texto,
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -.3,
-              ),
+              style: EstilosPro.cifra(19, color: colores.texto),
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           Text(
             etiqueta,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: colores.textoSuave, fontSize: 11.5),
+            style: TextStyle(color: colores.textoSuave, fontSize: 12),
           ),
         ],
       ),

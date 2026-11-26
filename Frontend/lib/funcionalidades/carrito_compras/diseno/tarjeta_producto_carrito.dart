@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
+
 import '../../../elementos_compartidos/imagenes/foto_producto.dart';
 import '../../../elementos_compartidos/tarjetas_aplicacion/estilo_tarjeta_producto.dart';
 import '../modelos/elemento_carrito.dart';
@@ -33,9 +35,14 @@ class TarjetaProductoCarrito extends StatelessWidget {
           width: 112,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.colorTarjeta(Colors.white),
               borderRadius: EstiloTarjetaProducto.borde,
-              border: Border.all(color: const Color(0xFFE9E9E9)),
+              border: Border.all(
+                color: context.segunTema(
+                  const Color(0xFFE9E9E9),
+                  ConfiguracionTema.superficieOscuraAlta,
+                ),
+              ),
             ),
             child: ClipRRect(
               borderRadius: EstiloTarjetaProducto.borde,
@@ -61,10 +68,10 @@ class TarjetaProductoCarrito extends StatelessWidget {
                 elemento.producto.nombre,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF474646),
+                  color: context.colorTexto,
                 ),
               ),
               // El sabor elegido, porque dos lineas del mismo producto solo se
@@ -76,16 +83,19 @@ class TarjetaProductoCarrito extends StatelessWidget {
                     horizontal: 9,
                     vertical: 3,
                   ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFE6E1D5),
-                    borderRadius: BorderRadius.all(Radius.circular(20)),
+                  decoration: BoxDecoration(
+                    color: context.segunTema(
+                      ConfiguracionTema.crema,
+                      ConfiguracionTema.superficieOscuraAlta,
+                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(20)),
                   ),
                   child: Text(
                     variante.nombre,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF474646),
+                      color: context.colorTexto,
                     ),
                   ),
                 ),
@@ -95,12 +105,12 @@ class TarjetaProductoCarrito extends StatelessWidget {
                 vendedor,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF848381)),
+                style: TextStyle(fontSize: 14, color: context.colorTextoSuave),
               ),
               const SizedBox(height: 5),
               Text(
                 'Bs ${elemento.precioUnitario.toStringAsFixed(2)}',
-                style: const TextStyle(fontSize: 16, color: Color(0xFF474646)),
+                style: TextStyle(fontSize: 16, color: context.colorTexto),
               ),
               const SizedBox(height: 12),
               SelectorCantidadProducto(
@@ -114,7 +124,7 @@ class TarjetaProductoCarrito extends StatelessWidget {
         PopupMenuButton<void>(
           tooltip: 'Opciones del producto',
           padding: EdgeInsets.zero,
-          icon: const Icon(Icons.more_horiz, color: Color(0xFF848381)),
+          icon: Icon(Icons.more_horiz, color: context.colorTextoSuave),
           itemBuilder: (_) => [
             PopupMenuItem<void>(
               onTap: alEliminar,

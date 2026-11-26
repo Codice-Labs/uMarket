@@ -56,10 +56,9 @@ class PantallaAyuda extends StatelessWidget {
             const _Pregunta(
               pregunta: '¿Quién ve mi número de WhatsApp?',
               respuesta:
-                  'Nadie mientras navega la app. Con un pedido aceptado, '
-                  'todo se habla por el chat de la app; solo si alguien deja '
-                  'de responder aparece la opción de seguir por WhatsApp, y '
-                  'solo entre el comprador y el vendedor de ese pedido.',
+                  'Nadie. Los pedidos se coordinan por el chat de la app, en '
+                  'tiempo real, entre el comprador y el vendedor: tu número '
+                  'no se comparte con ellos.',
             ),
             const _Pregunta(
               pregunta: 'Mi publicación quedó muy abajo, ¿qué hago?',

@@ -51,7 +51,7 @@ class BotonCategoriaMarketplace extends StatelessWidget {
                     color: seleccionado
                         ? verde
                         : esOscuro
-                        ? const Color(0xFF474646)
+                        ? ConfiguracionTema.superficieOscura
                         : ConfiguracionTema.cremaSuperficie,
                   ),
                   boxShadow: seleccionado

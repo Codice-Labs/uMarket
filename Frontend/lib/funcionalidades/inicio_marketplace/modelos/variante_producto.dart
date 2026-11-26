@@ -55,9 +55,12 @@ class VarianteEditable {
 
   Map<String, dynamic> aJson() => {'nombre': nombre, 'precio': precio};
 
-  VarianteEditable copiarCon({String? nombre, double? precio, bool? sinPrecio}) =>
-      VarianteEditable(
-        nombre: nombre ?? this.nombre,
-        precio: (sinPrecio ?? false) ? null : (precio ?? this.precio),
-      );
+  VarianteEditable copiarCon({
+    String? nombre,
+    double? precio,
+    bool? sinPrecio,
+  }) => VarianteEditable(
+    nombre: nombre ?? this.nombre,
+    precio: (sinPrecio ?? false) ? null : (precio ?? this.precio),
+  );
 }

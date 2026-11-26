@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
+
 class SelectorCantidadProducto extends StatelessWidget {
   const SelectorCantidadProducto({
     required this.cantidad,
@@ -16,9 +18,14 @@ class SelectorCantidadProducto extends StatelessWidget {
     width: 132,
     height: 48,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: context.colorTarjeta(Colors.white),
       borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: const Color(0xFFE1E1E1)),
+      border: Border.all(
+        color: context.segunTema(
+          const Color(0xFFE1E1E1),
+          ConfiguracionTema.superficieOscuraAlta,
+        ),
+      ),
     ),
     child: Row(
       children: [
@@ -26,13 +33,13 @@ class SelectorCantidadProducto extends StatelessWidget {
           child: InkWell(
             onTap: alDisminuir,
             borderRadius: BorderRadius.circular(24),
-            child: const Icon(Icons.remove_rounded, color: Color(0xFF474646)),
+            child: Icon(Icons.remove_rounded, color: context.colorTexto),
           ),
         ),
         Text(
           '$cantidad',
-          style: const TextStyle(
-            color: Color(0xFF474646),
+          style: TextStyle(
+            color: context.colorTexto,
             fontWeight: FontWeight.w600,
             fontSize: 16,
           ),
@@ -41,12 +48,18 @@ class SelectorCantidadProducto extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(3),
             child: Material(
-              color: const Color(0xFF474646),
+              color: context.colorPrincipal,
               shape: const CircleBorder(),
               child: InkWell(
                 onTap: alAumentar,
                 customBorder: const CircleBorder(),
-                child: const Icon(Icons.add_rounded, color: Colors.white),
+                child: Icon(
+                  Icons.add_rounded,
+                  color: context.segunTema(
+                    Colors.white,
+                    ConfiguracionTema.sobrePrincipalOscuro,
+                  ),
+                ),
               ),
             ),
           ),

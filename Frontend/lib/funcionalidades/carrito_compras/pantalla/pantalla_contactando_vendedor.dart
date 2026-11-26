@@ -5,6 +5,7 @@ import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../pedidos/datos/repositorio_pedidos.dart';
 import '../../pedidos/modelos/pedido.dart';
 import '../../pedidos/pantalla/pantalla_detalle_pedido.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Espera en tiempo real la respuesta del vendedor.
 ///
@@ -168,7 +169,7 @@ class _PantallaContactandoVendedorState
                       child: FilledButton.icon(
                         onPressed: _volver,
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF474646),
+                          backgroundColor: context.colorPrincipal,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
                           ),

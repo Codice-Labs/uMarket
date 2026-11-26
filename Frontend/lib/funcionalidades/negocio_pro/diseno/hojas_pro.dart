@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/estados_aplicacion/mensaje_fallo.dart';
 import '../datos/repositorio_pro.dart';
 import '../modelos/modelos_pro.dart';
@@ -37,15 +36,7 @@ class _Encabezado extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          titulo,
-          style: TextStyle(
-            color: colores.texto,
-            fontSize: 21,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -.4,
-          ),
-        ),
+        Text(titulo, style: EstilosPro.cifra(22, color: colores.texto)),
         const SizedBox(height: 4),
         Text(
           texto,
@@ -117,8 +108,8 @@ class _BotonPrincipal extends StatelessWidget {
     child: FilledButton(
       onPressed: alPresionar,
       style: FilledButton.styleFrom(
-        backgroundColor: ColoresPro.oro,
-        foregroundColor: const Color(0xFF3A2500),
+        backgroundColor: ColoresPro.of(context).principal,
+        foregroundColor: ColoresPro.of(context).sobrePrincipal,
         disabledBackgroundColor: ColoresPro.of(context).tarjetaAlta,
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
       ),
@@ -359,7 +350,7 @@ class _EditorRecetaState extends State<_EditorReceta> {
           if (_cargando)
             const Padding(
               padding: EdgeInsets.all(24),
-              child: Center(child: IndicadorCarga(tamanio: 70)),
+              child: Center(child: CargandoPro()),
             )
           else if (insumos.isEmpty)
             VacioPro(
@@ -481,7 +472,7 @@ class _EditorRecetaState extends State<_EditorReceta> {
                       style: TextStyle(
                         color: producto.precio >= costoUnidad
                             ? colores.textoSuave
-                            : ColoresPro.baja,
+                            : ColoresPro.of(context).baja,
                         fontSize: 12.5,
                         height: 1.35,
                       ),
@@ -495,7 +486,10 @@ class _EditorRecetaState extends State<_EditorReceta> {
             const SizedBox(height: 12),
             Text(
               _error!,
-              style: const TextStyle(color: ColoresPro.baja, fontSize: 13),
+              style: TextStyle(
+                color: ColoresPro.of(context).baja,
+                fontSize: 13,
+              ),
             ),
           ],
           const SizedBox(height: 18),
@@ -649,8 +643,8 @@ class _HojaTandaState extends State<_HojaTanda> {
                               : Icons.check_circle_outline_rounded,
                           size: 18,
                           color: faltan.contains(item)
-                              ? ColoresPro.baja
-                              : ColoresPro.sube,
+                              ? ColoresPro.of(context).baja
+                              : ColoresPro.of(context).sube,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -664,7 +658,7 @@ class _HojaTandaState extends State<_HojaTanda> {
                           'tienes ${formatearCantidad(item.disponible)}',
                           style: TextStyle(
                             color: faltan.contains(item)
-                                ? ColoresPro.baja
+                                ? ColoresPro.of(context).baja
                                 : colores.textoSuave,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -681,14 +675,20 @@ class _HojaTandaState extends State<_HojaTanda> {
             Text(
               'No alcanza: te falta ${faltan.map((item) => item.nombre.toLowerCase()).join(', ')}. '
               'Anota la compra en Insumos o prepara menos tandas.',
-              style: const TextStyle(color: ColoresPro.baja, fontSize: 13),
+              style: TextStyle(
+                color: ColoresPro.of(context).baja,
+                fontSize: 13,
+              ),
             ),
           ],
           if (_error != null) ...[
             const SizedBox(height: 10),
             Text(
               _error!,
-              style: const TextStyle(color: ColoresPro.baja, fontSize: 13),
+              style: TextStyle(
+                color: ColoresPro.of(context).baja,
+                fontSize: 13,
+              ),
             ),
           ],
           const SizedBox(height: 18),
@@ -797,7 +797,7 @@ class _HojaVentaEnManoState extends State<_HojaVentaEnMano> {
               if (estado.connectionState != ConnectionState.done)
                 const Padding(
                   padding: EdgeInsets.all(28),
-                  child: Center(child: IndicadorCarga(tamanio: 70)),
+                  child: Center(child: CargandoPro()),
                 )
               else if (estado.hasError)
                 const Text('No se pudieron cargar tus productos.')
@@ -858,11 +858,7 @@ class _HojaVentaEnManoState extends State<_HojaVentaEnMano> {
                           children: [
                             Text(
                               bs(_precio * _cantidad),
-                              style: TextStyle(
-                                color: colores.texto,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w900,
-                              ),
+                              style: EstilosPro.cifra(26, color: colores.texto),
                             ),
                             Text(
                               'Quedan ${producto.stock - _cantidad}',
@@ -889,7 +885,10 @@ class _HojaVentaEnManoState extends State<_HojaVentaEnMano> {
                 const SizedBox(height: 12),
                 Text(
                   _error!,
-                  style: const TextStyle(color: ColoresPro.baja, fontSize: 13),
+                  style: TextStyle(
+                    color: ColoresPro.of(context).baja,
+                    fontSize: 13,
+                  ),
                 ),
               ],
               const SizedBox(height: 18),
@@ -923,11 +922,11 @@ class _TarjetaProductoVenta extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
         color: elegido
-            ? ColoresPro.oro.withValues(alpha: .16)
+            ? ColoresPro.of(context).principal.withValues(alpha: .22)
             : colores.tarjeta,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: elegido ? ColoresPro.oro : colores.borde,
+          color: elegido ? ColoresPro.of(context).principal : colores.borde,
           width: elegido ? 2 : 1,
         ),
       ),

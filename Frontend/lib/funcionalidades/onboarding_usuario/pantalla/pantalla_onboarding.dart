@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../diseno/selector_carrera.dart';
 import '../logica/controlador_onboarding.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Completa nombre, carrera y WhatsApp antes de publicar o pedir.
 class PantallaOnboarding extends StatelessWidget {
@@ -41,8 +42,8 @@ class PantallaOnboarding extends StatelessWidget {
                         ? 'Completa tu perfil del personal de la UPSA.'
                         : 'Completa tu perfil para poder publicar y pedir '
                               'dentro del campus.',
-                    style: const TextStyle(
-                      color: Color(0xFF848381),
+                    style: TextStyle(
+                      color: context.colorTextoSuave,
                       height: 1.4,
                     ),
                   ),
@@ -92,8 +93,8 @@ class PantallaOnboarding extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Solo se comparte con la otra parte después de aceptar '
-                    'un pedido.',
+                    'No se muestra a nadie: los pedidos se coordinan por el '
+                    'chat de la app.',
                     style: TextStyle(fontSize: 12),
                   ),
                   if (controlador.errorServidor != null) ...[
@@ -116,7 +117,7 @@ class PantallaOnboarding extends StatelessWidget {
                               if (await controlador.enviar()) alCompletar();
                             },
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF474646),
+                        backgroundColor: context.colorPrincipal,
                         shape: const StadiumBorder(),
                       ),
                       child: controlador.enviando
@@ -188,12 +189,12 @@ class _CampoNombre extends StatelessWidget {
         // dejaria a la persona llamandose por su numero de registro.
         if (controlador.nombreVieneDeLaCuenta) ...[
           InputDecorator(
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Nombre completo',
-              prefixIcon: Icon(Icons.badge_outlined),
+              prefixIcon: const Icon(Icons.badge_outlined),
               suffixIcon: Icon(
                 Icons.verified_rounded,
-                color: Color(0xFF474646),
+                color: context.colorTexto,
                 size: 21,
               ),
             ),

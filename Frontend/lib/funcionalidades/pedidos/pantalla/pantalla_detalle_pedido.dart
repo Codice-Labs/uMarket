@@ -9,6 +9,7 @@ import '../datos/repositorio_pedidos.dart';
 import '../diseno/etiqueta_estado_pedido.dart';
 import '../modelos/pedido.dart';
 import 'pantalla_chat_pedido.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Detalle de un pedido con las acciones que permite su estado.
 class PantallaDetallePedido extends StatefulWidget {
@@ -199,7 +200,7 @@ class _PantallaDetallePedidoState extends State<PantallaDetallePedido> {
               ? null
               : () => _ejecutar(() => _repositorio.aceptar(pedido.id)),
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF474646),
+            backgroundColor: context.colorPrincipal,
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: const StadiumBorder(),
           ),
@@ -234,8 +235,8 @@ class _PantallaDetallePedidoState extends State<PantallaDetallePedido> {
         FilledButton.icon(
           onPressed: _ocupado ? null : () => _abrirChat(pedido, soyVendedor),
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF474646),
-            foregroundColor: Color(0xFFE6E1D5),
+            backgroundColor: context.colorPrincipal,
+            foregroundColor: context.colorSobrePrincipal,
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: const StadiumBorder(),
           ),
@@ -295,7 +296,7 @@ class _PantallaDetallePedidoState extends State<PantallaDetallePedido> {
                 : () =>
                       _ejecutar(() => _repositorio.confirmarEntrega(pedido.id)),
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF474646),
+              backgroundColor: context.colorPrincipal,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: const StadiumBorder(),
             ),
@@ -349,10 +350,14 @@ class _AvisoConfirmacion extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: oscuro ? const Color(0xFF474646) : const Color(0xFFE6E1D5),
+        color: oscuro
+            ? ConfiguracionTema.superficieOscura
+            : const Color(0xFFE6E1D5),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: oscuro ? const Color(0xFF474646) : const Color(0xFFE6E1D5),
+          color: oscuro
+              ? ConfiguracionTema.superficieOscura
+              : const Color(0xFFE6E1D5),
         ),
       ),
       child: Row(
@@ -429,10 +434,10 @@ class _Encabezado extends StatelessWidget {
               children: [
                 Text(
                   pedido.nombreLocal,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF474646),
+                    color: context.colorTexto,
                   ),
                 ),
                 Text.rich(
@@ -470,7 +475,10 @@ class _Items extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Color(0xFFE6E1D5),
+      color: context.segunTema(
+        ConfiguracionTema.crema,
+        ConfiguracionTema.superficieOscura,
+      ),
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: Theme.of(context).dividerColor),
     ),
@@ -491,7 +499,7 @@ class _Items extends StatelessWidget {
                 ),
                 Text(
                   '×${item.cantidad}',
-                  style: const TextStyle(color: Color(0xFF848381)),
+                  style: TextStyle(color: context.colorTextoSuave),
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -511,14 +519,19 @@ class _Totales extends StatelessWidget {
 
   final Pedido pedido;
 
-  Widget _fila(String etiqueta, double valor, {bool fuerte = false}) => Padding(
+  Widget _fila(
+    BuildContext context,
+    String etiqueta,
+    double valor, {
+    bool fuerte = false,
+  }) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
         Text(
           etiqueta,
           style: TextStyle(
-            color: fuerte ? const Color(0xFF474646) : const Color(0xFF848381),
+            color: fuerte ? context.colorTexto : context.colorTextoSuave,
             fontWeight: fuerte ? FontWeight.w800 : FontWeight.normal,
           ),
         ),
@@ -542,18 +555,22 @@ class _Totales extends StatelessWidget {
     ),
     child: Column(
       children: [
-        _fila('Importe', pedido.subtotal),
-        _fila('Costo de entrega', pedido.costoEntrega),
+        _fila(context, 'Importe', pedido.subtotal),
+        _fila(context, 'Costo de entrega', pedido.costoEntrega),
         Divider(color: Theme.of(context).dividerColor),
-        _fila('Total', pedido.total, fuerte: true),
+        _fila(context, 'Total', pedido.total, fuerte: true),
         const SizedBox(height: 6),
-        const Row(
+        Row(
           children: [
-            Icon(Icons.payments_outlined, size: 15, color: Color(0xFF848381)),
-            SizedBox(width: 6),
+            Icon(
+              Icons.payments_outlined,
+              size: 15,
+              color: context.colorTextoSuave,
+            ),
+            const SizedBox(width: 6),
             Text(
               'Pago coordinado entre ustedes',
-              style: TextStyle(color: Color(0xFF848381), fontSize: 12),
+              style: TextStyle(color: context.colorTextoSuave, fontSize: 12),
             ),
           ],
         ),

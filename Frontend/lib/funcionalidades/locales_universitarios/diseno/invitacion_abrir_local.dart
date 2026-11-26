@@ -19,9 +19,7 @@ class InvitacionAbrirLocal extends StatelessWidget {
     button: true,
     label: yaTieneLocal ? 'Administrar mi local' : 'Crear mi local',
     child: Material(
-      color: Theme.of(context).brightness == Brightness.dark
-          ? ConfiguracionTema.grafito
-          : Colors.white,
+      color: context.colorTarjeta(Colors.white),
       borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
@@ -34,7 +32,7 @@ class InvitacionAbrirLocal extends StatelessWidget {
             Expanded(
               child: ColoredBox(
                 color: Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFF303A33)
+                    ? ConfiguracionTema.superficieOscura
                     : const Color(0xFFE6E1D5),
                 child: SizedBox.expand(
                   child: Image.asset(
@@ -67,9 +65,9 @@ class InvitacionAbrirLocal extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward_rounded,
-                        color: ConfiguracionTema.primario,
+                        color: context.colorTexto,
                         size: 19,
                       ),
                     ],
@@ -77,9 +75,9 @@ class InvitacionAbrirLocal extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.storefront_rounded,
-                        color: ConfiguracionTema.primario,
+                        color: context.colorTexto,
                         size: 17,
                       ),
                       const SizedBox(width: 4),

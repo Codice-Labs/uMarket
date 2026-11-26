@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Devuelve al acceso y elimina la navegación principal del historial.
 class BotonCerrarSesion extends StatelessWidget {
@@ -10,10 +11,21 @@ class BotonCerrarSesion extends StatelessWidget {
     height: 54,
     child: FilledButton.icon(
       onPressed: alPresionar,
+      // Blanco con borde negro en claro; en oscuro, lo mismo con el
+      // grafito y el crema del tema.
       style: FilledButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        side: const BorderSide(color: Colors.black, width: 1.5),
+        backgroundColor: context.segunTema(
+          Colors.white,
+          ConfiguracionTema.fondoOscuro,
+        ),
+        foregroundColor: context.segunTema(
+          Colors.black,
+          ConfiguracionTema.crema,
+        ),
+        side: BorderSide(
+          color: context.segunTema(Colors.black, ConfiguracionTema.crema),
+          width: 1.5,
+        ),
         shape: const StadiumBorder(),
       ),
       icon: const Icon(Icons.logout_rounded),

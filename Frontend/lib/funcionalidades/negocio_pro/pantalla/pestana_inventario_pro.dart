@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../datos/repositorio_pro.dart';
 import '../diseno/dialogos_pro.dart';
@@ -114,7 +113,7 @@ class _PestanaInventarioProState extends State<PestanaInventarioPro>
         future: _datos,
         builder: (context, estado) {
           if (estado.connectionState != ConnectionState.done) {
-            return const Center(child: IndicadorCarga(tamanio: 90));
+            return const Center(child: CargandoPro());
           }
           if (estado.hasError || !estado.hasData) {
             return ErrorPro(alReintentar: () => setState(_cargar));
@@ -175,10 +174,10 @@ class _PestanaInventarioProState extends State<PestanaInventarioPro>
                           children: [
                             for (final producto in bajos)
                               Chip(
-                                avatar: const Icon(
+                                avatar: Icon(
                                   Icons.warning_amber_rounded,
                                   size: 16,
-                                  color: ColoresPro.baja,
+                                  color: ColoresPro.of(context).baja,
                                 ),
                                 label: Text(
                                   producto.stock == 0
@@ -192,7 +191,9 @@ class _PestanaInventarioProState extends State<PestanaInventarioPro>
                                 ),
                                 visualDensity: VisualDensity.compact,
                                 side: BorderSide(
-                                  color: ColoresPro.baja.withValues(alpha: .35),
+                                  color: ColoresPro.of(
+                                    context,
+                                  ).baja.withValues(alpha: .35),
                                 ),
                               ),
                           ],
@@ -255,7 +256,7 @@ class _TarjetaManana extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: colores.heroe,
         ),
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(24),
       ),
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
       child: Column(
@@ -263,17 +264,15 @@ class _TarjetaManana extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.wb_twilight_rounded, color: ColoresPro.oro),
+              const Icon(
+                Icons.wb_twilight_rounded,
+                color: ColoresPro.acentoSobreHeroe,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Para mañana, $dia',
-                  style: const TextStyle(
-                    color: ColoresPro.crema,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -.3,
-                  ),
+                  style: EstilosPro.cifra(19, color: ColoresPro.sobreHeroe),
                 ),
               ),
             ],
@@ -286,8 +285,8 @@ class _TarjetaManana extends StatelessWidget {
                 : 'Según lo que vendiste los últimos cuatro $dia, con un poco '
                       'de colchón.',
             style: const TextStyle(
-              color: Color(0xB3E6E1D5),
-              fontSize: 12.5,
+              color: ColoresPro.suaveSobreHeroe,
+              fontSize: 13,
               height: 1.35,
             ),
           ),
@@ -332,15 +331,15 @@ class _FilaManana extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: ColoresPro.crema,
+                    color: ColoresPro.sobreHeroe,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 Text(
                   detalle,
                   style: const TextStyle(
-                    color: Color(0x99E6E1D5),
-                    fontSize: 11.5,
+                    color: ColoresPro.suaveSobreHeroe,
+                    fontSize: 12,
                   ),
                 ),
               ],
@@ -349,7 +348,7 @@ class _FilaManana extends StatelessWidget {
           const SizedBox(width: 8),
           if (sugerencia.preparar > 0)
             Material(
-              color: ColoresPro.oro,
+              color: ColoresPro.acentoSobreHeroe,
               borderRadius: BorderRadius.circular(999),
               child: InkWell(
                 borderRadius: BorderRadius.circular(999),
@@ -365,7 +364,7 @@ class _FilaManana extends StatelessWidget {
                               '${tandas == 1 ? '1 tanda' : '$tandas tandas'}'
                         : 'Prepara ${sugerencia.preparar}',
                     style: const TextStyle(
-                      color: Color(0xFF3A2500),
+                      color: Colors.black,
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
                     ),
@@ -377,7 +376,7 @@ class _FilaManana extends StatelessWidget {
             const Text(
               'Te alcanza',
               style: TextStyle(
-                color: Color(0xFF8EE3B0),
+                color: ColoresPro.subeSobreHeroe,
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
               ),
@@ -399,7 +398,7 @@ class _AvisoInsumos extends StatelessWidget {
     relleno: const EdgeInsets.fromLTRB(16, 14, 12, 14),
     child: Row(
       children: [
-        const Icon(Icons.kitchen_rounded, color: ColoresPro.baja),
+        Icon(Icons.kitchen_rounded, color: ColoresPro.of(context).baja),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -483,7 +482,7 @@ class _TarjetaProducto extends StatelessWidget {
                                 : 'stock ${producto.stock}',
                             style: TextStyle(
                               color: producto.stockBajo
-                                  ? ColoresPro.baja
+                                  ? ColoresPro.of(context).baja
                                   : null,
                               fontWeight: producto.stockBajo
                                   ? FontWeight.w900
@@ -505,12 +504,11 @@ class _TarjetaProducto extends StatelessWidget {
                   children: [
                     Text(
                       porcentaje(margen),
-                      style: TextStyle(
+                      style: EstilosPro.cifra(
+                        19,
                         color: margen >= 0
-                            ? ColoresPro.oroOscuro
-                            : ColoresPro.baja,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
+                            ? ColoresPro.of(context).acento
+                            : ColoresPro.of(context).baja,
                       ),
                     ),
                     Text(
@@ -532,7 +530,9 @@ class _TarjetaProducto extends StatelessWidget {
                       '${bs(ganancia!)} por unidad'
                       '${producto.tieneReceta ? ' (según la receta)' : ''}',
             style: TextStyle(
-              color: producto.costo == null ? ColoresPro.baja : colores.texto,
+              color: producto.costo == null
+                  ? ColoresPro.of(context).baja
+                  : colores.texto,
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
             ),

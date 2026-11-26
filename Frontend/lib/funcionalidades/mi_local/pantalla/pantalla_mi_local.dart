@@ -10,6 +10,7 @@ import '../diseno/dialogo_producto.dart';
 import '../diseno/dialogo_volver_a_publicar.dart';
 import '../logica/controlador_mi_local.dart';
 import '../../../elementos_compartidos/estados_aplicacion/mensaje_fallo.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Panel para administrar el inventario del local.
 class PantallaMiLocal extends StatelessWidget {
@@ -212,15 +213,19 @@ class PantallaMiLocal extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (controlador.local case final local?) ...[
-              _AccesoFinanzas(
-                alTocar: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => PantallaFinanzasLocal(localId: local.id),
+              // Con Pro (hoy, los creadores) es "Mis finanzas PRO"; sin
+              // Pro, la tarjeta de siempre.
+              AccesoProMiLocal(
+                localId: local.id,
+                nombreLocal: local.nombre,
+                sinPro: _AccesoFinanzas(
+                  alTocar: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PantallaFinanzasLocal(localId: local.id),
+                    ),
                   ),
                 ),
               ),
-              // Solo aparece si la cuenta tiene Pro (hoy, los creadores).
-              AccesoProMiLocal(localId: local.id, nombreLocal: local.nombre),
               const SizedBox(height: 22),
             ],
             _Encabezado(controlador: controlador),
@@ -242,8 +247,10 @@ class PantallaMiLocal extends StatelessWidget {
                 ),
                 FilledButton.icon(
                   onPressed: () => _agregar(context),
+                  // En oscuro, el boton principal del tema: grafito sobre
+                  // grafito desaparecia.
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF474646),
+                    backgroundColor: context.colorPrincipal,
                   ),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Producto'),
@@ -283,7 +290,10 @@ class _AccesoFinanzas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFF474646),
+    color: context.segunTema(
+      ConfiguracionTema.grafito,
+      ConfiguracionTema.superficieOscura,
+    ),
     borderRadius: BorderRadius.circular(22),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -432,7 +442,9 @@ class _Encabezado extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: oscuro ? const Color(0xFF474646) : const Color(0xFFE6E1D5),
+              color: oscuro
+                  ? ConfiguracionTema.superficieOscuraAlta
+                  : const Color(0xFFE6E1D5),
               borderRadius: BorderRadius.circular(18),
             ),
             child: switch (controlador.local?.logoUrl) {
@@ -520,9 +532,10 @@ class _FilaProducto extends StatelessWidget {
   Widget _menu(BuildContext context) => PopupMenuButton<String>(
     tooltip: 'Más opciones',
     icon: const Icon(Icons.close_rounded, size: 22),
-    color: Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF474646)
-        : const Color(0xFFE6E1D5),
+    color: context.segunTema(
+      ConfiguracionTema.crema,
+      ConfiguracionTema.superficieOscura,
+    ),
     elevation: 18,
     shadowColor: Color(0xFF474646).withValues(alpha: .24),
     surfaceTintColor: Colors.transparent,
@@ -888,7 +901,7 @@ class _Miniatura extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF474646)
+          ? ConfiguracionTema.superficieOscuraAlta
           : const Color(0xFFE6E1D5),
     ),
     child: switch (producto.imagenUrl) {

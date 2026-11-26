@@ -10,6 +10,7 @@ import '../../../elementos_compartidos/sesion/sesion_usuario.dart';
 import '../../onboarding_usuario/datos/repositorio_onboarding.dart';
 import '../../onboarding_usuario/diseno/selector_carrera.dart';
 import '../../onboarding_usuario/modelos/carrera_upsa.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Edición de los datos que el estudiante sí controla.
 ///
@@ -280,8 +281,8 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Solo se comparte con la otra parte después de aceptar '
-                      'un pedido.',
+                      'No se muestra a nadie: los pedidos se coordinan por el '
+                      'chat de la app.',
                       style: TextStyle(fontSize: 12),
                     ),
                     const SizedBox(height: 22),
@@ -303,7 +304,7 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                       child: FilledButton(
                         onPressed: _guardando ? null : _guardar,
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF474646),
+                          backgroundColor: context.colorPrincipal,
                           shape: const StadiumBorder(),
                         ),
                         child: _guardando
@@ -343,11 +344,7 @@ class _DatosInstitucionales extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.verified_rounded,
-                size: 18,
-                color: Color(0xFF474646),
-              ),
+              Icon(Icons.verified_rounded, size: 18, color: context.colorTexto),
               const SizedBox(width: 8),
               Text(
                 perfil.nombre,
@@ -461,8 +458,8 @@ class _InicialGrande extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: Text(
       inicial,
-      style: const TextStyle(
-        color: Color(0xFF474646),
+      style: TextStyle(
+        color: context.colorTexto,
         fontSize: 38,
         fontWeight: FontWeight.w900,
       ),

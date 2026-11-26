@@ -35,12 +35,33 @@ abstract final class ConfiguracionTema {
   static const Color superficieClara = cremaSuperficie;
   static const Color fondo = Color(0xFFFFFFFF);
 
-  // Tema oscuro
-  static const Color fondoOscuro = grafito;
-  static const Color superficieOscura = grafito;
-  static const Color superficieOscuraAlta = grisCalido;
+  // Tema oscuro "Noche"
+  //
+  // Sale del azul noche del encabezado: el fondo es esa misma noche llevada
+  // casi a tinta, y las tarjetas suben hacia el azul noche. Encima va el
+  // crema de siempre y el naranja coral para lo activo. Con el grafito de
+  // fondo (un gris medio) todo se veia apagado y generico.
+
+  /// El fondo: azul noche casi tinta. Crema encima: 13,9:1.
+  static const Color fondoOscuro = Color(0xFF11142C);
+
+  /// Tarjetas, hojas y dialogos: un paso hacia el azul noche. Crema: 12:1.
+  static const Color superficieOscura = Color(0xFF1B1F3F);
+
+  /// Chips, campos de texto y lo que va encima de una tarjeta. Crema: 10:1.
+  static const Color superficieOscuraAlta = Color(0xFF282D5A);
+
+  /// El borde fino que separa las tarjetas del fondo.
+  static const Color bordeOscuro = Color(0xFF353A6E);
   static const Color textoOscuro = crema;
-  static const Color textoSecundarioOscuro = salviaClara;
+
+  /// Letra secundaria: un gris lavanda que se lee sobre el azul (7:1).
+  static const Color textoSecundarioOscuro = Color(0xFFA9ABC9);
+
+  /// Botones principales en oscuro: crema con la letra en tinta, el reflejo
+  /// del grafito con letra crema del claro.
+  static const Color principalOscuro = crema;
+  static const Color sobrePrincipalOscuro = fondoOscuro;
 
   static ThemeData get temaClaro => _construir(
     brillo: Brightness.light,
@@ -61,8 +82,8 @@ abstract final class ConfiguracionTema {
     superficieAlta: superficieOscuraAlta,
     colorTexto: textoOscuro,
     colorTextoSecundario: textoSecundarioOscuro,
-    borde: salvia,
-    divisor: grisCalido,
+    borde: bordeOscuro,
+    divisor: bordeOscuro,
     relleno: superficieOscuraAlta,
   );
 
@@ -89,16 +110,27 @@ abstract final class ConfiguracionTema {
       colorScheme: ColorScheme.fromSeed(
         seedColor: primario,
         brightness: brillo,
-        primary: esOscuro ? salviaClara : primario,
+        primary: esOscuro ? principalOscuro : primario,
         secondary: acento,
         tertiary: secundario,
         surface: superficie,
-        onPrimary: esOscuro ? grafito : crema,
+        onPrimary: esOscuro ? sobrePrincipalOscuro : crema,
         onSecondary: grafito,
         onTertiary: grafito,
         onSurface: colorTexto,
-        error: terracota,
+        // El terracota sobre el grafito no se leia (1,3:1): en oscuro, un
+        // coral claro (4,8:1).
+        error: esOscuro ? const Color(0xFFFFA08F) : terracota,
         onError: grafito,
+        // En oscuro, los contenedores salen de la paleta: generados desde la
+        // semilla quedaban casi negros y con tinte azul. En claro, los de
+        // siempre.
+        surfaceContainerLowest: esOscuro ? fondoOscuro : null,
+        surfaceContainerLow: esOscuro ? superficieOscura : null,
+        surfaceContainer: esOscuro ? superficieOscura : null,
+        surfaceContainerHigh: esOscuro ? superficieOscuraAlta : null,
+        surfaceContainerHighest: esOscuro ? superficieOscuraAlta : null,
+        onSurfaceVariant: esOscuro ? textoSecundarioOscuro : null,
       ),
       textTheme: TextTheme(
         headlineLarge: TextStyle(
@@ -137,10 +169,7 @@ abstract final class ConfiguracionTema {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: const BorderRadius.all(Radius.circular(24)),
-          borderSide: BorderSide(
-            color: esOscuro ? salviaClara : primario,
-            width: 2,
-          ),
+          borderSide: BorderSide(color: esOscuro ? crema : primario, width: 2),
         ),
       ),
       cardTheme: CardThemeData(
@@ -153,9 +182,10 @@ abstract final class ConfiguracionTema {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: esOscuro ? salviaClara : primario,
-          foregroundColor: esOscuro ? grafito : crema,
-          disabledBackgroundColor: grisCalido,
+          backgroundColor: esOscuro ? principalOscuro : primario,
+          foregroundColor: esOscuro ? sobrePrincipalOscuro : crema,
+          disabledBackgroundColor: esOscuro ? superficieOscuraAlta : grisCalido,
+          disabledForegroundColor: esOscuro ? textoSecundarioOscuro : null,
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
@@ -171,14 +201,17 @@ abstract final class ConfiguracionTema {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: esOscuro ? crema : grafito,
-          side: BorderSide(color: esOscuro ? salviaClara : grafito, width: 1.2),
+          side: BorderSide(
+            color: esOscuro ? textoSecundarioOscuro : grafito,
+            width: 1.2,
+          ),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: superficieAlta,
-        selectedColor: esOscuro ? salvia : salviaClara,
+        selectedColor: esOscuro ? const Color(0xFF3B4185) : salviaClara,
         side: BorderSide.none,
         shape: const StadiumBorder(),
         labelStyle: TextStyle(color: colorTexto, fontWeight: FontWeight.w600),
@@ -192,7 +225,7 @@ abstract final class ConfiguracionTema {
         surfaceTintColor: Colors.transparent,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: grafito,
+        backgroundColor: esOscuro ? superficieOscuraAlta : grafito,
         contentTextStyle: const TextStyle(color: crema),
         behavior: SnackBarBehavior.floating,
       ),
@@ -225,7 +258,7 @@ abstract final class ConfiguracionTema {
       ),
       listTileTheme: ListTileThemeData(
         textColor: colorTexto,
-        iconColor: esOscuro ? salviaClara : acento,
+        iconColor: esOscuro ? textoSecundarioOscuro : acento,
         subtitleTextStyle: TextStyle(color: colorTextoSecundario, fontSize: 13),
       ),
       switchTheme: SwitchThemeData(
@@ -242,15 +275,53 @@ abstract final class ConfiguracionTema {
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: esOscuro ? salviaClara : primario,
+        color: esOscuro ? crema : primario,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: esOscuro ? salviaClara : primario,
-        foregroundColor: esOscuro ? grafito : crema,
+        backgroundColor: esOscuro ? principalOscuro : primario,
+        foregroundColor: esOscuro ? sobrePrincipalOscuro : crema,
         shape: const CircleBorder(),
       ),
       dividerColor: divisor,
       dividerTheme: DividerThemeData(color: divisor),
     );
   }
+}
+
+/// Los colores que cambian con el tema y que no salen solos del ThemeData.
+///
+/// En claro devuelven exactamente lo de siempre: el modo oscuro volvio sin
+/// tocar como se ve la app en claro.
+extension ColoresDelTema on BuildContext {
+  bool get temaOscuro => Theme.of(this).brightness == Brightness.dark;
+
+  /// Letra e iconos principales: grafito en claro, crema en oscuro.
+  Color get colorTexto =>
+      temaOscuro ? ConfiguracionTema.crema : ConfiguracionTema.grafito;
+
+  /// Letra secundaria: gris calido en claro, lavanda en oscuro.
+  Color get colorTextoSuave => temaOscuro
+      ? ConfiguracionTema.textoSecundarioOscuro
+      : ConfiguracionTema.grisCalido;
+
+  /// Botones principales: grafito en claro, crema en oscuro.
+  Color get colorPrincipal => temaOscuro
+      ? ConfiguracionTema.principalOscuro
+      : ConfiguracionTema.grafito;
+
+  /// La letra sobre [colorPrincipal].
+  Color get colorSobrePrincipal => temaOscuro
+      ? ConfiguracionTema.sobrePrincipalOscuro
+      : ConfiguracionTema.crema;
+
+  /// Fondo de pantalla: blanco en claro, grafito en oscuro.
+  Color get colorFondo =>
+      temaOscuro ? ConfiguracionTema.fondoOscuro : ConfiguracionTema.fondo;
+
+  /// Tarjeta sobre el fondo. En claro, la de siempre de cada pantalla.
+  Color colorTarjeta([Color claro = ConfiguracionTema.cremaSuperficie]) =>
+      temaOscuro ? ConfiguracionTema.superficieOscura : claro;
+
+  /// Cualquier otro par: el de siempre y su version oscura.
+  Color segunTema(Color claro, Color oscuro) => temaOscuro ? oscuro : claro;
 }

@@ -55,12 +55,9 @@ class PantallaPrivacidad extends StatelessWidget {
               icono: Icons.chat_outlined,
               titulo: 'Tu WhatsApp no es público',
               parrafos: const [
-                'Nadie puede ver tu número navegando la aplicación.',
-                'Solo se revela entre comprador y vendedor, y únicamente '
-                    'después de que el vendedor acepta el pedido. Antes de '
-                    'eso el servidor se niega a entregarlo.',
-                'Si un pedido es rechazado o vencido, el número nunca se '
-                    'comparte.',
+                'Nadie puede ver tu número en la aplicación.',
+                'Los pedidos se coordinan por el chat de U market: quien te '
+                    'compra o te vende no recibe tu número.',
               ],
               destacado: true,
             ),

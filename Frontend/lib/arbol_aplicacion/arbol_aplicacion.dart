@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../configuracion_aplicacion/configuracion_supabase.dart';
 import '../configuracion_aplicacion/modo_local.dart';
 import '../configuracion_aplicacion/configuracion_tema.dart';
+import '../configuracion_aplicacion/controlador_tema.dart';
 import '../elementos_compartidos/animaciones/precargador_animaciones.dart';
 import '../funcionalidades/inicio_marketplace/logica/ubicacion_comprador.dart';
 import '../funcionalidades/acceso_upsa/arbol/arbol_acceso_upsa.dart';
@@ -32,6 +33,7 @@ class ArbolAplicacion extends StatefulWidget {
 }
 
 class _ArbolAplicacionState extends State<ArbolAplicacion> {
+  final _tema = ControladorTema.instancia;
   final _navegador = GlobalKey<NavigatorState>();
   bool _accesoLocalCompletado = false;
   bool _mostrandoApertura = true;
@@ -41,6 +43,9 @@ class _ArbolAplicacionState extends State<ArbolAplicacion> {
   @override
   void initState() {
     super.initState();
+    // Primero que nada: se lee del telefono en un instante, y asi la app
+    // aparece ya en el tema elegido, debajo de la animacion de apertura.
+    _tema.cargar();
     _conectar();
     _temporizadorApertura = Timer(const Duration(milliseconds: 3200), () {
       if (mounted) setState(() => _mostrandoApertura = false);
@@ -137,12 +142,17 @@ class _ArbolAplicacionState extends State<ArbolAplicacion> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: _tema, builder: (context, _) => _app());
+
+  Widget _app() => MaterialApp(
     navigatorKey: _navegador,
     title: 'U market',
     debugShowCheckedModeBanner: false,
     theme: ConfiguracionTema.temaClaro,
-    themeMode: ThemeMode.light,
+    // Se elige en Configuracion y se recuerda en el telefono.
+    darkTheme: ConfiguracionTema.temaOscuro,
+    themeMode: _tema.modo,
     // Los textos que pone Flutter (el calendario, "Cancelar", "Pegar"), en
     // español: sin esto salían en inglés aunque el teléfono esté en español.
     locale: const Locale('es'),

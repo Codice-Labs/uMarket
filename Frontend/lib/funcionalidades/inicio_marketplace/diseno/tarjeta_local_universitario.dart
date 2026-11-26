@@ -23,7 +23,7 @@ class TarjetaLocalUniversitario extends StatelessWidget {
     label: 'Abrir ${local.nombreVisible}',
     child: Material(
       color: Theme.of(context).brightness == Brightness.dark
-          ? ConfiguracionTema.grafito
+          ? ConfiguracionTema.superficieOscura
           : Colors.white,
       borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,

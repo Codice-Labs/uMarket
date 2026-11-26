@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../elementos_compartidos/tiempo_real/consulta_compartida.dart';
 import '../modelos/categoria_marketplace.dart';
 import '../modelos/local_universitario.dart';
+import '../modelos/persona_marketplace.dart';
 import '../modelos/producto_marketplace.dart';
 import '../modelos/publicidad.dart';
 
@@ -177,6 +178,30 @@ class RepositorioInicioMarketplace {
     ).wait;
 
     return _conLocal(filas, locales);
+  }
+
+  /// Negocios que coinciden con [texto], tengan publicaciones o no.
+  ///
+  /// Antes los locales del buscador salian de las publicaciones: uno sin
+  /// nada publicado no se podia encontrar. Ver la migracion de
+  /// `buscar_locales`; el orden lo pone la base.
+  Future<List<LocalUniversitario>> buscarLocales(String texto) async {
+    final filas = await _cliente
+        .rpc<dynamic>('buscar_locales', params: {'p_texto': texto})
+        .select();
+    return filas.map(LocalUniversitario.desdeMapa).toList();
+  }
+
+  /// Personas con cuenta cuyo nombre coincide con [texto], aunque nunca
+  /// hayan publicado. Primero quien empieza con lo buscado.
+  Future<List<PersonaMarketplace>> buscarPersonas(String texto) async {
+    final filas = await _cliente
+        .rpc<dynamic>('buscar_personas', params: {'p_texto': texto})
+        .select(
+          'id, full_name, career, avatar_path, avatar_emoji, es_egresado, '
+          'show_view_count',
+        );
+    return filas.map(PersonaMarketplace.desdeMapa).toList();
   }
 
   List<ProductoMarketplace> _conLocal(

@@ -7,6 +7,7 @@ import '../../../elementos_compartidos/tiempo_real/escucha_tabla.dart';
 import '../datos/repositorio_inicio_marketplace.dart';
 import '../modelos/producto_marketplace.dart';
 import '../modelos/local_universitario.dart';
+import '../modelos/persona_marketplace.dart';
 import '../modelos/publicidad.dart';
 import 'estado_inicio_marketplace.dart';
 
@@ -47,6 +48,13 @@ class ControladorInicioMarketplace extends ChangeNotifier {
 
   /// Lo que la base encontro para lo que se busca, en el catalogo entero.
   List<ProductoMarketplace> _halladas = const [];
+
+  /// Negocios y personas que la base encontro, tengan publicaciones o no.
+  List<LocalUniversitario> _localesHallados = const [];
+  List<PersonaMarketplace> _personasHalladas = const [];
+
+  /// Desde que se deja de escribir hasta que la base responde.
+  bool _buscandoEnServidor = false;
   Timer? _esperaBusqueda;
   int _busquedaVigente = 0;
 
@@ -82,6 +90,18 @@ class ControladorInicioMarketplace extends ChangeNotifier {
         if (vistas.add(publicacion.id)) publicacion,
     ]);
   }
+
+  /// Negocios que la base encontro para lo que se busca ahora.
+  List<LocalUniversitario> get localesHallados =>
+      List.unmodifiable(_localesHallados);
+
+  /// Personas con cuenta que la base encontro por su nombre.
+  List<PersonaMarketplace> get personasHalladas =>
+      List.unmodifiable(_personasHalladas);
+
+  /// Si todavia falta la respuesta de la base: mientras tanto el panel no
+  /// debe decir que no hay nada.
+  bool get buscandoEnServidor => _buscandoEnServidor;
 
   /// Indica si el filtro actual todavía tiene otra tanda de publicaciones,
   /// ya bajada o en el servidor.
@@ -395,19 +415,36 @@ class ControladorInicioMarketplace extends ChangeNotifier {
     final vigente = ++_busquedaVigente;
     if (consulta.length < 2) {
       _halladas = const [];
+      _localesHallados = const [];
+      _personasHalladas = const [];
+      _buscandoEnServidor = false;
       return;
     }
+    _buscandoEnServidor = true;
     _esperaBusqueda = Timer(esperaBusqueda, () async {
-      try {
-        final halladas = await repositorio.buscarPublicaciones(consulta);
-        if (_desechado || vigente != _busquedaVigente) return;
-        _halladas = halladas;
-        notifyListeners();
-      } catch (_) {
-        // Sin respuesta, o sin la funcion en la base todavia: queda lo
-        // encontrado en lo ya bajado.
-      }
+      // Cada busqueda por su lado: si una falla, o su funcion todavia no
+      // esta en la base, las otras responden igual.
+      final (publicaciones, locales, personas) = await (
+        _sinFallar(() => repositorio.buscarPublicaciones(consulta)),
+        _sinFallar(() => repositorio.buscarLocales(consulta)),
+        _sinFallar(() => repositorio.buscarPersonas(consulta)),
+      ).wait;
+      if (_desechado || vigente != _busquedaVigente) return;
+      // Sin respuesta de publicaciones queda lo encontrado en lo ya bajado.
+      if (publicaciones != null) _halladas = publicaciones;
+      _localesHallados = locales ?? const [];
+      _personasHalladas = personas ?? const [];
+      _buscandoEnServidor = false;
+      notifyListeners();
     });
+  }
+
+  static Future<T?> _sinFallar<T>(Future<T> Function() pedir) async {
+    try {
+      return await pedir();
+    } catch (_) {
+      return null;
+    }
   }
 
   void _refiltrar() {

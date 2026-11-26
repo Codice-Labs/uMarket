@@ -7,6 +7,7 @@ import '../../../elementos_compartidos/tiempo_real/escucha_tabla.dart';
 import '../datos/repositorio_chat_pedido.dart';
 import '../modelos/resumen_chat.dart';
 import 'pantalla_chat_pedido.dart';
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 /// Bandeja con las conversaciones abiertas.
 ///
@@ -174,7 +175,8 @@ class _FilaChat extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: oscuro ? const Color(0xFF171A17) : Colors.white,
+        // En oscuro, la superficie del tema y no un casi negro.
+        color: oscuro ? ConfiguracionTema.superficieOscura : Colors.white,
         borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -302,7 +304,7 @@ class _Foto extends StatelessWidget {
           ? DecoratedBox(
               decoration: BoxDecoration(
                 color: oscuro
-                    ? const Color(0xFF242824)
+                    ? ConfiguracionTema.superficieOscuraAlta
                     : const Color(0xFFF1F5F2),
                 shape: BoxShape.circle,
               ),
@@ -319,7 +321,7 @@ class _Foto extends StatelessWidget {
                 errorBuilder: (_, _, _) => DecoratedBox(
                   decoration: BoxDecoration(
                     color: oscuro
-                        ? const Color(0xFF242824)
+                        ? ConfiguracionTema.superficieOscuraAlta
                         : const Color(0xFFF1F5F2),
                     shape: BoxShape.circle,
                   ),

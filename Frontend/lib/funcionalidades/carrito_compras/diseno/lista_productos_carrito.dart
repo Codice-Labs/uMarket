@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../logica/controlador_carrito_compras.dart';
 import 'tarjeta_producto_carrito.dart';
 
@@ -9,21 +11,21 @@ class ListaProductosCarrito extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (controlador.elementos.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 64),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 64),
         child: Center(
           child: Column(
             children: [
               Icon(
                 Icons.shopping_bag_outlined,
                 size: 48,
-                color: Color(0xFF848381),
+                color: context.colorTextoSuave,
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
                 'Tu carrito está vacío',
                 style: TextStyle(
-                  color: Color(0xFF848381),
+                  color: context.colorTextoSuave,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -35,7 +37,7 @@ class ListaProductosCarrito extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colorFondo,
         borderRadius: BorderRadius.circular(30),
       ),
       child: Column(

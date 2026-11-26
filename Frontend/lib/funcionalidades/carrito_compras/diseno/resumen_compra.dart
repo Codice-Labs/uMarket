@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../configuracion_aplicacion/configuracion_tema.dart';
+
 class ResumenCompra extends StatelessWidget {
   const ResumenCompra({
     required this.subtotal,
@@ -39,13 +41,17 @@ class ResumenCompra extends StatelessWidget {
   );
   @override
   Widget build(BuildContext context) {
-    const colorTexto = Color(0xFF474646);
+    final colorTexto = context.colorTexto;
+    final borde = context.segunTema(
+      const Color(0xFFE9E9E9),
+      ConfiguracionTema.superficieOscuraAlta,
+    );
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colorTarjeta(Colors.white),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: const Color(0xFFE9E9E9)),
+        border: Border.all(color: borde),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
@@ -61,7 +67,7 @@ class ResumenCompra extends StatelessWidget {
               'Bs ${entrega.toStringAsFixed(2)}',
               colorTexto: colorTexto,
             ),
-            const Divider(color: Color(0xFFE9E9E9)),
+            Divider(color: borde),
             fila(
               'Total',
               'Bs ${total.toStringAsFixed(2)}',

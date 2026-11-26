@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:animations/animations.dart';
 
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
+import '../../../elementos_compartidos/insignias/insignia_pro.dart';
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../mi_local/diseno/acciones_publicacion.dart';
 import '../../mi_local/pantalla/pantalla_crear_local.dart';
@@ -106,14 +107,14 @@ class _PantallaPerfilVendedorState extends State<PantallaPerfilVendedor> {
   void _abrirConfiguracion() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
+        builder: (context) => Scaffold(
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-            title: const Text(
+            backgroundColor: context.colorFondo,
+            foregroundColor: _tinta(context),
+            title: Text(
               'Configuración',
               style: TextStyle(
-                color: Colors.black,
+                color: _tinta(context),
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -295,7 +296,6 @@ class _EncabezadoPerfilMarketplace extends StatelessWidget {
     final nombre = perfil?.nombre.trim();
     final correo = perfil?.correo.trim();
     final carrera = perfil?.carrera.trim();
-    final oscuro = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       children: [
@@ -348,6 +348,7 @@ class _EncabezadoPerfilMarketplace extends StatelessWidget {
                               ? 'Vendedor UPSA'
                               : nombre,
                           egresado: perfil?.esEgresadoVerificado ?? false,
+                          usuarioId: usuarioActualId(),
                           estilo: const TextStyle(
                             color: Color(0xFFE6E1D5),
                             fontSize: 22,
@@ -402,7 +403,7 @@ class _EncabezadoPerfilMarketplace extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                color: oscuro ? const Color(0xFF474646) : Color(0xFFE6E1D5),
+                color: context.colorTarjeta(ConfiguracionTema.crema),
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: const [
                   BoxShadow(
@@ -440,7 +441,7 @@ class _EncabezadoPerfilMarketplace extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: Colors.black,
+                color: _tinta(context),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -451,7 +452,7 @@ class _EncabezadoPerfilMarketplace extends StatelessWidget {
             child: Text(
               bio,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.black),
+              style: TextStyle(color: _tinta(context)),
             ),
           ),
         Padding(
@@ -467,6 +468,10 @@ class _EncabezadoPerfilMarketplace extends StatelessWidget {
   }
 }
 
+/// El negro del perfil en claro; en oscuro, el crema del tema.
+Color _tinta(BuildContext context) =>
+    context.segunTema(Colors.black, ConfiguracionTema.crema);
+
 class _MetricaMarketplace extends StatelessWidget {
   const _MetricaMarketplace({required this.valor, required this.etiqueta});
 
@@ -478,8 +483,8 @@ class _MetricaMarketplace extends StatelessWidget {
     children: [
       Text(
         valor,
-        style: const TextStyle(
-          color: Colors.black,
+        style: TextStyle(
+          color: _tinta(context),
           fontSize: 20,
           fontWeight: FontWeight.w900,
         ),
@@ -487,8 +492,8 @@ class _MetricaMarketplace extends StatelessWidget {
       const SizedBox(height: 2),
       Text(
         etiqueta,
-        style: const TextStyle(
-          color: Colors.black,
+        style: TextStyle(
+          color: _tinta(context),
           fontSize: 11,
           fontWeight: FontWeight.w700,
         ),
@@ -623,6 +628,7 @@ class _EncabezadoPerfil extends StatelessWidget {
                           ? 'Vendedor UPSA'
                           : nombre,
                       egresado: perfil?.esEgresadoVerificado ?? false,
+                      usuarioId: usuarioActualId(),
                       estilo: TextStyle(
                         color: colorContenido,
                         fontSize: 16,
@@ -734,7 +740,7 @@ class _SelectorPerfil extends StatelessWidget {
                   height: 4,
                   margin: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: Colors.black,
+                    color: _tinta(context),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -753,7 +759,7 @@ class _SelectorPerfil extends StatelessWidget {
                         child: Icon(
                           iconos[indice].$1,
                           size: 25,
-                          color: Colors.black,
+                          color: _tinta(context),
                         ),
                       ),
                     ),
