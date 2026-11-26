@@ -220,7 +220,7 @@ class _Disposicion {
   }
 
   static const altoBarra = 58.0;
-  static const altoTablero = 92.0;
+  static const altoTablero = TableroPesca.alto;
   late final double controles;
   late final double cabecera;
   late final double avatar;

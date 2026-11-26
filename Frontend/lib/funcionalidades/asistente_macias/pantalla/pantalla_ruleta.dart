@@ -14,6 +14,7 @@ import '../diseno/fichas_blackjack.dart';
 import '../diseno/mesa_casino.dart';
 import '../diseno/pano_ruleta.dart';
 import '../diseno/rueda_ruleta.dart';
+import '../diseno/selector_apuestas_ruleta.dart';
 import '../logica/almacen_casino.dart';
 import '../logica/casino.dart';
 import '../logica/frases_casino.dart';
@@ -552,6 +553,23 @@ class _PantallaRuletaState extends State<PantallaRuleta>
     if (apuesta == null || !_libre) return;
     final todo = _todo && _mesa.puedeIrConTodo;
     _poner(apuesta, todo ? _mesa.todo : _ficha, todo: todo);
+  }
+
+  /// Con lector de pantalla no se puede apuntar a una linea del paño: las
+  /// mismas apuestas salen en una lista, y la ficha vuela igual que al soltar.
+  Future<void> _elegirDeLista() async {
+    if (!_libre) return;
+    final todo = _todo && _mesa.puedeIrConTodo;
+    final valor = todo ? _mesa.todo : _ficha;
+    _sonar(SonidoMesa.boton, volumen: .7);
+    final apuesta = await showModalBottomSheet<Apuesta>(
+      context: context,
+      backgroundColor: const Color(0xFF1A1614),
+      isScrollControlled: true,
+      builder: (hoja) => SelectorApuestasRuleta(fichas: valor),
+    );
+    if (apuesta == null || !mounted || !_libre) return;
+    _poner(apuesta, valor, todo: todo);
   }
 
   /// Pone [valor] fichas en [apuesta]. Sin tope: con [todo] van todas las
@@ -1215,6 +1233,9 @@ class _PantallaRuletaState extends State<PantallaRuleta>
           rect: d.pano,
           child: Semantics(
             label: 'El paño de la ruleta',
+            hint: 'Elegir la apuesta de una lista',
+            button: true,
+            onTap: _libre ? _elegirDeLista : null,
             child: Listener(
               behavior: HitTestBehavior.opaque,
               onPointerDown: (e) => _alApoyar(e.localPosition + d.pano.topLeft),
