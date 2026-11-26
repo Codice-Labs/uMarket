@@ -1088,7 +1088,7 @@ class _MisJugadas extends StatelessWidget {
     final falta = estado.falta;
     final igualarEsTodo = falta >= estado.misFichas;
     final apostando = (estado.mano?.apuesta ?? 0) == 0;
-    final puedeSubirOTodo = estado.misFichas > falta;
+    final puedeSubirOTodo = estado.puedoAumentar;
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
