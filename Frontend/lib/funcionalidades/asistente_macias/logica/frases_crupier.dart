@@ -29,6 +29,7 @@ enum MomentoCrupier {
   barajar,
   quiebra,
   rescate,
+  pausa,
   pidesConMucho,
   cincoCartas,
 }
@@ -75,10 +76,10 @@ class FrasesCrupier {
       'Llegaste, {n}. Las fichas son de mentira, pero la emoción no.',
     ],
     MomentoCrupier.bienvenidaDeVuelta: [
-      'Volviste, {n}. Sabía que no ibas a aguantar.',
+      'Qué gusto verte de nuevo, {n}. Tus fichas siguen acá.',
       '¿Otra vez por acá? Tus fichas te estaban esperando.',
       'La mesa te extrañaba, {n}. Yo también, un poquito.',
-      'De vuelta en la mesa. ¿Revancha o racha?',
+      'De vuelta en la mesa. Apuesta sin apuro.',
       'Te guardé el asiento, {n}. Apuesta cuando quieras.',
     ],
     MomentoCrupier.apuestaFuerte: [
@@ -225,14 +226,19 @@ class FrasesCrupier {
       'Barajando... nada de trampas en esta mesa.',
     ],
     MomentoCrupier.quiebra: [
-      'Te quedaste sin fichas. La casa te invita otras 1000.',
-      'Cero fichas. Tranqui, aquí nadie se va con las manos vacías.',
-      'Sin fichas, {n}. Te presto 1000, por buena onda.',
+      'Te quedaste sin fichas, {n}. Podemos dejarlo acá.',
+      'Cero fichas. Si quieres te presto 1000; si no, otro día.',
+      'Sin fichas, {n}. El préstamo está ahí, sin apuro.',
     ],
     MomentoCrupier.rescate: [
       'Ahí tienes 1000 fichas. Esta vez, con calma.',
       'Préstamo aprobado. Sin intereses: es MacIAs Bank.',
-      'Fichas nuevas. A remontar, {n}.',
+      'Fichas nuevas, {n}. Sin apuro.',
+    ],
+    MomentoCrupier.pausa: [
+      'Ya llevamos un buen rato, {n}. ¿Hacemos una pausa?',
+      'Un respiro no le hace mal a nadie. Tus fichas quedan acá.',
+      'Pausa sugerida por tu crupier: agua, estirarse y volvemos cuando quieras.',
     ],
     MomentoCrupier.pidesConMucho: [
       '¿Pides con eso? Valiente.',

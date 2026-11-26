@@ -887,6 +887,9 @@ class _PantallaRuletaState extends State<PantallaRuleta>
     if (_mesa.enQuiebra) {
       await _esperar(1600);
       if (mounted && _mesa.enQuiebra) _momento(MomentoRuleta.quiebra);
+    } else if (SesionCasino.tocaPausa()) {
+      await _esperar(1600);
+      if (mounted) _momento(MomentoRuleta.pausa);
     }
   }
 

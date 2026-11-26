@@ -13,6 +13,7 @@ import '../diseno/fichas_blackjack.dart';
 import '../diseno/pano_blackjack.dart';
 import '../diseno/mesa_casino.dart';
 import '../logica/almacen_casino.dart';
+import '../logica/casino.dart';
 import '../logica/estrategia_blackjack.dart';
 import '../logica/frases_crupier.dart';
 import '../logica/mesa_blackjack.dart';
@@ -1127,6 +1128,7 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
       _momento(MomentoCrupier.quiebra);
       return;
     }
+    if (SesionCasino.tocaPausa()) _momento(MomentoCrupier.pausa);
     if (repetir && _mesa.puedeRepetir) {
       _ajustarApuesta(_mesa.repetir);
       await _esperar(460);

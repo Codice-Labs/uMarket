@@ -1236,6 +1236,9 @@ class _PantallaPescaState extends State<PantallaPesca>
     if (_mesa.enQuiebra) {
       await _esperar(1600);
       if (mounted && _mesa.enQuiebra) _momento(MomentoPesca.quiebra);
+    } else if (SesionCasino.tocaPausa()) {
+      await _esperar(1600);
+      if (mounted) _momento(MomentoPesca.pausa);
     }
   }
 
