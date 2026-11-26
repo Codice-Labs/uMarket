@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:upsa_eat/funcionalidades/asistente_macias/diseno/mesa_casino.dart';
 import 'package:upsa_eat/funcionalidades/asistente_macias/logica/almacen_casino.dart';
 import 'package:upsa_eat/funcionalidades/asistente_macias/logica/mesa_blackjack.dart';
 import 'package:upsa_eat/funcionalidades/asistente_macias/logica/sonidos_casino.dart';
@@ -66,7 +67,13 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Repartir'));
       await _esperar(tester, 3000);
       await tester.tap(find.bySemanticsLabel(RegExp('^Plantarse')));
-      await _esperar(tester, 6000);
+      var anterior = 900;
+      for (var ms = 0; ms < 6000; ms += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+        final saldo = tester.widget<PildoraFichas>(find.byType(PildoraFichas)).fichas;
+        expect(saldo, greaterThanOrEqualTo(anterior), reason: 'Cobro a los ${ms + 50} ms');
+        anterior = saldo;
+      }
 
       expect(find.text('Ganaste 100 fichas'), findsOneWidget);
       expect(find.bySemanticsLabel('Tus fichas: 1100'), findsOneWidget);

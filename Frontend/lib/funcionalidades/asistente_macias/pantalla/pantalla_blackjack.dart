@@ -542,8 +542,15 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
     final base = mesa.fase == FaseMesa.apostando
         ? mesa.fichas - mesa.apuesta
         : mesa.fichas;
-    return base - _porLlegar;
+    // El motor ya liquidó incluso mientras el crupier revela su carta.
+    final pendiente = mesa.fase == FaseMesa.resultado && !_pagando
+        ? _premioDeLaRonda
+        : _porLlegar;
+    return base - pendiente;
   }
+
+  int get _premioDeLaRonda =>
+      _mesa.resultados.fold<int>(0, (suma, r) => suma + r.pago) + _mesa.pagoSeguro;
 
   /// Todo lo que se hace con la mesa pasa por aca: mientras dura, los botones
   /// no responden, y si algo falla igual se liberan.
@@ -916,6 +923,7 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
     final mesa = _mesa;
     final g = _g!;
     final k = mesa.manos.length;
+    unawaited(_guardar());
     // Que se vea la carta tapada antes de pagar.
     await _esperar(mesa.crupier.cartas.length > 2 ? 380 : 560);
     if (!mounted) return;
@@ -929,8 +937,7 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
         for (final (i, resultado) in resultados.indexed) i: resultado.apuesta,
       };
       _pilaSeguroPago = seguroEnMesa ? mesa.seguro : 0;
-      _porLlegar =
-          resultados.fold(0, (suma, r) => suma + r.pago) + mesa.pagoSeguro;
+      _porLlegar = _premioDeLaRonda;
     });
     // El sonido del resultado entra junto con los carteles.
     _sonar(cierre.sonido);
@@ -1065,7 +1072,6 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
     await _esperar(900);
     if (!mounted) return;
     setState(() => _porLlegar = 0);
-    unawaited(_guardar());
   }
 
   // ============================================================ nueva mano
