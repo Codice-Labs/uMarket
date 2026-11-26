@@ -46,15 +46,27 @@ class FrasesCrupier {
   final String nombre;
   final _recientes = Queue<String>();
 
+  /// Una que no dijo hace poco. Si ya dijo todas las de este momento,
+  /// vuelve a empezar, pero sin repetir la ultima.
+  String _elegir(List<String> todas, List<String> nuevas) {
+    var opciones = nuevas;
+    if (opciones.isEmpty) {
+      final ultima = _recientes.lastWhere(todas.contains);
+      opciones = [
+        for (final frase in todas)
+          if (frase != ultima || todas.length == 1) frase,
+      ];
+    }
+    return opciones[_azar.nextInt(opciones.length)];
+  }
+
   String decir(MomentoCrupier momento) {
     final todas = frases[momento]!;
     final nuevas = [
       for (final frase in todas)
         if (!_recientes.contains(frase)) frase,
     ];
-    final elegida = (nuevas.isEmpty
-        ? todas
-        : nuevas)[_azar.nextInt((nuevas.isEmpty ? todas : nuevas).length)];
+    final elegida = _elegir(todas, nuevas);
     _recientes.addLast(elegida);
     while (_recientes.length > 20) {
       _recientes.removeFirst();

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'sonidos_casino_movil.dart'
     if (dart.library.js_interop) 'sonidos_casino_web.dart'
     as plataforma;
@@ -108,6 +110,26 @@ extension SilencioMesa on SonidosMesa {
     for (final sonido in SonidoMesa.values) {
       detener(sonido);
     }
+  }
+}
+
+/// Elige que variante suena: al azar, pero nunca la misma dos veces
+/// seguidas (tres fichas iguales en fila se notan grabadas).
+class VariantesSonido {
+  VariantesSonido([Random? azar]) : _azar = azar ?? Random();
+
+  final Random _azar;
+  final _ultima = <SonidoMesa, int>{};
+
+  String elegir(SonidoMesa sonido) {
+    final cuantas = sonido.archivos.length;
+    final antes = _ultima[sonido];
+    var i = _azar.nextInt(cuantas);
+    if (cuantas > 1 && i == antes) {
+      i = (i + 1 + _azar.nextInt(cuantas - 1)) % cuantas;
+    }
+    _ultima[sonido] = i;
+    return sonido.archivos[i];
   }
 }
 

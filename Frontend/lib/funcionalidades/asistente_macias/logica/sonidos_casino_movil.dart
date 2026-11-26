@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:audioplayers/audioplayers.dart';
 
@@ -32,7 +31,7 @@ class _SonidosMovil implements SonidosMesa {
   _SonidosMovil(this._cuales);
 
   final Set<SonidoMesa> _cuales;
-  final _azar = Random();
+  final _variantes = VariantesSonido();
   final _limite = LimitadorDeSonidos();
   final _reproductores = <String, List<_Voz>>{};
   final _turnos = <String, int>{};
@@ -81,7 +80,7 @@ class _SonidosMovil implements SonidosMesa {
   @override
   void tocar(SonidoMesa sonido, {double volumen = 1}) {
     if (!_limite.dejaPasar(sonido)) return;
-    final archivo = sonido.archivos[_azar.nextInt(sonido.archivos.length)];
+    final archivo = _variantes.elegir(sonido);
     final lista = _reproductores[archivo];
     if (lista == null || lista.isEmpty) return;
     final turno = _turnos[archivo] ?? 0;
