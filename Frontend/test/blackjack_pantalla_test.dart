@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upsa_eat/funcionalidades/asistente_macias/diseno/mesa_casino.dart';
@@ -30,6 +32,7 @@ Future<void> _abrirMesa(
   _comoTelefono(tester);
   await tester.pumpWidget(
     MaterialApp(
+      theme: ThemeData(fontFamily: 'Nunito'),
       home: PantallaBlackjack(
         nombre: 'Ana',
         sabot: Sabot.ordenado(_cartas(orden)),
@@ -50,7 +53,16 @@ Future<void> _esperar(WidgetTester tester, int milisegundos) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  setUpAll(() async {
+    final familia = FontLoader('Nunito');
+    for (final peso in ['Regular', 'Bold', 'Black']) {
+      familia.addFont(rootBundle.load('assets/fonts/Nunito-$peso.ttf'));
+    }
+    await familia.load();
+  });
 
   group('la mesa', () {
     testWidgets('una mano entera: apostar, repartir, plantarse y cobrar', (
@@ -70,8 +82,14 @@ void main() {
       var anterior = 900;
       for (var ms = 0; ms < 6000; ms += 50) {
         await tester.pump(const Duration(milliseconds: 50));
-        final saldo = tester.widget<PildoraFichas>(find.byType(PildoraFichas)).fichas;
-        expect(saldo, greaterThanOrEqualTo(anterior), reason: 'Cobro a los ${ms + 50} ms');
+        final saldo = tester
+            .widget<PildoraFichas>(find.byType(PildoraFichas))
+            .fichas;
+        expect(
+          saldo,
+          greaterThanOrEqualTo(anterior),
+          reason: 'Cobro a los ${ms + 50} ms',
+        );
         anterior = saldo;
       }
 
@@ -83,6 +101,38 @@ void main() {
         (await almacen.juego('blackjack'))!,
       );
       expect(estadisticas.ganadas, 1);
+    });
+
+    testWidgets('los verbos se leen completos a 360 dp con texto ampliado', (
+      tester,
+    ) async {
+      await _abrirMesa(tester, [10, 10, 6, 9]);
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Apostar 100'));
+      await _esperar(tester, 550);
+      void legible(String nombre) {
+        final parrafo = tester.renderObject<RenderParagraph>(find.text(nombre));
+        expect(parrafo.didExceedMaxLines, isFalse, reason: nombre);
+      }
+
+      legible('Repartir');
+      await tester.tap(find.bySemanticsLabel('Repartir'));
+      await _esperar(tester, 3000);
+      for (final accion in [
+        'Pedir',
+        'Plantarse',
+        'Doblar',
+        'Dividir',
+        'Rendirse',
+      ]) {
+        legible(accion);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await _esperar(tester, 7000);
     });
 
     testWidgets('el botón Todo apuesta todas las fichas, sin tope', (

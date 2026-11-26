@@ -550,7 +550,8 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
   }
 
   int get _premioDeLaRonda =>
-      _mesa.resultados.fold<int>(0, (suma, r) => suma + r.pago) + _mesa.pagoSeguro;
+      _mesa.resultados.fold<int>(0, (suma, r) => suma + r.pago) +
+      _mesa.pagoSeguro;
 
   /// Todo lo que se hace con la mesa pasa por aca: mientras dura, los botones
   /// no responden, y si algo falla igual se liberan.
@@ -1851,7 +1852,6 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             else ...[
               BotonMesa(
                 texto: 'Borrar',
-                icono: Icons.delete_outline_rounded,
                 chico: true,
                 alPresionar: libre
                     ? () => _ajustarApuesta(mesa.borrarApuesta)
@@ -1869,7 +1869,6 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             const SizedBox(width: 8),
             BotonMesa(
               texto: 'Todo',
-              icono: Icons.all_inclusive_rounded,
               chico: true,
               alPresionar: libre && mesa.puedeIrConTodo
                   ? () => _ajustarApuesta(mesa.irConTodo)
@@ -1879,7 +1878,6 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             Expanded(
               child: BotonMesa(
                 texto: 'Repartir',
-                icono: Icons.style_rounded,
                 estilo: EstiloBoton.principal,
                 alPresionar: libre && mesa.puedeRepartir ? _repartir : null,
               ),
@@ -2014,9 +2012,9 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
         Row(
           children: [
             Expanded(
+              flex: 5,
               child: BotonMesa(
                 texto: 'Doblar',
-                icono: Icons.keyboard_double_arrow_up_rounded,
                 chico: true,
                 resaltado: sugerida == Jugada.doblar,
                 alPresionar: si(Jugada.doblar),
@@ -2024,9 +2022,9 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             ),
             const SizedBox(width: 7),
             Expanded(
+              flex: 5,
               child: BotonMesa(
                 texto: 'Dividir',
-                icono: Icons.call_split_rounded,
                 chico: true,
                 resaltado: sugerida == Jugada.dividir,
                 alPresionar: si(Jugada.dividir),
@@ -2034,9 +2032,9 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             ),
             const SizedBox(width: 7),
             Expanded(
+              flex: 6,
               child: BotonMesa(
                 texto: 'Rendirse',
-                icono: Icons.flag_rounded,
                 chico: true,
                 resaltado: sugerida == Jugada.rendirse,
                 alPresionar: si(Jugada.rendirse),
