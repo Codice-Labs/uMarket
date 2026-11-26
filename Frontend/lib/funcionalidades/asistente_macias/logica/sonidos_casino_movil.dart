@@ -37,8 +37,7 @@ class _SonidosMovil implements SonidosMesa {
   final _reproductores = <String, List<_Voz>>{};
   final _turnos = <String, int>{};
 
-  /// El ultimo reproductor que se uso para cada sonido: el que se apaga.
-  final _ultimo = <SonidoMesa, _Voz>{};
+  final _usadas = <SonidoMesa, Set<_Voz>>{};
   Future<void>? _preparando;
   bool _liberado = false;
 
@@ -89,27 +88,32 @@ class _SonidosMovil implements SonidosMesa {
     _turnos[archivo] = turno + 1;
     final voz = lista[turno % lista.length];
     voz.usos++;
-    _ultimo[sonido] = voz;
-    unawaited(_reproducir(voz, volumen.clamp(0.0, 1.0)));
+    (_usadas[sonido] ??= {}).add(voz);
+    unawaited(_reproducir(voz, voz.usos, volumen.clamp(0.0, 1.0)));
   }
 
-  Future<void> _reproducir(_Voz voz, double volumen) async {
+  Future<void> _reproducir(_Voz voz, int uso, double volumen) async {
     try {
       // Sin parar antes, volveria a "reanudar" el sonido que ya termino y no
       // sonaria nada.
       await voz.reproductor.stop();
+      if (_liberado || voz.usos != uso) return;
       if ((voz.volumen - volumen).abs() > .001) {
         voz.volumen = volumen;
         await voz.reproductor.setVolume(volumen);
       }
-      await voz.reproductor.resume();
+      if (!_liberado && voz.usos == uso) await voz.reproductor.resume();
     } catch (_) {}
   }
 
   @override
   void detener(SonidoMesa sonido) {
-    final voz = _ultimo.remove(sonido);
-    if (voz != null) unawaited(_apagar(voz));
+    final voces = _usadas.remove(sonido);
+    if (voces == null) return;
+    for (final voz in voces) {
+      voz.usos++;
+      unawaited(_apagar(voz));
+    }
   }
 
   /// Baja el volumen en cuatro pasos y para: sin el clic de cortar de golpe.

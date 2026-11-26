@@ -103,6 +103,14 @@ abstract interface class SonidosMesa {
   Future<void> liberar();
 }
 
+extension SilencioMesa on SonidosMesa {
+  void silenciar() {
+    for (final sonido in SonidoMesa.values) {
+      detener(sonido);
+    }
+  }
+}
+
 class _SonidosMudos implements SonidosMesa {
   const _SonidosMudos();
 

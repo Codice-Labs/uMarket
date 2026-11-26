@@ -952,7 +952,12 @@ class _PantallaRuletaState extends State<PantallaRuleta>
                   setState(() => _conSonido = valor);
                   actualizar(() {});
                   unawaited(_almacen.guardarSonido(valor));
-                  _sonar(SonidoMesa.ficha);
+                  if (valor) {
+                    _sonar(SonidoMesa.ficha);
+                  } else {
+                    // Lo que ya sonaba (la bola, el helicoptero) se apaga ya.
+                    _sonidos.silenciar();
+                  }
                 },
               ),
               SwitchListTile(

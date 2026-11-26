@@ -98,11 +98,15 @@ class _SonidosWeb implements SonidosMesa {
       ganancia.gain.value = volumen.clamp(0.0, 1.0);
       fuente.connect(ganancia);
       ganancia.connect(contexto.destination);
-      fuente.start();
       final lista = _sonando[sonido] ??= [];
-      lista.add((fuente, ganancia));
-      // Solo se recuerdan los ultimos: los viejos ya terminaron.
-      if (lista.length > 6) lista.removeAt(0);
+      final pista = (fuente, ganancia);
+      lista.add(pista);
+      fuente.onended = ((web.Event _) {
+        lista.remove(pista);
+        fuente.disconnect();
+        ganancia.disconnect();
+      }).toJS;
+      fuente.start();
     } catch (_) {}
   }
 
