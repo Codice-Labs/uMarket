@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
@@ -14,12 +13,14 @@ class PantallaNavegacionPrincipal extends StatefulWidget {
     required this.controlador,
     required this.pantallas,
     required this.camara,
+    required this.alAbrirPublicacion,
     super.key,
   });
 
   final ControladorNavegacionPrincipal controlador;
   final List<Widget> pantallas;
   final Widget camara;
+  final VoidCallback alAbrirPublicacion;
 
   @override
   State<PantallaNavegacionPrincipal> createState() =>
@@ -28,55 +29,42 @@ class PantallaNavegacionPrincipal extends StatefulWidget {
 
 class _PantallaNavegacionPrincipalState
     extends State<PantallaNavegacionPrincipal> {
-  int _solicitudesMostrarBarra = 0;
-
-  bool _alMoverPublicacion(UserScrollNotification notificacion) {
-    if (widget.controlador.indice == 2 &&
-        notificacion.metrics.axis == Axis.vertical &&
-        notificacion.direction == ScrollDirection.forward) {
-      setState(() => _solicitudesMostrarBarra++);
-    }
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.controlador,
     builder: (_, _) {
       final enCamara = widget.controlador.indice == -1;
-      final ocultarBarra = widget.controlador.indice == 2 || enCamara;
-      final encabezadoAzul = widget.controlador.indice != 2;
-      final estiloBarraEstado = encabezadoAzul
-          ? const SystemUiOverlayStyle(
-              statusBarColor: Colors.transparent,
-              statusBarIconBrightness: Brightness.light,
-              statusBarBrightness: Brightness.dark,
-            )
-          : Theme.of(context).appBarTheme.systemOverlayStyle ??
-                SystemUiOverlayStyle.dark;
+      final estiloBarraEstado = const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      );
 
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: estiloBarraEstado,
         child: Scaffold(
           extendBody: true,
-          body: NotificationListener<UserScrollNotification>(
-            onNotification: _alMoverPublicacion,
-            child: _PantallasDeslizables(
-              indice: widget.controlador.indice,
-              pantallas: widget.pantallas,
-              camara: widget.camara,
-              alDeslizar: widget.controlador.seleccionarIndice,
-            ),
+          body: _PantallasDeslizables(
+            indice: widget.controlador.indice,
+            pantallas: widget.pantallas,
+            camara: widget.camara,
+            alDeslizar: widget.controlador.seleccionarIndice,
           ),
           bottomNavigationBar: _BarraAnimadaPublicar(
-            ocultar: ocultarBarra,
+            ocultar: enCamara,
             ocultarInmediatamente: enCamara,
-            solicitudMostrar: _solicitudesMostrarBarra,
+            solicitudMostrar: 0,
             child: _BarraLigera(
               indice: widget.controlador.indice < 0
                   ? 0
                   : widget.controlador.indice,
-              alSeleccionar: widget.controlador.seleccionarIndice,
+              alSeleccionar: (indice) {
+                if (indice == 1) {
+                  widget.alAbrirPublicacion();
+                } else {
+                  widget.controlador.seleccionarIndice(indice);
+                }
+              },
             ),
           ),
         ),
@@ -197,8 +185,14 @@ class _PantallasDeslizables extends StatefulWidget {
 }
 
 class _PantallasDeslizablesState extends State<_PantallasDeslizables> {
-  late final _paginas = PageController(initialPage: widget.indice + 1);
+  late final _paginas = PageController(initialPage: _pagina(widget.indice));
   bool _deslizamientoBloqueado = false;
+
+  int _pagina(int indice) => indice < 0
+      ? 0
+      : indice == 2
+      ? 2
+      : 1;
 
   @override
   void didUpdateWidget(covariant _PantallasDeslizables anterior) {
@@ -206,23 +200,21 @@ class _PantallasDeslizablesState extends State<_PantallasDeslizables> {
 
     // El cambio vino de la barra inferior: se acompaña con la animacion.
     // Si vino del propio deslizamiento, la pagina ya esta donde toca.
-    final paginaDestino = widget.indice + 1;
+    final paginaDestino = _pagina(widget.indice);
     if (widget.indice != anterior.indice &&
         _paginas.hasClients &&
         _paginas.page?.round() != paginaDestino) {
-      final cambioDentroDeInicioYLocales =
-          widget.indice <= 1 && anterior.indice <= 1;
       final cambioEntrePantallasCompletas =
-          widget.indice > 1 && anterior.indice > 1;
+          widget.indice > 0 && anterior.indice > 0;
 
-      if (cambioDentroDeInicioYLocales || cambioEntrePantallasCompletas) {
+      if (cambioEntrePantallasCompletas) {
         _paginas.animateToPage(
           paginaDestino,
           duration: const Duration(milliseconds: 480),
           curve: Curves.easeInOutCubic,
         );
       } else {
-        // Al entrar o salir de Inicio/Locales no se anima el PageView:
+        // Al entrar o salir de Inicio no se anima el PageView:
         // el encabezado y la pantalla cambian juntos, sin huecos oscuros,
         // compresión, desplazamiento vertical ni desapariciones intermedias.
         _paginas.jumpToPage(paginaDestino);
@@ -246,7 +238,7 @@ class _PantallasDeslizablesState extends State<_PantallasDeslizables> {
           // El primer dedo puede haber iniciado el arrastre antes de que
           // llegue el segundo. Se devuelve la página a su posición exacta
           // antes de bloquearla para que el pellizco nunca mueva el carrusel.
-          _paginas.jumpToPage(widget.indice + 1);
+          _paginas.jumpToPage(_pagina(widget.indice));
         }
         setState(() => _deslizamientoBloqueado = notificacion.bloqueado);
       }
@@ -258,14 +250,20 @@ class _PantallasDeslizablesState extends State<_PantallasDeslizables> {
           ? const NeverScrollableScrollPhysics()
           : const PageScrollPhysics(parent: ClampingScrollPhysics()),
       clipBehavior: Clip.hardEdge,
-      onPageChanged: (pagina) => widget.alDeslizar(pagina - 1),
+      onPageChanged: (pagina) => widget.alDeslizar(
+        pagina == 0
+            ? -1
+            : pagina == 1
+            ? 0
+            : 2,
+      ),
       itemCount: widget.pantallas.length + 1,
       itemBuilder: (_, pagina) {
         if (pagina == 0) return _PaginaViva(child: widget.camara);
         final indice = pagina - 1;
         return _PaginaViva(
           child: _PaginaConBarraEstado(
-            encabezadoAzul: indice != 2,
+            encabezadoAzul: true,
             child: widget.pantallas[indice],
           ),
         );
@@ -355,7 +353,6 @@ class _BarraLigera extends StatelessWidget {
   // Perfil, para que la barra no acumule botones.
   List<(IconData, IconData, String)> get destinos => [
     (Icons.home_outlined, Icons.home_rounded, 'Inicio'),
-    (Icons.storefront_outlined, Icons.storefront_rounded, 'Locales'),
     (Icons.add_circle_outline_rounded, Icons.add_circle_rounded, 'Publicar'),
     (Icons.person_outline_rounded, Icons.person_rounded, 'Perfil'),
   ];

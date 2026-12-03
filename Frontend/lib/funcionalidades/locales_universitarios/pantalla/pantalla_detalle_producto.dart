@@ -8,6 +8,7 @@ import 'package:photo_view/photo_view_gallery.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
+import '../../../configuracion_aplicacion/configuracion_rutas.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/titulo_seccion.dart';
 import '../../../elementos_compartidos/imagenes/foto_producto.dart';
 import '../../../elementos_compartidos/imagenes/foto_red.dart';
@@ -15,7 +16,6 @@ import '../../mi_local/diseno/dialogo_producto.dart';
 import '../../mi_local/datos/repositorio_mi_local.dart';
 import '../../inicio_marketplace/datos/repositorio_inicio_marketplace.dart';
 import '../../carrito_compras/logica/controlador_carrito_compras.dart';
-import '../../carrito_compras/pantalla/pantalla_carrito_compras.dart';
 import '../../favoritos/logica/controlador_favoritos.dart';
 import '../../mi_local/diseno/dialogo_ajustar_stock.dart';
 import '../../mi_local/diseno/dialogo_volver_a_publicar.dart';
@@ -202,9 +202,8 @@ class _PantallaDetalleProductoState extends State<PantallaDetalleProducto>
     carrito.agregar(_producto, widget.local, variante: _variante);
   }
 
-  void _abrirCarrito() => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const PantallaCarritoCompras()),
-  );
+  void _abrirCarrito() =>
+      Navigator.of(context).pushNamed(ConfiguracionRutas.carrito);
 
   Future<void> _editar() async {
     final datos = await mostrarDialogoProducto(

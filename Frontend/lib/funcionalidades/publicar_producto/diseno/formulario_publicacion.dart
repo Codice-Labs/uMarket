@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../../elementos_compartidos/interaccion/retroalimentacion_haptica.dart';
-import 'selector_categoria_publicacion.dart';
 import '../../inicio_marketplace/modelos/categoria_marketplace.dart';
 import '../../inicio_marketplace/datos/repositorio_inicio_marketplace.dart';
 import '../../../elementos_compartidos/campos_aplicacion/editor_variantes.dart';
@@ -16,8 +16,6 @@ import '../logica/vigencia_publicacion.dart';
 import 'boton_confirmar_publicacion.dart';
 import 'selector_vigencia_publicacion.dart';
 import 'campo_descripcion_publicacion.dart';
-import 'campo_nombre_publicacion.dart';
-import 'campo_precio_publicacion.dart';
 import '../../../elementos_compartidos/estados_aplicacion/mensaje_fallo.dart';
 
 /// Publica un producto. No exige local: si el estudiante no tiene, el
@@ -57,11 +55,40 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
   bool _limpiandoFormulario = false;
   bool _cargandoCategorias = true;
   bool _errorCategorias = false;
+  // Un hot reload puede conservar un State anterior sin los campos nuevos.
+  bool? _agregarCantidadValor;
+  bool get _agregarCantidad => _agregarCantidadValor ?? false;
+  set _agregarCantidad(bool valor) => _agregarCantidadValor = valor;
+  bool? _agregarVigenciaValor;
+  bool get _agregarVigencia => _agregarVigenciaValor ?? false;
+  set _agregarVigencia(bool valor) => _agregarVigenciaValor = valor;
+  bool? _agregarFotosValor;
+  bool get _agregarFotos => _agregarFotosValor ?? false;
+  set _agregarFotos(bool valor) => _agregarFotosValor = valor;
+  bool? _agregarVariantesValor;
+  bool get _agregarVariantes => _agregarVariantesValor ?? false;
+  set _agregarVariantes(bool valor) => _agregarVariantesValor = valor;
+  bool? _mostrarDescripcionValor;
+  bool get _mostrarDescripcion => _mostrarDescripcionValor ?? false;
+  set _mostrarDescripcion(bool valor) => _mostrarDescripcionValor = valor;
+  bool? _mostrarCategoriaValor;
+  bool get _mostrarCategoria => _mostrarCategoriaValor ?? false;
+  set _mostrarCategoria(bool valor) => _mostrarCategoriaValor = valor;
+  bool? _mostrarVigenciaValor;
+  bool get _mostrarVigencia => _mostrarVigenciaValor ?? false;
+  set _mostrarVigencia(bool valor) => _mostrarVigenciaValor = valor;
+  bool? _mostrarFotosValor;
+  bool get _mostrarFotos => _mostrarFotosValor ?? false;
+  set _mostrarFotos(bool valor) => _mostrarFotosValor = valor;
+  bool? _mostrarVariantesValor;
+  bool get _mostrarVariantes => _mostrarVariantesValor ?? false;
+  set _mostrarVariantes(bool valor) => _mostrarVariantesValor = valor;
 
   @override
   void initState() {
     super.initState();
     _galeria = [...widget.imagenesIniciales];
+    _agregarFotos = _galeria.isNotEmpty;
     // El formulario simplificado publica productos; ya no pide elegir entre
     // producto y servicio como un paso separado.
     widget.controlador.seleccionarTipo('Producto');
@@ -86,6 +113,7 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
     // Reemplazar, en vez de mezclar, evita que reaparezcan fotos de un borrador
     // anterior junto a las que la persona acaba de tomar.
     _galeria = [...widget.imagenesIniciales];
+    _agregarFotos = true;
     _revisandoBorrador = false;
     AlmacenBorrador.borrar().then((_) {
       if (mounted) _guardarBorrador();
@@ -124,6 +152,10 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
       return;
     }
 
+    // Al abrir el formulario en una hoja, espera a que termine la animación
+    // de entrada antes de presentar un segundo diálogo encima.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
     final retomar = await showDialog<bool>(
       context: context,
       builder: (contexto) => AlertDialog(
@@ -160,6 +192,10 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
         _variantes = borrador.variantes;
         _categoriaId = borrador.categoriaId;
         _vigencia = vigenciaDesdeTexto(borrador.vigencia);
+        _agregarCantidad = stock.text.isNotEmpty;
+        _agregarVigencia = _vigencia != VigenciaPublicacion.inicial;
+        _agregarFotos = _galeria.isNotEmpty;
+        _agregarVariantes = _variantes.isNotEmpty;
       });
     } else {
       await AlmacenBorrador.borrar();
@@ -175,12 +211,14 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
         nombre: nombre.text,
         descripcion: descripcion.text,
         precio: precio.text,
-        stock: stock.text,
+        stock: _agregarCantidad ? stock.text : '',
         emoji: widget.controlador.emoji,
-        galeria: _galeria,
-        variantes: _variantes,
+        galeria: _agregarFotos ? _galeria : const [],
+        variantes: _agregarVariantes ? _variantes : const [],
         categoriaId: _categoriaId,
-        vigencia: vigenciaATexto(_vigencia),
+        vigencia: vigenciaATexto(
+          _agregarVigencia ? _vigencia : VigenciaPublicacion.inicial,
+        ),
       ),
     );
   }
@@ -218,6 +256,22 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
 
   Future<void> publicar() async {
     if (!(llave.currentState?.validate() ?? false)) return;
+    if (nombre.text.trim().length < 3 ||
+        descripcion.text.trim().isEmpty ||
+        double.tryParse(precio.text.replaceAll(',', '.')) == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Completa nombre, descripción y precio.')),
+      );
+      return;
+    }
+    if (_agregarCantidad &&
+        stock.text.trim().isNotEmpty &&
+        (int.tryParse(stock.text) == null || int.parse(stock.text) < 0)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ingresa una cantidad válida.')),
+      );
+      return;
+    }
     if (_categoriaId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Selecciona una categoría.')),
@@ -226,7 +280,7 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
     }
     // Un borrador de ayer con "hasta hoy a las 20:00": se avisa aqui en vez
     // de dejar que el servidor lo rechace.
-    final venceEn = _vigencia.venceEn(DateTime.now());
+    final venceEn = _agregarVigencia ? _vigencia.venceEn(DateTime.now()) : null;
     if (venceEn != null && !venceEn.isAfter(DateTime.now())) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -244,16 +298,16 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
         precio: double.parse(precio.text.replaceAll(',', '.')),
         // La cantidad es opcional. Una publicación nueva conserva una unidad
         // disponible cuando el usuario deja el campo vacío.
-        cantidad: int.tryParse(stock.text) ?? 1,
+        cantidad: _agregarCantidad ? (int.tryParse(stock.text) ?? 1) : 1,
         emoji: widget.controlador.emoji,
         descripcion: descripcion.text,
         esServicio: false,
-        galeria: _galeria,
-        variantes: _variantes,
+        galeria: _agregarFotos ? _galeria : const [],
+        variantes: _agregarVariantes ? _variantes : const [],
         categoriaId: _categoriaId!,
         // Se calcula al publicar, no al elegir: "24 horas" cuenta desde
         // que sale, aunque el formulario haya quedado abierto un rato.
-        venceEn: _vigencia.venceEn(DateTime.now()),
+        venceEn: _agregarVigencia ? _vigencia.venceEn(DateTime.now()) : null,
       );
 
       if (!mounted) return;
@@ -273,6 +327,10 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
           _variantes = const [];
           _categoriaId = null;
           _vigencia = VigenciaPublicacion.inicial;
+          _agregarCantidad = false;
+          _agregarVigencia = false;
+          _agregarFotos = false;
+          _agregarVariantes = false;
         });
         await AlmacenBorrador.borrar();
       } finally {
@@ -338,227 +396,298 @@ class _FormularioPublicacionState extends State<FormularioPublicacion> {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.controlador,
-    builder: (_, _) {
+    builder: (context, _) {
+      final completo =
+          nombre.text.trim().length >= 3 &&
+          descripcion.text.trim().isNotEmpty &&
+          double.tryParse(precio.text.replaceAll(',', '.')) != null &&
+          _categoriaId != null;
       final oscuro = Theme.of(context).brightness == Brightness.dark;
-      final pasosObligatorios = [
-        nombre.text.trim().length >= 3 && descripcion.text.trim().isNotEmpty,
-        double.tryParse(precio.text.replaceAll(',', '.')) != null,
-        _categoriaId != null,
-      ];
-      final pasoActivo = pasosObligatorios.indexWhere((valor) => !valor);
-      final formularioCompleto = pasosObligatorios.every((valor) => valor);
-      final colorTextoSecundario = oscuro
-          ? Color(0xFFE6E1D5)
-          : Color(0xFF474646);
-
+      final color = oscuro
+          ? ConfiguracionTema.textoOscuro
+          : const Color(0xFF171717);
+      final colorPista = oscuro
+          ? ConfiguracionTema.textoSecundarioOscuro
+          : ConfiguracionTema.grafito;
       return Form(
         key: llave,
         child: Theme(
           data: Theme.of(context).copyWith(
-            textTheme: Theme.of(context).textTheme.apply(
-              bodyColor: colorTextoSecundario,
-              displayColor: colorTextoSecundario,
+            inputDecorationTheme: InputDecorationTheme(
+              filled: true,
+              fillColor: oscuro
+                  ? ConfiguracionTema.superficieOscuraAlta
+                  : Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: BorderSide.none,
+              ),
+              hintStyle: TextStyle(color: colorPista),
             ),
-            inputDecorationTheme: Theme.of(context).inputDecorationTheme
-                .copyWith(
-                  filled: true,
-                  // El campo NO puede ser del color de la tarjeta. Antes los
-                  // dos eran 0xFFE6E1D5: crema sobre crema y sin borde, asi
-                  // que el campo no se veia y la pista parecia un texto
-                  // suelto que no se podia tocar. Blanco con un borde fino lo
-                  // separa sin salirse de la paleta.
-                  fillColor: oscuro
-                      ? ConfiguracionTema.superficieOscuraAlta
-                      : Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide(
-                      color: oscuro
-                          ? ConfiguracionTema.bordeOscuro
-                          : const Color(0xFFD3CDBF),
-                    ),
-                  ),
-                  // La pista explica que va en cada campo, y cortada en "Un
-                  // nombre claro para tu p..." no explicaba nada. Dos lineas
-                  // alcanzan para todas las del formulario.
-                  hintMaxLines: 2,
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(
-                      color: ConfiguracionTema.primario,
-                      width: 1.5,
-                    ),
-                  ),
-                  labelStyle: TextStyle(color: colorTextoSecundario),
-                  hintStyle: TextStyle(color: colorTextoSecundario),
-                  prefixIconColor: colorTextoSecundario,
-                  prefixStyle: TextStyle(color: colorTextoSecundario),
-                ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _PasoPublicacion(
-                numero: '01',
-                completo: pasosObligatorios[0],
-                activo: pasoActivo == 0,
-                child: _TarjetaFormulario(
-                  titulo: 'Cuéntanos lo esencial',
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 10, 4, 30),
+                child: Center(
                   child: Column(
                     children: [
-                      CampoNombrePublicacion(controlador: nombre),
-                      const SizedBox(height: 13),
-                      CampoDescripcionPublicacion(controlador: descripcion),
+                      Text(
+                        'Crear publicación',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Detalles',
+                        style: TextStyle(
+                          color: oscuro
+                              ? ConfiguracionTema.textoSecundarioOscuro
+                              : const Color(0xFF888888),
+                          fontSize: 13,
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
-              _PasoPublicacion(
-                numero: '02',
-                completo: pasosObligatorios[1],
-                activo: pasoActivo == 1,
-                child: _TarjetaFormulario(
-                  titulo: 'Precio y disponibilidad',
-                  child: LayoutBuilder(
-                    builder: (context, restricciones) {
-                      final precioWidget = CampoPrecioPublicacion(
-                        controlador: precio,
-                      );
-                      final stockWidget = TextFormField(
+              _GrupoPublicacion(
+                children: [
+                  _FilaPublicacion(
+                    icono: Icons.sell_outlined,
+                    titulo: '',
+                    campoEnLinea: TextField(
+                      controller: nombre,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: TextStyle(color: color, fontSize: 17),
+                      decoration: InputDecoration.collapsed(
+                        hintText: 'Nombre de la publicación',
+                        hintStyle: TextStyle(color: colorPista),
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 24, endIndent: 24),
+                  _FilaPublicacion(
+                    icono: Icons.subject_rounded,
+                    titulo: descripcion.text.trim().isEmpty
+                        ? 'Agregar descripción'
+                        : 'Descripción agregada',
+                    abierta: _mostrarDescripcion,
+                    alPresionar: () => setState(
+                      () => _mostrarDescripcion = !_mostrarDescripcion,
+                    ),
+                    child: CampoDescripcionPublicacion(
+                      controlador: descripcion,
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 24, endIndent: 24),
+                  _FilaPublicacion(
+                    icono: Icons.payments_outlined,
+                    titulo: '',
+                    campoEnLinea: TextField(
+                      controller: precio,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      style: TextStyle(color: color, fontSize: 17),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d*\.?\d{0,2}'),
+                        ),
+                      ],
+                      decoration: InputDecoration.collapsed(
+                        hintText: 'Precio en Bs',
+                        hintStyle: TextStyle(color: colorPista),
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 24, endIndent: 24),
+                  _FilaPublicacion(
+                    icono: Icons.category_outlined,
+                    titulo: _categoriaId == null
+                        ? 'Elegir categoría'
+                        : _categorias
+                                  .where((c) => c.id == _categoriaId)
+                                  .map((c) => c.nombreCirculo)
+                                  .firstOrNull ??
+                              'Categoría elegida',
+                    abierta: _mostrarCategoria,
+                    alPresionar: () =>
+                        setState(() => _mostrarCategoria = !_mostrarCategoria),
+                    child: _SelectorCategoriaObligatoria(
+                      categorias: _categorias,
+                      seleccionada: _categoriaId,
+                      cargando: _cargandoCategorias,
+                      conError: _errorCategorias,
+                      alReintentar: _cargarCategorias,
+                      alSeleccionar: (id) {
+                        setState(() {
+                          _categoriaId = id;
+                          _mostrarCategoria = false;
+                        });
+                        _guardarBorrador();
+                      },
+                    ),
+                  ),
+                  if (_agregarCantidad) ...[
+                    const Divider(height: 1, indent: 24, endIndent: 24),
+                    _FilaPublicacion(
+                      icono: Icons.inventory_2_outlined,
+                      titulo: '',
+                      campoEnLinea: TextField(
                         controller: stock,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          hintText: 'Si quieres, indica la cantidad',
-                          prefixIcon: Icon(Icons.inventory_2_outlined),
+                        style: TextStyle(color: color, fontSize: 17),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: InputDecoration.collapsed(
+                          hintText: 'Cantidad disponible',
+                          hintStyle: TextStyle(color: colorPista),
                         ),
-                        validator: (valor) {
-                          if (valor == null || valor.trim().isEmpty) {
-                            return null;
-                          }
-                          final cantidad = int.tryParse(valor);
-                          return cantidad == null || cantidad < 0
-                              ? 'Ingresa una cantidad válida.'
-                              : null;
-                        },
-                      );
-                      // Hasta cuando se ve: es disponibilidad, como la
-                      // cantidad, asi que va en este mismo paso.
-                      final vigenciaWidget = Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 16),
-                          Text(
-                            '¿Hasta cuándo se ve?',
-                            style: TextStyle(
-                              color: colorTextoSecundario,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          SelectorVigenciaPublicacion(
-                            vigencia: _vigencia,
-                            esPersonal: true,
-                            alCambiar: (nueva) {
-                              setState(() => _vigencia = nueva);
-                              _guardarBorrador();
-                            },
-                          ),
-                        ],
-                      );
-                      if (restricciones.maxWidth < 520) {
-                        return Column(
-                          children: [
-                            precioWidget,
-                            const SizedBox(height: 13),
-                            stockWidget,
-                            vigenciaWidget,
-                          ],
-                        );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(child: precioWidget),
-                              const SizedBox(width: 13),
-                              Expanded(child: stockWidget),
-                            ],
-                          ),
-                          vigenciaWidget,
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-              _PasoPublicacion(
-                numero: '03',
-                completo: pasosObligatorios[2],
-                activo: pasoActivo == 2,
-                child: _TarjetaFormulario(
-                  titulo: 'Elige una categoría',
-                  child: _SelectorCategoriaObligatoria(
-                    categorias: _categorias,
-                    seleccionada: _categoriaId,
-                    cargando: _cargandoCategorias,
-                    conError: _errorCategorias,
-                    alReintentar: _cargarCategorias,
-                    alSeleccionar: (id) {
-                      setState(() => _categoriaId = id);
-                      _guardarBorrador();
-                    },
-                  ),
-                ),
-              ),
-              _PasoPublicacion(
-                numero: '04',
-                completo: _galeria.isNotEmpty,
-                activo: pasoActivo == -1,
-                child: _TarjetaFormulario(
-                  titulo: 'Fotos opcionales',
-                  child: SelectorGaleria(
-                    rutas: _galeria,
-                    alCambiar: (rutas) {
-                      setState(() => _galeria = rutas);
-                      _guardarBorrador();
-                    },
-                  ),
-                ),
-              ),
-              // Va al final y es opcional: la mayoria de lo que se publica no
-              // tiene sabores, y quien no los necesita no deberia tropezarse
-              // con este paso antes de llegar al boton de publicar.
-              _PasoPublicacion(
-                numero: '05',
-                completo: _variantes.isNotEmpty,
-                activo: pasoActivo == -1,
-                ultimo: true,
-                child: _TarjetaFormulario(
-                  titulo: 'Sabores o tamaños',
-                  child: EditorVariantes(
-                    precioProducto: double.tryParse(
-                      precio.text.replaceAll(',', '.'),
+                      ),
                     ),
-                    variantes: _variantes,
-                    alCambiar: (nombres) {
-                      setState(() => _variantes = nombres);
-                      _guardarBorrador();
-                    },
-                  ),
+                  ],
+                  if (_agregarVigencia) ...[
+                    const Divider(height: 1, indent: 24, endIndent: 24),
+                    _FilaPublicacion(
+                      icono: Icons.event_outlined,
+                      titulo: 'Vigencia',
+                      abierta: _mostrarVigencia,
+                      alPresionar: () =>
+                          setState(() => _mostrarVigencia = !_mostrarVigencia),
+                      child: SelectorVigenciaPublicacion(
+                        vigencia: _vigencia,
+                        esPersonal: true,
+                        alCambiar: (v) {
+                          setState(() => _vigencia = v);
+                          _guardarBorrador();
+                        },
+                      ),
+                    ),
+                  ],
+                  if (_agregarFotos) ...[
+                    const Divider(height: 1, indent: 24, endIndent: 24),
+                    _FilaPublicacion(
+                      icono: Icons.photo_library_outlined,
+                      titulo: _galeria.isEmpty
+                          ? 'Agregar fotos'
+                          : 'Fotos: ${_galeria.length}',
+                      abierta: _mostrarFotos,
+                      alPresionar: () =>
+                          setState(() => _mostrarFotos = !_mostrarFotos),
+                      child: SelectorGaleria(
+                        rutas: _galeria,
+                        alCambiar: (rutas) {
+                          setState(() => _galeria = rutas);
+                          _guardarBorrador();
+                        },
+                      ),
+                    ),
+                  ],
+                  if (_agregarVariantes) ...[
+                    const Divider(height: 1, indent: 24, endIndent: 24),
+                    _FilaPublicacion(
+                      icono: Icons.tune_rounded,
+                      titulo: 'Sabores o tamaños',
+                      abierta: _mostrarVariantes,
+                      alPresionar: () => setState(
+                        () => _mostrarVariantes = !_mostrarVariantes,
+                      ),
+                      child: EditorVariantes(
+                        precioProducto: double.tryParse(
+                          precio.text.replaceAll(',', '.'),
+                        ),
+                        variantes: _variantes,
+                        alCambiar: (v) {
+                          setState(() => _variantes = v);
+                          _guardarBorrador();
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 30),
+              const Padding(
+                padding: EdgeInsets.only(left: 8, bottom: 12),
+                child: Text(
+                  'Opciones',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
                 ),
               ),
-              const SizedBox(height: 18),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final ancho = (constraints.maxWidth * .44).clamp(
+                    150.0,
+                    220.0,
+                  );
+                  return SizedBox(
+                    height: 154,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      children: [
+                        const SizedBox(width: 12),
+                        _TarjetaOpcion(
+                          ancho: ancho,
+                          titulo: 'Cantidad',
+                          icono: Icons.inventory_2_outlined,
+                          activa: _agregarCantidad,
+                          alCambiar: (v) {
+                            setState(() => _agregarCantidad = v);
+                            _guardarBorrador();
+                          },
+                        ),
+                        const SizedBox(width: 12),
+                        _TarjetaOpcion(
+                          ancho: ancho,
+                          titulo: 'Fotos',
+                          icono: Icons.photo_library_outlined,
+                          activa: _agregarFotos,
+                          alCambiar: (v) {
+                            setState(() => _agregarFotos = v);
+                            _guardarBorrador();
+                          },
+                        ),
+                        const SizedBox(width: 12),
+                        _TarjetaOpcion(
+                          ancho: ancho,
+                          titulo: 'Vigencia',
+                          icono: Icons.event_outlined,
+                          activa: _agregarVigencia,
+                          alCambiar: (v) {
+                            setState(() => _agregarVigencia = v);
+                            _guardarBorrador();
+                          },
+                        ),
+                        _TarjetaOpcion(
+                          ancho: ancho,
+                          titulo: 'Sabores o tamaños',
+                          icono: Icons.tune_rounded,
+                          activa: _agregarVariantes,
+                          alCambiar: (v) {
+                            setState(() => _agregarVariantes = v);
+                            _guardarBorrador();
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 28),
               BotonConfirmarPublicacion(
-                alPresionar: _publicando || !formularioCompleto
-                    ? null
-                    : publicar,
+                alPresionar: _publicando || !completo ? null : publicar,
               ),
             ],
           ),
@@ -606,138 +735,160 @@ class _SelectorCategoriaObligatoria extends StatelessWidget {
       );
     }
 
-    return SelectorCategoriaPublicacion(
-      categorias: categorias,
-      seleccionada: seleccionada,
-      alSeleccionar: alSeleccionar,
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        for (final categoria in categorias.where(
+          (c) => c.id != CategoriaMarketplace.todas.id,
+        ))
+          ChoiceChip(
+            label: Text(categoria.nombre),
+            selected: categoria.id == seleccionada,
+            onSelected: (_) => alSeleccionar(categoria.id),
+          ),
+      ],
     );
   }
 }
 
-class _PasoPublicacion extends StatelessWidget {
-  const _PasoPublicacion({
-    required this.numero,
-    required this.completo,
-    required this.activo,
-    required this.child,
-    this.ultimo = false,
-  });
-
-  final String numero;
-  final bool completo;
-  final bool activo;
-  final bool ultimo;
-  final Widget child;
-
-  static const _verdeCompleto = Color(0xFF2E7D32);
-
+class _GrupoPublicacion extends StatelessWidget {
+  const _GrupoPublicacion({required this.children});
+  final List<Widget> children;
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Padding(
-        padding: EdgeInsets.only(left: 54, bottom: ultimo ? 0 : 16),
-        child: child,
-      ),
-      if (!ultimo)
-        Positioned(
-          left: 21.5,
-          top: 38,
-          bottom: 0,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 420),
-            width: 5,
-            decoration: BoxDecoration(
-              color: completo ? _verdeCompleto : const Color(0xFFE6E1D5),
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
-      Positioned(
-        left: 3,
-        top: 0,
-        child: SizedBox(
-          width: 42,
-          height: 42,
-          child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 320),
-              width: activo ? 38 : 32,
-              height: activo ? 38 : 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: completo
-                    ? _verdeCompleto
-                    : activo
-                    ? Color(0xFFE6E1D5)
-                    : const Color(0xFFE6E1D5),
-                shape: BoxShape.circle,
-                border: activo
-                    ? Border.all(color: ConfiguracionTema.primario, width: 4)
-                    : null,
-                boxShadow: activo
-                    ? const [
-                        BoxShadow(color: Color(0x44474646), blurRadius: 12),
-                      ]
-                    : null,
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                child: completo
-                    ? const Icon(
-                        Icons.check_rounded,
-                        key: ValueKey('completo'),
-                        color: Color(0xFFE6E1D5),
-                        size: 18,
-                      )
-                    : Text(
-                        numero,
-                        key: ValueKey(numero),
-                        // El circulo es crema en los dos temas: el
-                        // numero va siempre en grafito.
-                        style: const TextStyle(
-                          color: ConfiguracionTema.grafito,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ],
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: Theme.of(context).brightness == Brightness.dark
+          ? ConfiguracionTema.superficieOscura
+          : const Color(0xFFF3F3F3),
+      borderRadius: BorderRadius.circular(42),
+    ),
+    child: Column(children: children),
   );
 }
 
-class _TarjetaFormulario extends StatelessWidget {
-  const _TarjetaFormulario({required this.titulo, required this.child});
-
+class _FilaPublicacion extends StatelessWidget {
+  const _FilaPublicacion({
+    required this.icono,
+    required this.titulo,
+    this.abierta = false,
+    this.alPresionar,
+    this.child,
+    this.campoEnLinea,
+  });
+  final IconData icono;
   final String titulo;
-  final Widget child;
-
+  final bool abierta;
+  final VoidCallback? alPresionar;
+  final Widget? child;
+  final Widget? campoEnLinea;
   @override
   Widget build(BuildContext context) {
     final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final color = oscuro
+        ? ConfiguracionTema.textoOscuro
+        : ConfiguracionTema.grafito;
+    return Column(
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(36),
+          onTap: alPresionar,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 19),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 23,
+                  backgroundColor: ConfiguracionTema.azulNoche,
+                  child: Icon(icono, color: Colors.white, size: 23),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child:
+                      campoEnLinea ??
+                      Text(
+                        titulo,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                ),
+                if (campoEnLinea == null)
+                  Icon(abierta ? Icons.remove : Icons.add, color: color),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 280),
+          alignment: Alignment.topCenter,
+          child: abierta && child != null
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                  child: child!,
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    );
+  }
+}
+
+class _TarjetaOpcion extends StatelessWidget {
+  const _TarjetaOpcion({
+    required this.ancho,
+    required this.titulo,
+    required this.icono,
+    required this.activa,
+    required this.alCambiar,
+  });
+  final double ancho;
+  final String titulo;
+  final IconData icono;
+  final bool activa;
+  final ValueChanged<bool> alCambiar;
+  @override
+  Widget build(BuildContext context) {
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final color = oscuro ? ConfiguracionTema.textoOscuro : Colors.black;
     return Container(
-      margin: const EdgeInsets.fromLTRB(2, 4, 2, 18),
-      padding: const EdgeInsets.all(18),
+      width: ancho,
+      height: 154,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: oscuro ? ConfiguracionTema.superficieOscura : Color(0xFFE6E1D5),
-        borderRadius: BorderRadius.circular(26),
+        color: oscuro
+            ? ConfiguracionTema.superficieOscura
+            : const Color(0xFFF3F3F3),
+        borderRadius: BorderRadius.circular(38),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Icon(icono, color: color, size: 31),
+          const Spacer(),
           Text(
             titulo,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: oscuro ? Color(0xFFE6E1D5) : Color(0xFF474646),
+              color: color,
               fontSize: 17,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 12),
-          child,
+          Align(
+            alignment: Alignment.centerRight,
+            child: Switch.adaptive(
+              value: activa,
+              onChanged: alCambiar,
+              activeThumbColor: Colors.white,
+            activeTrackColor: ConfiguracionTema.azulNoche,
+            ),
+          ),
         ],
       ),
     );

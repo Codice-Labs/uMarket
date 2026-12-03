@@ -22,17 +22,24 @@ class EsqueletoInicioMarketplace extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 18),
-      const TituloSeccion('Los mejores del campus'),
-      const SizedBox(height: 6),
       SizedBox(
-        height: 238,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: 3,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (_, _) =>
-              const SizedBox(width: 224, child: _TarjetaLocalEsqueleto()),
+        height: 92,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(
+            4,
+            (_) => const Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 5),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: EsqueletoCarga(
+                    borderRadius: BorderRadius.all(Radius.circular(48)),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
       const SizedBox(height: 18),
@@ -45,6 +52,20 @@ class EsqueletoInicioMarketplace extends StatelessWidget {
           separatorBuilder: (_, _) => const SizedBox(width: 12),
           itemBuilder: (_, _) =>
               const SizedBox(width: 270, child: _TarjetaPatrocinioEsqueleto()),
+        ),
+      ),
+      const SizedBox(height: 18),
+      const TituloSeccion('Los mejores del campus'),
+      const SizedBox(height: 6),
+      SizedBox(
+        height: 238,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 3,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (_, _) =>
+              const SizedBox(width: 224, child: _TarjetaLocalEsqueleto()),
         ),
       ),
       const SizedBox(height: 26),

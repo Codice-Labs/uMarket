@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 import '../../pedidos/datos/repositorio_pedidos.dart';
-import '../diseno/boton_continuar_pedido.dart';
 import '../diseno/lista_productos_carrito.dart';
-import '../diseno/resumen_compra.dart';
 import '../logica/controlador_carrito_compras.dart';
 import 'pantalla_contactando_vendedor.dart';
 
@@ -17,6 +14,7 @@ class PantallaCarritoCompras extends StatefulWidget {
 }
 
 class _PantallaCarritoComprasState extends State<PantallaCarritoCompras> {
+  static const _naranja = ConfiguracionTema.naranjaCoral;
   // Singleton: el carrito se llena desde el catalogo, en otra pantalla.
   final controlador = ControladorCarritoCompras.instancia;
   bool _enviando = false;
@@ -105,97 +103,125 @@ class _PantallaCarritoComprasState extends State<PantallaCarritoCompras> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: controlador,
     builder: (context, _) => Scaffold(
-      backgroundColor: context.colorFondo,
-      appBar: AppBar(
-        backgroundColor: context.colorFondo,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leadingWidth: 76,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 20, top: 6, bottom: 6),
-          child: Material(
-            color: context.colorFondo,
-            shape: const CircleBorder(),
-            child: IconButton(
-              onPressed: () => Navigator.maybePop(context),
-              icon: const Icon(Icons.chevron_left_rounded, size: 30),
-            ),
-          ),
-        ),
-        title: Text(
-          'Carrito',
-          style: TextStyle(
-            color: context.colorTexto,
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-          ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 20, top: 6, bottom: 6),
-            child: Material(
-              color: context.colorFondo,
-              shape: const CircleBorder(),
-              child: PopupMenuButton<void>(
-                tooltip: 'Opciones',
-                icon: const Icon(Icons.more_horiz_rounded),
-                itemBuilder: (_) => [
-                  PopupMenuItem<void>(
-                    enabled: !controlador.estaVacio,
-                    onTap: controlador.vaciar,
-                    child: const Text('Vaciar carrito'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: _buscandoSolicitud
-          ? Center(child: CircularProgressIndicator(color: context.colorTexto))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ListaProductosCarrito(controlador: controlador),
-                      if (!controlador.estaVacio) ...[
-                        const SizedBox(height: 20),
-                        Container(
-                          padding: const EdgeInsets.only(bottom: 18),
-                          decoration: BoxDecoration(
-                            color: context.colorFondo,
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: Column(
+      backgroundColor: ConfiguracionTema.azulNoche,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Column(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(108),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                          child: Row(
                             children: [
-                              ResumenCompra(
-                                subtotal: controlador.subtotal,
-                                entrega: controlador.costoEntrega,
-                                total: controlador.total,
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
+                              Material(
+                                color: ConfiguracionTema.azulNoche,
+                                shape: const CircleBorder(),
+                                child: IconButton(
+                                  tooltip: 'Volver',
+                                  onPressed: () => Navigator.maybePop(context),
+                                  icon: const Icon(
+                                    Icons.chevron_left_rounded,
+                                    color: Colors.white,
+                                  ),
                                 ),
-                                child: BotonContinuarPedido(
-                                  habilitado: !_enviando,
-                                  alPresionar: _confirmarPedido,
+                              ),
+                              const Expanded(
+                                child: Text(
+                                  'Mi pedido',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 48),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: _buscandoSolicitud
+                              ? const Center(child: CircularProgressIndicator())
+                              : SingleChildScrollView(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    28,
+                                    20,
+                                    24,
+                                  ),
+                                  child: ListaProductosCarrito(
+                                    controlador: controlador,
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                if (!_buscandoSolicitud && !controlador.estaVacio)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Bs ${controlador.total.toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                controlador.costoEntrega > 0
+                                    ? 'Total · incluye envío'
+                                    : 'Total',
+                                style: const TextStyle(
+                                  color: Color(0xFF999999),
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        FilledButton(
+                          onPressed: _enviando ? null : _confirmarPedido,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _naranja,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: const Color(0xFF9B784F),
+                            minimumSize: const Size(150, 62),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            _enviando ? 'Enviando...' : 'Contactar vendedor',
+                          ),
+                        ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ),
+              ],
             ),
+          ),
+        ),
+      ),
     ),
   );
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
 
 class SelectorCantidadProducto extends StatelessWidget {
@@ -15,52 +14,45 @@ class SelectorCantidadProducto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 132,
-    height: 48,
+    width: 100,
+    height: 44,
     decoration: BoxDecoration(
-      color: context.colorTarjeta(Colors.white),
+      color: const Color(0xFFFFF9F1),
       borderRadius: BorderRadius.circular(24),
-      border: Border.all(
-        color: context.segunTema(
-          const Color(0xFFE1E1E1),
-          ConfiguracionTema.superficieOscuraAlta,
-        ),
-      ),
     ),
     child: Row(
       children: [
         Expanded(
-          child: InkWell(
-            onTap: alDisminuir,
-            borderRadius: BorderRadius.circular(24),
-            child: Icon(Icons.remove_rounded, color: context.colorTexto),
+          child: IconButton(
+            tooltip: 'Disminuir',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+            onPressed: cantidad > 1 ? alDisminuir : null,
+            icon: const Icon(
+              Icons.remove_rounded,
+              size: 20,
+              color: ConfiguracionTema.naranjaCoral,
+            ),
           ),
         ),
         Text(
           '$cantidad',
-          style: TextStyle(
-            color: context.colorTexto,
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
+          style: const TextStyle(
+            color: Colors.black,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
           ),
         ),
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(3),
-            child: Material(
-              color: context.colorPrincipal,
-              shape: const CircleBorder(),
-              child: InkWell(
-                onTap: alAumentar,
-                customBorder: const CircleBorder(),
-                child: Icon(
-                  Icons.add_rounded,
-                  color: context.segunTema(
-                    Colors.white,
-                    ConfiguracionTema.sobrePrincipalOscuro,
-                  ),
-                ),
-              ),
+          child: IconButton(
+            tooltip: 'Aumentar',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+            onPressed: alAumentar,
+            icon: const Icon(
+              Icons.add_rounded,
+              size: 20,
+              color: ConfiguracionTema.naranjaCoral,
             ),
           ),
         ),

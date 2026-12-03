@@ -42,6 +42,7 @@ class _ArbolNavegacionPrincipalState extends State<ArbolNavegacionPrincipal> {
   List<String> _imagenesDesdeCamara = const [];
   int _loteImagenesCamara = 0;
   bool _catalogoInicialListo = false;
+  bool _publicacionAbierta = false;
 
   @override
   void initState() {
@@ -149,7 +150,7 @@ class _ArbolNavegacionPrincipalState extends State<ArbolNavegacionPrincipal> {
   }
 
   /// Posicion de Perfil en `pantallas`, mas abajo.
-  static const _indicePerfil = 3;
+  static const _indicePerfil = 2;
 
   void _usarImagenesCamara(List<String> imagenes) {
     if (!mounted || imagenes.isEmpty) return;
@@ -157,7 +158,40 @@ class _ArbolNavegacionPrincipalState extends State<ArbolNavegacionPrincipal> {
       _imagenesDesdeCamara = List.unmodifiable(imagenes);
       _loteImagenesCamara++;
     });
-    controlador.seleccionarIndice(2);
+    controlador.seleccionarIndice(0);
+    _abrirPublicacion();
+  }
+
+  Future<void> _abrirPublicacion() async {
+    if (_publicacionAbierta) return;
+    _publicacionAbierta = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        builder: (context) => FractionallySizedBox(
+          heightFactor: .92,
+          child: ArbolPublicarProducto(
+            miLocal: miLocal,
+            imagenesIniciales: _imagenesDesdeCamara,
+            loteImagenes: _loteImagenesCamara,
+          ),
+        ),
+      );
+    } finally {
+      _publicacionAbierta = false;
+      if (mounted) {
+        setState(() => _imagenesDesdeCamara = const []);
+        inicio.cargar();
+      }
+    }
   }
 
   @override
@@ -172,24 +206,22 @@ class _ArbolNavegacionPrincipalState extends State<ArbolNavegacionPrincipal> {
           controlador: inicio,
           mostrarUbicacion: miLocal.tieneLocalFormal,
           alVerLocalesDestacados: () {
-            locales.mostrarSoloDestacados();
-            controlador.seleccionarIndice(1);
+            locales.mostrarTodos();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: const Text('Locales del campus')),
+                  body: PantallaLocalesUniversitarios(
+                    alCrearLocal: _abrirLocal,
+                    yaTieneLocal: miLocal.tieneLocalFormal,
+                    controladorExterno: locales,
+                    mostrarEncabezado: false,
+                  ),
+                ),
+              ),
+            );
           },
           alAbrirPerfil: _abrirPerfil,
-        ),
-        PantallaLocalesUniversitarios(
-          alCrearLocal: _abrirLocal,
-          // Un espacio personal no cuenta: la invitacion a abrir un local
-          // formal debe seguir visible para el vendedor casual.
-          yaTieneLocal: miLocal.tieneLocalFormal,
-          mostrarUbicacion: miLocal.tieneLocalFormal,
-          controladorExterno: locales,
-          alAbrirPerfil: _abrirPerfil,
-        ),
-        ArbolPublicarProducto(
-          miLocal: miLocal,
-          imagenesIniciales: _imagenesDesdeCamara,
-          loteImagenes: _loteImagenesCamara,
         ),
         PantallaPerfilVendedor(
           controlador: miLocal,
@@ -199,6 +231,7 @@ class _ArbolNavegacionPrincipalState extends State<ArbolNavegacionPrincipal> {
       return PantallaNavegacionPrincipal(
         controlador: controlador,
         pantallas: pantallas,
+        alAbrirPublicacion: _abrirPublicacion,
         camara: PantallaCamaraPublicacion(
           activa: controlador.indice == -1,
           alCerrar: () => controlador.seleccionarIndice(0),

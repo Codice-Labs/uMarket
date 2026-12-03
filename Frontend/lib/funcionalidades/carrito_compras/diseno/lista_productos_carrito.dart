@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../logica/controlador_carrito_compras.dart';
 import 'tarjeta_producto_carrito.dart';
 
@@ -19,13 +18,13 @@ class ListaProductosCarrito extends StatelessWidget {
               Icon(
                 Icons.shopping_bag_outlined,
                 size: 48,
-                color: context.colorTextoSuave,
+                color: const Color(0xFF888888),
               ),
               const SizedBox(height: 12),
               Text(
                 'Tu carrito está vacío',
                 style: TextStyle(
-                  color: context.colorTextoSuave,
+                  color: const Color(0xFF888888),
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -34,22 +33,15 @@ class ListaProductosCarrito extends StatelessWidget {
         ),
       );
     }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: context.colorFondo,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Column(
-        children: List.generate(
-          controlador.elementos.length,
-          (indice) => TarjetaProductoCarrito(
-            elemento: controlador.elementos[indice],
-            vendedor: controlador.local?.nombreVisible ?? '',
-            alAumentar: () => controlador.aumentar(indice),
-            alDisminuir: () => controlador.disminuir(indice),
-            alEliminar: () => controlador.eliminar(indice),
-          ),
+    return Column(
+      children: List.generate(
+        controlador.elementos.length,
+        (indice) => TarjetaProductoCarrito(
+          elemento: controlador.elementos[indice],
+          vendedor: controlador.local?.nombreVisible ?? '',
+          alAumentar: () => controlador.aumentar(indice),
+          alDisminuir: () => controlador.disminuir(indice),
+          alEliminar: () => controlador.eliminar(indice),
         ),
       ),
     );

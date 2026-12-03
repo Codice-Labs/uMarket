@@ -220,10 +220,13 @@ class _PantallaPerfilVendedorState extends State<PantallaPerfilVendedor> {
                 child: seccion == 1 && !widget.controlador.tieneLocal
                     ? _PerfilSinLocal(alCrear: _crearLocal)
                     : _PerfilSinPublicaciones(
+                        titulo: seccion == 2
+                            ? 'Sin favoritos'
+                            : 'Sin publicaciones',
                         mensaje: switch (seccion) {
-                          0 => 'Tus publicaciones personales aparecerán aquí.',
-                          1 => 'Las publicaciones de tu local aparecerán aquí.',
-                          _ => 'Los productos que te gusten aparecerán aquí.',
+                          0 => 'Tus publicaciones aparecerán aquí.',
+                          1 => 'Las de tu local aparecerán aquí.',
+                          _ => 'Tus favoritos aparecerán aquí.',
                         },
                       ),
               )
@@ -1076,8 +1079,9 @@ class _PerfilSinLocal extends StatelessWidget {
 }
 
 class _PerfilSinPublicaciones extends StatelessWidget {
-  const _PerfilSinPublicaciones({required this.mensaje});
+  const _PerfilSinPublicaciones({required this.titulo, required this.mensaje});
 
+  final String titulo;
   final String mensaje;
 
   @override
@@ -1093,7 +1097,7 @@ class _PerfilSinPublicaciones extends StatelessWidget {
           Icon(Icons.grid_view_rounded, size: 46, color: color),
           const SizedBox(height: 12),
           Text(
-            'Todavía no tienes publicaciones',
+            titulo,
             style: TextStyle(
               color: color,
               fontSize: 16,

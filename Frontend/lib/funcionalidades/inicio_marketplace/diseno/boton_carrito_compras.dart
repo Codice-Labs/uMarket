@@ -19,6 +19,8 @@ class BotonCarritoCompras extends StatelessWidget {
     builder: (context, _) {
       final unidades = ControladorCarritoCompras.instancia.unidades;
       return Badge(
+        backgroundColor: const Color(0xFFE53935),
+        textColor: Colors.white,
         isLabelVisible: unidades > 0,
         label: Text('$unidades'),
         child: IconButton(

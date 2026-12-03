@@ -5,7 +5,6 @@ import '../modelos/destino_navegacion.dart';
 abstract final class DestinosNavegacion {
   static const todos = [
     DestinoNavegacion(etiqueta: 'Inicio', icono: Icons.home_outlined),
-    DestinoNavegacion(etiqueta: 'Locales', icono: Icons.storefront_outlined),
     DestinoNavegacion(etiqueta: 'Publicar', icono: Icons.add),
     DestinoNavegacion(etiqueta: 'Perfil', icono: Icons.person_outline_rounded),
   ];

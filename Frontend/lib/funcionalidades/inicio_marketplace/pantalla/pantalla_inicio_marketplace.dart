@@ -142,7 +142,8 @@ class _PantallaInicioMarketplaceState extends State<PantallaInicioMarketplace> {
                     categorias: estado.categorias,
                     categoriaId: estado.categoriaId,
                     alBuscar: controlador.buscar,
-                    alSeleccionarCategoria: controlador.seleccionarCategoria,
+                    alSeleccionarCategoria:
+                        _seleccionarCategoriaYMostrarResultados,
                     alAbrirCarrito: () => Navigator.of(
                       context,
                     ).pushNamed(ConfiguracionRutas.carrito),
@@ -153,6 +154,7 @@ class _PantallaInicioMarketplaceState extends State<PantallaInicioMarketplace> {
                     ),
                     mostrarCategorias: false,
                     mostrarUbicacion: mostrarUbicacion,
+                    bordeCurvoInferior: true,
                   ),
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
@@ -212,26 +214,19 @@ class _PantallaInicioMarketplaceState extends State<PantallaInicioMarketplace> {
                                 ),
                               ),
                               const SizedBox(height: 18),
-                              // El banner principal abre el contenido. Justo
-                              // debajo se muestran los locales destacados y,
-                              // después, la publicidad propia de empresas.
-                              TituloSeccion(
-                                'Los mejores del campus',
-                                alVerTodo:
-                                    alVerLocalesDestacados ??
-                                    () => controlador.seleccionarCategoria(
-                                      'todas',
-                                    ),
-                              ),
-                              const SizedBox(height: 6),
-                              CarruselLocalesDestacados(
-                                locales: localesMasVistos,
-                                construirDetalle: (_, local) =>
-                                    PantallaDetalleLocal(local: local),
+                              SizedBox(
+                                height: 124,
+                                child: CategoriasInicio(
+                                  progreso: 0,
+                                  categorias: estado.categorias,
+                                  categoriaId: estado.categoriaId,
+                                  alSeleccionar:
+                                      _seleccionarCategoriaYMostrarResultados,
+                                ),
                               ),
                               const SizedBox(height: 18),
-                              // La sección desaparece por completo cuando no hay
-                              // anuncios de empresas vigentes.
+                              // Los patrocinios aparecen antes de los locales
+                              // destacados y desaparecen si no hay avisos.
                               Builder(
                                 builder: (_) {
                                   final avisos = controlador.publicidadDe(
@@ -248,13 +243,21 @@ class _PantallaInicioMarketplaceState extends State<PantallaInicioMarketplace> {
                                   );
                                 },
                               ),
-                              _CategoriasInicio(
-                                categorias: estado.categorias,
-                                categoriaId: estado.categoriaId,
-                                alSeleccionar:
-                                    _seleccionarCategoriaYMostrarResultados,
+                              TituloSeccion(
+                                'Los mejores del campus',
+                                alVerTodo:
+                                    alVerLocalesDestacados ??
+                                    () => controlador.seleccionarCategoria(
+                                      'todas',
+                                    ),
                               ),
-                              const SizedBox(height: 26),
+                              const SizedBox(height: 6),
+                              CarruselLocalesDestacados(
+                                locales: localesMasVistos,
+                                construirDetalle: (_, local) =>
+                                    PantallaDetalleLocal(local: local),
+                              ),
+                              const SizedBox(height: 18),
                               _EscaparatePopular(
                                 publicaciones: publicacionesPopulares,
                                 alVerTodo: () =>
@@ -1150,309 +1153,6 @@ class BannerSlide extends StatelessWidget {
           ),
         ),
       ],
-    ),
-  );
-}
-
-class _CategoriasInicio extends StatelessWidget {
-  const _CategoriasInicio({
-    required this.categorias,
-    required this.categoriaId,
-    required this.alSeleccionar,
-  });
-
-  final List<CategoriaMarketplace> categorias;
-  final String categoriaId;
-  final ValueChanged<String> alSeleccionar;
-
-  static const _categoriaProductos = CategoriaMarketplace(
-    id: 'productos',
-    nombre: 'Productos',
-    icono: Icons.shopping_bag_rounded,
-  );
-
-  static const _idsPrincipales = ['comida', 'productos'];
-  static const _imagenesPrincipales = <String, String>{
-    'comida': 'assets/images/categorias/comida-rapida.png',
-    'productos': 'assets/images/categorias/productos-varios.png',
-  };
-
-  Future<void> _mostrarOtrasCategorias(
-    BuildContext context,
-    List<CategoriaMarketplace> categorias,
-  ) async {
-    final elegida = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 520),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 4, 22, 12),
-                child: Text(
-                  'Más categorías',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
-                ),
-              ),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
-                  itemCount: categorias.length,
-                  itemBuilder: (_, indice) {
-                    final categoria = categorias[indice];
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: context.segunTema(
-                          ConfiguracionTema.cremaSuperficie,
-                          ConfiguracionTema.superficieOscuraAlta,
-                        ),
-                        foregroundColor: context.colorTexto,
-                        child: Icon(categoria.icono),
-                      ),
-                      title: Text(
-                        categoria.nombre,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      trailing: categoria.id == categoriaId
-                          ? Icon(
-                              Icons.check_circle_rounded,
-                              color: context.colorTexto,
-                            )
-                          : null,
-                      onTap: () => Navigator.of(context).pop(categoria.id),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (elegida != null) alSeleccionar(elegida);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final porId = {for (final categoria in categorias) categoria.id: categoria};
-    final principales = [?porId['comida'], _categoriaProductos];
-    final adicionales = [
-      ...categorias.where(
-        (categoria) =>
-            categoria.id != CategoriaMarketplace.todas.id &&
-            !_idsPrincipales.contains(categoria.id) &&
-            categoria.id != 'otros',
-      ),
-      ...categorias.where((categoria) => categoria.id == 'otros'),
-    ];
-    final visibles = principales.take(2).toList(growable: false);
-    final secundarias = [...principales.skip(2), ...adicionales.take(5)];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '¿Qué estás buscando?',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () => _mostrarOtrasCategorias(context, categorias),
-              child: const Text(
-                'Ver todo',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (visibles.isNotEmpty)
-          Row(
-            children: [
-              for (final (indice, categoria) in visibles.indexed) ...[
-                Expanded(
-                  child: _TarjetaCategoriaGrande(
-                    categoria: categoria,
-                    rutaImagenAsset: _imagenesPrincipales[categoria.id]!,
-                    seleccionada: categoria.id == categoriaId,
-                    alPresionar: () => alSeleccionar(categoria.id),
-                  ),
-                ),
-                if (indice < visibles.length - 1) const SizedBox(width: 12),
-              ],
-            ],
-          ),
-        if (secundarias.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 116,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: secundarias.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (_, indice) {
-                if (indice == secundarias.length) {
-                  return _TarjetaCategoriaCompacta(
-                    categoria: const CategoriaMarketplace(
-                      id: '_mas_categorias',
-                      nombre: 'Más',
-                      icono: Icons.more_horiz_rounded,
-                    ),
-                    alPresionar: () =>
-                        _mostrarOtrasCategorias(context, categorias),
-                  );
-                }
-                final categoria = secundarias[indice];
-                return _TarjetaCategoriaCompacta(
-                  categoria: categoria,
-                  seleccionada: categoria.id == categoriaId,
-                  alPresionar: () => alSeleccionar(categoria.id),
-                );
-              },
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// La categoria elegida: salvia en claro, como siempre; en oscuro, crema.
-Color _colorElegida(BuildContext context) =>
-    context.segunTema(ConfiguracionTema.salviaClara, ConfiguracionTema.crema);
-
-/// Sobre la categoria elegida va grafito en los dos temas.
-Color _colorContenido(BuildContext context, bool seleccionada) =>
-    seleccionada ? ConfiguracionTema.grafito : context.colorTexto;
-
-class _TarjetaCategoriaGrande extends StatelessWidget {
-  const _TarjetaCategoriaGrande({
-    required this.categoria,
-    required this.alPresionar,
-    required this.rutaImagenAsset,
-    this.seleccionada = false,
-  });
-
-  final CategoriaMarketplace categoria;
-  final VoidCallback alPresionar;
-  final String rutaImagenAsset;
-  final bool seleccionada;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: seleccionada ? _colorElegida(context) : context.colorTarjeta(),
-    borderRadius: BorderRadius.circular(24),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: alPresionar,
-      child: SizedBox(
-        height: 142,
-        child: Stack(
-          children: [
-            Positioned(
-              right: -6,
-              top: 0,
-              bottom: 24,
-              width: 160,
-              child: Transform.scale(
-                scale: categoria.id == 'productos' ? 1.22 : 1,
-                alignment: Alignment.centerRight,
-                child: Image.asset(
-                  rutaImagenAsset,
-                  fit: BoxFit.contain,
-                  alignment: Alignment.centerRight,
-                  filterQuality: FilterQuality.high,
-                  errorBuilder: (_, _, _) => Icon(
-                    categoria.icono,
-                    size: 72,
-                    color: _colorContenido(context, seleccionada),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              right: 12,
-              bottom: 14,
-              child: Text(
-                categoria.nombre,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: _colorContenido(context, seleccionada),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _TarjetaCategoriaCompacta extends StatelessWidget {
-  const _TarjetaCategoriaCompacta({
-    required this.categoria,
-    required this.alPresionar,
-    this.seleccionada = false,
-  });
-
-  final CategoriaMarketplace categoria;
-  final VoidCallback alPresionar;
-  final bool seleccionada;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: seleccionada ? _colorElegida(context) : context.colorTarjeta(),
-    borderRadius: BorderRadius.circular(20),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: alPresionar,
-      child: SizedBox(
-        width: 106,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 9),
-          child: Column(
-            children: [
-              Expanded(
-                child: Icon(
-                  categoria.icono,
-                  size: 42,
-                  color: _colorContenido(context, seleccionada),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                categoria.nombre,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: _colorContenido(context, seleccionada),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     ),
   );
 }

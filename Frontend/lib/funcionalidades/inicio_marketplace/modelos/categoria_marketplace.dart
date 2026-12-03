@@ -53,4 +53,42 @@ class CategoriaMarketplace {
   final String id;
   final String nombre;
   final IconData icono;
+
+  /// Ilustraciones transparentes usadas en el selector curvo del inicio.
+  String? get imagenCirculo => switch (id) {
+    'todas' ||
+    'comida' ||
+    'tecnologia' ||
+    'servicios' ||
+    'libros' ||
+    'ropa' ||
+    'streaming' ||
+    'clases' ||
+    'web' ||
+    'belleza' ||
+    'deportes' ||
+    'accesorios' ||
+    'hogar' ||
+    'arte' ||
+    'mascotas' ||
+    'musica' ||
+    'fotografia' ||
+    'eventos' ||
+    'transporte' ||
+    'salud' ||
+    'otros' => 'assets/images/categorias/$id.png',
+    _ => null,
+  };
+
+  String get nombreCirculo => switch (id) {
+    'todas' => 'Todo',
+    'tecnologia' => 'Tecnología',
+    'libros' => 'Libros',
+    'clases' => 'Clases',
+    'web' => 'Diseño',
+    'belleza' => 'Belleza',
+    'arte' => 'Arte',
+    'salud' => 'Salud',
+    _ => nombre,
+  };
 }

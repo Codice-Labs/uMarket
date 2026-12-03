@@ -131,8 +131,15 @@ class _PantallaLocalesUniversitariosState
                             ],
                           ),
                           const SizedBox(height: 10),
-                        ] else
+                        ] else ...[
                           const SizedBox(height: 20),
+                          Text(
+                            'Todos los locales',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         if (controlador.cargando)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 60),

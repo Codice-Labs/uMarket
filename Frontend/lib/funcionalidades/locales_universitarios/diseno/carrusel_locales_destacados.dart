@@ -26,7 +26,7 @@ class CarruselLocalesDestacados extends StatelessWidget {
     if (visibles.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 238,
+      height: 210,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -126,40 +126,6 @@ class _TarjetaDestacada extends StatelessWidget {
                         Icons.arrow_forward_rounded,
                         size: 19,
                         color: context.colorTexto,
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_rounded,
-                        size: 15,
-                        color: context.colorTexto,
-                      ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        child: Text(
-                          local.ubicacionCampus ?? 'Campus UPSA',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).textTheme.bodyMedium?.color,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const Icon(Icons.visibility_outlined, size: 15),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${local.vistas}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
                       ),
                     ],
                   ),
