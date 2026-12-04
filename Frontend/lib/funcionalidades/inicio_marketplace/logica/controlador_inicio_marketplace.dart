@@ -161,7 +161,25 @@ class ControladorInicioMarketplace extends ChangeNotifier {
     super.dispose();
   }
 
+  /// Prepara lo que se ve primero (las fotos de arriba) antes de que se
+  /// retire el esqueleto, para que todo aparezca junto y no tarjeta por
+  /// tarjeta. Lo pone quien tiene contexto para precargar imagenes. Corre en
+  /// paralelo con [esperaVisual] y con un tope: una foto lenta o rota nunca
+  /// deja el esqueleto colgado (la tarjeta muestra su emoji).
+  Future<void> Function()? prepararPortada;
+
+  /// Tope de [prepararPortada], contado desde que llegaron los datos.
+  static const topePortada = Duration(milliseconds: 2500);
+
+  /// Ya hay un catalogo en pantalla: recargar no debe volver al esqueleto.
+  bool get _hayContenido =>
+      !estado.cargando && estado.error == null && _todas.isNotEmpty;
+
+  /// Carga el inicio. El esqueleto solo se muestra si todavia no hay nada
+  /// que ver (la primera vez, o tras un error). Con contenido, actualiza en
+  /// silencio: la lista no se vacia, no parpadea y conserva el scroll.
   Future<void> cargar() async {
+    if (_hayContenido) return refrescar();
     estado = estado.copiarCon(cargando: true);
     notifyListeners();
     final esperaVisual = Future<void>.delayed(
@@ -188,7 +206,12 @@ class ControladorInicioMarketplace extends ChangeNotifier {
       _populares = populares;
       _localesMasVistos = localesMasVistos;
       _publicidad = publicidad;
-      await esperaVisual;
+      await Future.wait([
+        esperaVisual,
+        if (prepararPortada case final preparar?)
+          preparar().timeout(topePortada, onTimeout: () {}).catchError((_) {}),
+      ]);
+      if (_desechado) return;
       _firmaMostrada = _firmaVisible();
       estado = estado.copiarCon(
         categorias: categorias,
@@ -236,6 +259,27 @@ class ControladorInicioMarketplace extends ChangeNotifier {
         }
       },
     );
+  }
+
+  /// Actualiza ya, sin esqueleto y sin la pausa entre recargas: lo pide la
+  /// app cuando sabe que algo cambio (se publico, se cerro un local). Si hay
+  /// una recarga en curso no se pisa: deja pedida otra para despues.
+  Future<void> refrescar() async {
+    if (_desechado) return;
+    if (_recargando) {
+      _otraVuelta = true;
+      return;
+    }
+    _recargaPendiente?.cancel();
+    _recargaPendiente = null;
+    _recargando = true;
+    _ultimaRecarga = DateTime.now();
+    await _recargarEnSilencio();
+    _recargando = false;
+    if (_otraVuelta) {
+      _otraVuelta = false;
+      _pedirRecarga();
+    }
   }
 
   /// Lo mismo que hace una escucha cuando la base avisa de un cambio.

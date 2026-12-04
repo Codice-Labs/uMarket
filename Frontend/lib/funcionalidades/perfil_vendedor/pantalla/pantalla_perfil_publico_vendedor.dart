@@ -1,6 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:animations/animations.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_producto.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../inicio_marketplace/datos/repositorio_inicio_marketplace.dart';
 import '../../inicio_marketplace/modelos/local_universitario.dart';
@@ -729,14 +734,25 @@ class _Publicacion extends StatelessWidget {
         child: ColoredBox(
           color: Theme.of(context).colorScheme.primary.withValues(alpha: .12),
           child: switch (producto.imagenUrl) {
-            final String url => Image.network(
-              url,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Center(
-                child: Text(
-                  producto.emoji,
-                  style: const TextStyle(fontSize: 40),
+            // Celda vertical de la cuadricula: la foto 4:3 se agranda por su
+            // alto. El minimo es el de las tarjetas, asi el detalle la
+            // encuentra ya cargada mientras baja la grande.
+            final String url => LayoutBuilder(
+              builder: (context, limites) => FotoRed(
+                url: url,
+                anchoVisible: math.max(
+                  anchoFotoTarjeta,
+                  anchoVisibleCubriendo(limites.maxWidth, limites.maxHeight),
                 ),
+                marcador: const SizedBox.shrink(),
+                alFallar: Center(
+                  child: Text(
+                    producto.emoji,
+                    style: const TextStyle(fontSize: 40),
+                  ),
+                ),
+                fundido: false,
+                calidadFiltro: FilterQuality.medium,
               ),
             ),
             _ => Center(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/estados_aplicacion/mensaje_catalogo.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
@@ -313,12 +315,13 @@ class _Foto extends StatelessWidget {
               ),
             )
           : ClipOval(
-              child: Image.network(
-                url,
-                fit: BoxFit.cover,
+              child: FotoRed(
+                url: url,
+                anchoVisible: anchoVisibleCubriendo(52, 52),
+                marcador: const SizedBox.shrink(),
                 // Si la foto no carga, el emoji del local es mejor que un
                 // hueco roto en mitad de la lista.
-                errorBuilder: (_, _, _) => DecoratedBox(
+                alFallar: DecoratedBox(
                   decoration: BoxDecoration(
                     color: oscuro
                         ? ConfiguracionTema.superficieOscuraAlta
@@ -332,6 +335,8 @@ class _Foto extends StatelessWidget {
                     ),
                   ),
                 ),
+                fundido: false,
+                calidadFiltro: FilterQuality.medium,
               ),
             ),
     );

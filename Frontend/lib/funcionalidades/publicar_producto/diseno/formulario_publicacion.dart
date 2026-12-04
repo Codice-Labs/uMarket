@@ -886,7 +886,7 @@ class _TarjetaOpcion extends StatelessWidget {
               value: activa,
               onChanged: alCambiar,
               activeThumbColor: Colors.white,
-            activeTrackColor: ConfiguracionTema.azulNoche,
+              activeTrackColor: ConfiguracionTema.azulNoche,
             ),
           ),
         ],

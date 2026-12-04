@@ -12,6 +12,7 @@ class Notificacion {
     this.localId,
     this.productoId,
     this.leidaEn,
+    this.abrirSimulada,
   });
 
   factory Notificacion.desdeMapa(Map<String, dynamic> fila) => Notificacion(
@@ -42,11 +43,31 @@ class Notificacion {
 
   final DateTime? leidaEn;
 
+  /// Solo en los avisos de vista previa (Publicidad y Partners), que viven
+  /// en memoria y no en la tabla: abre su pantalla directamente.
+  final void Function(BuildContext context)? abrirSimulada;
+
+  bool get esSimulada => id.startsWith('sim:');
+
+  Notificacion comoLeida(DateTime cuando) => Notificacion(
+    id: id,
+    tipo: tipo,
+    titulo: titulo,
+    cuerpo: cuerpo,
+    creadaEn: creadaEn,
+    pedidoId: pedidoId,
+    localId: localId,
+    productoId: productoId,
+    leidaEn: cuando,
+    abrirSimulada: abrirSimulada,
+  );
+
   /// Si hay algo que abrir al tocarla.
   bool get llevaAAlgunSitio =>
       pedidoId != null ||
       localId != null ||
       productoId != null ||
+      abrirSimulada != null ||
       tipo == 'egresado_por_verificar';
 
   bool get leida => leidaEn != null;
@@ -66,6 +87,12 @@ class Notificacion {
     'egresado_resuelto' => Icons.workspace_premium_outlined,
     'stock_bajo' => Icons.inventory_2_outlined,
     'insumo_bajo' => Icons.kitchen_outlined,
+    'partners_invitacion' => Icons.handshake_outlined,
+    'partners_respuesta' => Icons.how_to_reg_outlined,
+    'partners_jornada' => Icons.schedule_rounded,
+    'anuncio_proximo' => Icons.campaign_outlined,
+    'anuncio_inicio' => Icons.play_circle_outline_rounded,
+    'anuncio_resultados' => Icons.insights_rounded,
     _ => Icons.notifications_none_rounded,
   };
 }

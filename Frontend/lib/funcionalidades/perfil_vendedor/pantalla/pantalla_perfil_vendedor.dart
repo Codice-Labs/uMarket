@@ -1,6 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:animations/animations.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_producto.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../../elementos_compartidos/insignias/insignia_pro.dart';
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
@@ -807,12 +812,17 @@ class _AvatarPerfil extends StatelessWidget {
             ],
           ),
           child: switch (perfil?.avatarUrl) {
-            final String url => Image.network(
-              url,
+            final String url => SizedBox(
               width: 122,
               height: 122,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _InicialPerfil(perfil: perfil),
+              child: FotoRed(
+                url: url,
+                anchoVisible: anchoVisibleCubriendo(122, 122),
+                marcador: const SizedBox.shrink(),
+                alFallar: _InicialPerfil(perfil: perfil),
+                fundido: false,
+                calidadFiltro: FilterQuality.medium,
+              ),
             ),
             _ => _InicialPerfil(perfil: perfil),
           },
@@ -921,10 +931,22 @@ class _PublicacionPerfil extends StatelessWidget {
             ColoredBox(
               color: Color(producto.local?.colorHexadecimal ?? 0xFFE6E1D5),
               child: switch (producto.imagenUrl) {
-                final String url => Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => _EmojiProducto(producto.emoji),
+                // Ver la cuadricula del perfil publico: mismo criterio.
+                final String url => LayoutBuilder(
+                  builder: (context, limites) => FotoRed(
+                    url: url,
+                    anchoVisible: math.max(
+                      anchoFotoTarjeta,
+                      anchoVisibleCubriendo(
+                        limites.maxWidth,
+                        limites.maxHeight,
+                      ),
+                    ),
+                    marcador: const SizedBox.shrink(),
+                    alFallar: _EmojiProducto(producto.emoji),
+                    fundido: false,
+                    calidadFiltro: FilterQuality.medium,
+                  ),
                 ),
                 _ => _EmojiProducto(producto.emoji),
               },

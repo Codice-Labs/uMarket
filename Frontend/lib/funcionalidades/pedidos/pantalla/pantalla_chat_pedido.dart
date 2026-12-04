@@ -8,6 +8,30 @@ import '../datos/repositorio_chat_pedido.dart';
 import '../datos/repositorio_pedidos.dart';
 import '../modelos/mensaje_pedido.dart';
 
+/// De dónde salen y adónde van los mensajes. Por defecto, los de un pedido;
+/// Partners usa la misma pantalla con su propia fuente.
+abstract interface class FuenteChat {
+  Stream<List<MensajePedido>> escuchar();
+  Future<void> enviar(String texto);
+  Future<void> marcarLeidos();
+}
+
+class _FuentePedido implements FuenteChat {
+  const _FuentePedido(this.pedidoId);
+
+  static const _repositorio = RepositorioChatPedido();
+  final String pedidoId;
+
+  @override
+  Stream<List<MensajePedido>> escuchar() => _repositorio.escuchar(pedidoId);
+
+  @override
+  Future<void> enviar(String texto) => _repositorio.enviar(pedidoId, texto);
+
+  @override
+  Future<void> marcarLeidos() => _repositorio.marcarLeidos(pedidoId);
+}
+
 /// Conversación de un pedido.
 ///
 /// Se entra desde el pedido y solo mientras siga vivo. No hay lista de chats
@@ -19,8 +43,30 @@ class PantallaChatPedido extends StatefulWidget {
     required this.contraparte,
     this.contraparteEgresado = false,
     this.fotoUrl,
+    this.fuente,
+    this.subtitulo = 'Sobre tu pedido',
+    this.mensajeEspecial,
+    this.accion,
+    this.vacio,
     super.key,
   });
+
+  /// Otra fuente de mensajes. Sin ella, la del pedido [pedidoId].
+  final FuenteChat? fuente;
+
+  /// Debajo del nombre, en la cabecera.
+  final String subtitulo;
+
+  /// Para dibujar un mensaje a su manera (una invitación, por ejemplo).
+  /// Si devuelve null, va la burbuja de siempre.
+  final Widget? Function(BuildContext context, MensajePedido mensaje)?
+  mensajeEspecial;
+
+  /// Un botón junto al campo de escribir.
+  final Widget? accion;
+
+  /// Título y texto cuando todavía no hay mensajes.
+  final (String, String)? vacio;
 
   final String pedidoId;
 
@@ -38,12 +84,11 @@ class PantallaChatPedido extends StatefulWidget {
 }
 
 class _PantallaChatPedidoState extends State<PantallaChatPedido> {
-  static const _repositorio = RepositorioChatPedido();
+  late final FuenteChat _fuente =
+      widget.fuente ?? _FuentePedido(widget.pedidoId);
   static const _pedidos = RepositorioPedidos();
 
-  late final Stream<List<MensajePedido>> _mensajes = _repositorio.escuchar(
-    widget.pedidoId,
-  );
+  late final Stream<List<MensajePedido>> _mensajes = _fuente.escuchar();
   final _campo = TextEditingController();
   final _foco = FocusNode();
   final _desplazamiento = ScrollController();
@@ -59,8 +104,8 @@ class _PantallaChatPedidoState extends State<PantallaChatPedido> {
   void initState() {
     super.initState();
     // Entrar ya cuenta como haber visto lo que llegó antes.
-    _repositorio.marcarLeidos(widget.pedidoId).catchError((_) {});
-    _cargarPuntoEntrega();
+    _fuente.marcarLeidos().catchError((_) {});
+    if (widget.fuente == null) _cargarPuntoEntrega();
   }
 
   Future<void> _cargarPuntoEntrega() async {
@@ -108,7 +153,7 @@ class _PantallaChatPedidoState extends State<PantallaChatPedido> {
 
     setState(() => _enviando = true);
     try {
-      await _repositorio.enviar(widget.pedidoId, texto);
+      await _fuente.enviar(texto);
       _campo.clear();
       // Sin esto hay que volver a tocar el campo para escribir otra vez: en
       // una conversacion se manda una linea detras de otra, y perder el
@@ -180,7 +225,7 @@ class _PantallaChatPedidoState extends State<PantallaChatPedido> {
                   ),
                 ),
                 Text(
-                  'Sobre tu pedido',
+                  widget.subtitulo,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
@@ -209,7 +254,7 @@ class _PantallaChatPedidoState extends State<PantallaChatPedido> {
           _cuantosHabia = mensajes.length;
           _irAlFinal(animado: !primeraCarga);
           // Lo que llega con la pantalla abierta ya esta visto.
-          _repositorio.marcarLeidos(widget.pedidoId).catchError((_) {});
+          _fuente.marcarLeidos().catchError((_) {});
         }
 
         return Column(
@@ -217,15 +262,23 @@ class _PantallaChatPedidoState extends State<PantallaChatPedido> {
             if (_puntoEntrega case final punto?) _PuntoEntrega(punto: punto),
             Expanded(
               child: mensajes.isEmpty
-                  ? _ChatVacio(contraparte: widget.contraparte)
+                  ? _ChatVacio(
+                      contraparte: widget.contraparte,
+                      textos: widget.vacio,
+                    )
                   : ListView.builder(
                       controller: _desplazamiento,
                       padding: const EdgeInsets.fromLTRB(14, 16, 14, 10),
                       itemCount: mensajes.length,
-                      itemBuilder: (_, indice) => _Burbuja(
-                        mensaje: mensajes[indice],
-                        anterior: indice == 0 ? null : mensajes[indice - 1],
-                      ),
+                      itemBuilder: (context, indice) =>
+                          widget.mensajeEspecial?.call(
+                            context,
+                            mensajes[indice],
+                          ) ??
+                          _Burbuja(
+                            mensaje: mensajes[indice],
+                            anterior: indice == 0 ? null : mensajes[indice - 1],
+                          ),
                     ),
             ),
             _Redaccion(
@@ -233,6 +286,7 @@ class _PantallaChatPedidoState extends State<PantallaChatPedido> {
               foco: _foco,
               enviando: _enviando,
               alEnviar: _enviar,
+              accion: widget.accion,
             ),
           ],
         );
@@ -407,9 +461,10 @@ class _Burbuja extends StatelessWidget {
 // Estados sin mensajes
 // ---------------------------------------------------------------------------
 class _ChatVacio extends StatelessWidget {
-  const _ChatVacio({required this.contraparte});
+  const _ChatVacio({required this.contraparte, this.textos});
 
   final String contraparte;
+  final (String, String)? textos;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -421,33 +476,36 @@ class _ChatVacio extends StatelessWidget {
           const Icon(Icons.forum_outlined, size: 46, color: Color(0xFFBBBCA7)),
           const SizedBox(height: 14),
           Text(
-            'Ponte de acuerdo con ${contraparte.split(' ').first}',
+            textos?.$1 ??
+                'Ponte de acuerdo con ${contraparte.split(' ').first}',
             textAlign: TextAlign.center,
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'La hora y el lugar exacto. Esta conversación se cierra cuando '
-            'los dos confirmen la entrega.',
+          Text(
+            textos?.$2 ??
+                'La hora y el lugar exacto. Esta conversación se cierra '
+                    'cuando los dos confirmen la entrega.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF848381), height: 1.4),
+            style: const TextStyle(color: Color(0xFF848381), height: 1.4),
           ),
-          const SizedBox(height: 14),
+          if (textos == null) const SizedBox(height: 14),
           // Se dice claro: el hilo se conserva y alguien puede leerlo si hay
           // una disputa por ese pedido. Dejar creer que es privado seria
           // mentir, y es justo lo que haria que alguien escribiera algo que
           // no escribiria sabiendolo.
-          const Text(
-            'Se guarda por si hay algún problema con el pedido.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color(0xFF9AA09A),
-              fontSize: 12,
-              height: 1.35,
+          if (textos == null)
+            const Text(
+              'Se guarda por si hay algún problema con el pedido.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Color(0xFF9AA09A),
+                fontSize: 12,
+                height: 1.35,
+              ),
             ),
-          ),
         ],
       ),
     ),
@@ -497,8 +555,10 @@ class _Redaccion extends StatelessWidget {
     required this.foco,
     required this.enviando,
     required this.alEnviar,
+    this.accion,
   });
 
+  final Widget? accion;
   final TextEditingController campo;
   final FocusNode foco;
   final bool enviando;
@@ -523,6 +583,10 @@ class _Redaccion extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              if (accion case final boton?) ...[
+                boton,
+                const SizedBox(width: 4),
+              ],
               Expanded(
                 child: TextField(
                   controller: campo,

@@ -188,10 +188,12 @@ class _PantallasDeslizablesState extends State<_PantallasDeslizables> {
   late final _paginas = PageController(initialPage: _pagina(widget.indice));
   bool _deslizamientoBloqueado = false;
 
+  // Página 0: cámara. Inicio (0) y Publicar (1, que abre una hoja) caen en
+  // la página 1; desde Partners (2) cada índice es su propia página.
   int _pagina(int indice) => indice < 0
       ? 0
-      : indice == 2
-      ? 2
+      : indice >= 2
+      ? indice
       : 1;
 
   @override
@@ -255,7 +257,7 @@ class _PantallasDeslizablesState extends State<_PantallasDeslizables> {
             ? -1
             : pagina == 1
             ? 0
-            : 2,
+            : pagina,
       ),
       itemCount: widget.pantallas.length + 1,
       itemBuilder: (_, pagina) {
@@ -354,6 +356,7 @@ class _BarraLigera extends StatelessWidget {
   List<(IconData, IconData, String)> get destinos => [
     (Icons.home_outlined, Icons.home_rounded, 'Inicio'),
     (Icons.add_circle_outline_rounded, Icons.add_circle_rounded, 'Publicar'),
+    (Icons.handshake_outlined, Icons.handshake_rounded, 'Partners'),
     (Icons.person_outline_rounded, Icons.person_rounded, 'Perfil'),
   ];
 

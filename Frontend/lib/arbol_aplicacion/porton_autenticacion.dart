@@ -48,6 +48,24 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
   StreamSubscription<AuthState>? _suscripcion;
   bool _solicitudPushProgramada = false;
 
+  /// La consulta del perfil del usuario actual, hecha una sola vez.
+  ///
+  /// Antes se lanzaba otra en cada evento de sesion (la renovacion del token
+  /// llega sola cada hora y al volver a la app): una consulta repetida, y si
+  /// esa fallaba por la red, la pantalla de error reemplazaba a la app ya
+  /// abierta, que al reintentar arrancaba de nuevo desde el esqueleto. Se
+  /// rehace solo si cambia el usuario, al reintentar o tras el onboarding.
+  Future<_EstadoPerfil>? _estadoPerfil;
+  String? _estadoPerfilDe;
+
+  Future<_EstadoPerfil> _estadoPerfilPara(String userId) {
+    if (_estadoPerfilDe != userId || _estadoPerfil == null) {
+      _estadoPerfilDe = userId;
+      _estadoPerfil = _leerEstadoPerfil(userId);
+    }
+    return _estadoPerfil!;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -61,6 +79,7 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
         ControladorFavoritos.instancia.limpiar();
         ControladorCarritoCompras.instancia.vaciar();
         ControladorNotificaciones.instancia.limpiar();
+        _estadoPerfil = null;
       }
       setState(() {});
     });
@@ -172,14 +191,14 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
     return FutureBuilder<_EstadoPerfil>(
       // La key reinicia el Future si cambia el usuario (p. ej. tras logout+login).
       key: ValueKey(usuario.id),
-      future: _leerEstadoPerfil(usuario.id),
+      future: _estadoPerfilPara(usuario.id),
       builder: (context, snapshot) {
         // Un fallo aqui (red caida, permisos) dejaba la pantalla en blanco
         // para siempre. Ahora se explica y se ofrece salida.
         if (snapshot.hasError) {
           return _PantallaErrorSesion(
             detalle: snapshot.error.toString(),
-            alReintentar: () => setState(() {}),
+            alReintentar: () => setState(() => _estadoPerfil = null),
           );
         }
         if (!snapshot.hasData) {
@@ -226,7 +245,7 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
           alCompletar: () {
             // El onboarding acaba de escribir el perfil: se refresca.
             SesionUsuario.instancia.cargar(forzar: true);
-            setState(() {});
+            setState(() => _estadoPerfil = null);
           },
         );
       },

@@ -1,4 +1,5 @@
 import 'package:animations/animations.dart';
+import '../../herramientas_comerciales/partners/diseno/insignia_partners.dart';
 import 'package:flutter/material.dart';
 
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
@@ -122,6 +123,7 @@ class _TarjetaDestacada extends StatelessWidget {
                                 ),
                               ),
                       ),
+                      InsigniaPartners(localId: local.id),
                       Icon(
                         Icons.arrow_forward_rounded,
                         size: 19,

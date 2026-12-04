@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../../elementos_compartidos/insignias/insignia_pro.dart';
 import '../modelos/usuario_upsa.dart';
@@ -47,10 +49,13 @@ class TarjetaPerfilUsuario extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: switch (usuario.avatarUrl) {
-                  final String url => Image.network(
-                    url,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _Inicial(usuario: usuario),
+                  final String url => FotoRed(
+                    url: url,
+                    anchoVisible: anchoVisibleCubriendo(132, 132),
+                    marcador: const SizedBox.shrink(),
+                    alFallar: _Inicial(usuario: usuario),
+                    fundido: false,
+                    calidadFiltro: FilterQuality.medium,
                   ),
                   _ => _Inicial(usuario: usuario),
                 },

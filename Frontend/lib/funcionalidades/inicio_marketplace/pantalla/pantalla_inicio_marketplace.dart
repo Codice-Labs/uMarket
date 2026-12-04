@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/hueco_barra_navegacion.dart';
@@ -667,12 +669,17 @@ class _ImagenResultado extends StatelessWidget {
     child: imagenUrl == null || imagenUrl!.isEmpty
         ? Icon(icono, size: 21)
         : ClipOval(
-            child: Image.network(
-              imagenUrl!,
+            child: SizedBox(
               width: 44,
               height: 44,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Icon(icono, size: 21),
+              child: FotoRed(
+                url: imagenUrl!,
+                anchoVisible: anchoVisibleCubriendo(44, 44),
+                marcador: const SizedBox.shrink(),
+                alFallar: Icon(icono, size: 21),
+                fundido: false,
+                calidadFiltro: FilterQuality.medium,
+              ),
             ),
           ),
   );
@@ -1075,11 +1082,20 @@ class BannerSlide extends StatelessWidget {
       children: [
         ColoredBox(color: data.colorDegradado),
         Positioned.fill(
-          child: Image.asset(
-            data.rutaImagen,
-            fit: BoxFit.cover,
-            alignment: Alignment.centerRight,
-            filterQuality: FilterQuality.medium,
+          child: LayoutBuilder(
+            builder: (context, limites) => Image.asset(
+              data.rutaImagen,
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+              filterQuality: FilterQuality.medium,
+              // Los tres banners locales miden 1586 x 992.
+              cacheWidth: anchoParaCubrir(
+                context,
+                limites,
+                anchoImagen: 1586,
+                altoImagen: 992,
+              ),
+            ),
           ),
         ),
         // Refuerza el contraste del texto sin ocultar la ilustración.

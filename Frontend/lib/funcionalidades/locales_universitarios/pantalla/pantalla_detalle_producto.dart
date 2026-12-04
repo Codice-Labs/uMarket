@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../herramientas_comerciales/partners/diseno/insignia_partners.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../../configuracion_aplicacion/configuracion_rutas.dart';
@@ -659,6 +661,10 @@ class _PantallaDetalleProductoState extends State<PantallaDetalleProducto>
                             children: [
                               Row(
                                 children: [
+                                  InsigniaPartners(
+                                    localId: widget.local.id,
+                                    compacta: false,
+                                  ),
                                   const Spacer(),
                                   IndicadorVistas(total: _vistas),
                                 ],
@@ -1351,15 +1357,18 @@ class _Vendedor extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: switch (local.vendedorAvatarUrl) {
-                final String url => Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Center(
+                final String url => FotoRed(
+                  url: url,
+                  anchoVisible: anchoVisibleCubriendo(44, 44),
+                  marcador: const SizedBox.shrink(),
+                  alFallar: Center(
                     child: Text(
                       local.emoji,
                       style: const TextStyle(fontSize: 20),
                     ),
                   ),
+                  fundido: false,
+                  calidadFiltro: FilterQuality.medium,
                 ),
                 _ => Center(
                   child: Text(

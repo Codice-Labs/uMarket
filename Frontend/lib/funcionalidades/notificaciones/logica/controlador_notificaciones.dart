@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show BuildContext;
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -21,7 +22,53 @@ class ControladorNotificaciones extends ChangeNotifier with AvisoSeguro {
 
   SupabaseClient get _cliente => Supabase.instance.client;
 
-  List<Notificacion> notificaciones = const [];
+  /// Las de la tabla `notifications`.
+  List<Notificacion> _reales = const [];
+
+  /// Avisos de vista previa (Publicidad y Partners con datos de ejemplo).
+  /// Viven solo en memoria: nunca se escriben en la tabla.
+  final List<Notificacion> _simuladas = [];
+
+  List<Notificacion> get notificaciones {
+    if (_simuladas.isEmpty) return _reales;
+    return [..._simuladas, ..._reales]
+      ..sort((a, b) => b.creadaEn.compareTo(a.creadaEn));
+  }
+
+  set notificaciones(List<Notificacion> valor) => _reales = valor;
+
+  /// Agrega un aviso de vista previa. La [clave] evita duplicados: un aviso
+  /// nuevo con la misma clave reemplaza al anterior en vez de sumarse.
+  void agregarSimulada({
+    required String clave,
+    required String tipo,
+    required String titulo,
+    required String cuerpo,
+    required void Function(BuildContext context) abrir,
+    DateTime? cuando,
+  }) {
+    _simuladas
+      ..removeWhere((n) => n.id == 'sim:$clave')
+      ..add(
+        Notificacion(
+          id: 'sim:$clave',
+          tipo: tipo,
+          titulo: titulo,
+          cuerpo: cuerpo,
+          creadaEn: cuando ?? DateTime.now(),
+          abrirSimulada: abrir,
+        ),
+      );
+    notifyListeners();
+  }
+
+  /// Para las pruebas y al cerrar sesión.
+  void limpiarSimuladas() {
+    if (_simuladas.isEmpty) return;
+    _simuladas.clear();
+    notifyListeners();
+  }
+
   bool cargando = false;
   String? error;
   EscuchaTabla? _escucha;
@@ -106,6 +153,12 @@ class ControladorNotificaciones extends ChangeNotifier with AvisoSeguro {
 
   Future<void> marcarLeida(Notificacion notificacion) async {
     if (notificacion.leida) return;
+    if (notificacion.esSimulada) {
+      final i = _simuladas.indexWhere((n) => n.id == notificacion.id);
+      if (i >= 0) _simuladas[i] = _simuladas[i].comoLeida(DateTime.now());
+      notifyListeners();
+      return;
+    }
     try {
       await _cliente
           .from('notifications')
@@ -118,6 +171,11 @@ class ControladorNotificaciones extends ChangeNotifier with AvisoSeguro {
   }
 
   Future<void> marcarTodasLeidas() async {
+    for (var i = 0; i < _simuladas.length; i++) {
+      if (!_simuladas[i].leida) {
+        _simuladas[i] = _simuladas[i].comoLeida(DateTime.now());
+      }
+    }
     try {
       await _cliente
           .from('notifications')
@@ -130,6 +188,7 @@ class ControladorNotificaciones extends ChangeNotifier with AvisoSeguro {
   /// Al cerrar sesion: sin esto, el siguiente usuario veria avisos ajenos.
   void limpiar() {
     notificaciones = const [];
+    _simuladas.clear();
     _idsConocidos.clear();
     _escucha?.detener();
     _escucha = null;

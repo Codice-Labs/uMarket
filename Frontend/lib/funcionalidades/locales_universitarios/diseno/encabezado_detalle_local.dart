@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../herramientas_comerciales/partners/diseno/insignia_partners.dart';
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../inicio_marketplace/logica/ubicacion_comprador.dart';
 import '../../inicio_marketplace/modelos/local_universitario.dart';
@@ -22,11 +25,16 @@ class EncabezadoDetalleLocal extends StatelessWidget {
         // Así el detalle muestra exactamente el encuadre que eligió la persona.
         aspectRatio: 4 / 3,
         child: switch (local.logoUrl) {
-          final String url => Image.network(
-            url,
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.low,
-            errorBuilder: (_, _, _) => _LienzoEmoji(local: local),
+          // El marco ya es 4:3, como el logo: basta con su ancho.
+          final String url => LayoutBuilder(
+            builder: (context, limites) => FotoRed(
+              url: url,
+              anchoVisible: limites.maxWidth,
+              marcador: const SizedBox.shrink(),
+              alFallar: _LienzoEmoji(local: local),
+              fundido: false,
+              calidadFiltro: FilterQuality.low,
+            ),
           ),
           _ => _LienzoEmoji(local: local),
         },
@@ -46,6 +54,7 @@ class EncabezadoDetalleLocal extends StatelessWidget {
                   fontWeight: FontWeight.w900,
                 ),
               ),
+              InsigniaPartners(localId: local.id, compacta: false),
               const SizedBox(height: 10),
               _AccesoVendedor(local: local, alAbrir: alAbrirPerfil),
               const SizedBox(height: 10),
@@ -99,10 +108,13 @@ class _AccesoVendedor extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: switch (local.vendedorAvatarUrl) {
-                final String url => Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Center(child: Text(local.emoji)),
+                final String url => FotoRed(
+                  url: url,
+                  anchoVisible: anchoVisibleCubriendo(42, 42),
+                  marcador: const SizedBox.shrink(),
+                  alFallar: Center(child: Text(local.emoji)),
+                  fundido: false,
+                  calidadFiltro: FilterQuality.medium,
                 ),
                 _ => Center(child: Text(local.emoji)),
               },

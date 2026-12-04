@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
@@ -270,14 +272,48 @@ class _EstadoSolicitud extends StatelessWidget {
 }
 
 /// Muestra cuanto le queda al vendedor para responder antes del vencimiento.
-class _CuentaRegresiva extends StatelessWidget {
+///
+/// Se refresca sola justo cuando cambia el minuto. Antes la refrescaba de
+/// rebote el sondeo del pedido, que reconstruia la pantalla cada 2 segundos;
+/// ahora el pedido solo se vuelve a dibujar si cambia, y sin esto el numero
+/// se quedaria quieto.
+class _CuentaRegresiva extends StatefulWidget {
   const _CuentaRegresiva({required this.venceEn});
 
   final DateTime venceEn;
 
   @override
+  State<_CuentaRegresiva> createState() => _CuentaRegresivaState();
+}
+
+class _CuentaRegresivaState extends State<_CuentaRegresiva> {
+  Timer? _proximoCambio;
+
+  /// Programa un redibujo para el instante en que cambia el texto: cuando
+  /// lo que queda cruza un minuto entero (incluido el cero).
+  void _programar() {
+    _proximoCambio?.cancel();
+    final restante = widget.venceEn.difference(DateTime.now());
+    if (restante.isNegative) return;
+    final hastaElCambio =
+        restante -
+        Duration(minutes: restante.inMinutes) +
+        const Duration(milliseconds: 1);
+    _proximoCambio = Timer(hastaElCambio, () {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _proximoCambio?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final restante = venceEn.difference(DateTime.now());
+    _programar();
+    final restante = widget.venceEn.difference(DateTime.now());
     if (restante.isNegative) {
       return const Text(
         'Tiempo de respuesta finalizado',

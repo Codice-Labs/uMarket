@@ -29,6 +29,10 @@ class _PantallaNotificacionesState extends State<PantallaNotificaciones> {
 
   Future<void> _abrir(Notificacion notificacion) async {
     controlador.marcarLeida(notificacion);
+    if (notificacion.abrirSimulada case final abrir?) {
+      abrir(context);
+      return;
+    }
     // A los admins: alguien pide que verifiquen que egreso.
     if (notificacion.tipo == 'egresado_por_verificar') {
       await Navigator.of(context).push(

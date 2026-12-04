@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
@@ -41,7 +43,16 @@ class _PantallaPublicarProductoState extends State<PantallaPublicarProducto> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.miLocal,
     builder: (context, _) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
+      // Arriba queda el asa de la hoja. Abajo, solo lo justo para despejar
+      // la barra de inicio del sistema: el espacio debajo de "Publicar
+      // ahora" era un hueco vacio. Con el teclado abierto esa barra no
+      // cuenta (paddingOf ya la descuenta).
+      padding: EdgeInsets.fromLTRB(
+        14,
+        6,
+        14,
+        math.max(16, MediaQuery.paddingOf(context).bottom),
+      ),
       child: ContenidoCentrado(
         anchoMaximo: 720,
         child: Column(

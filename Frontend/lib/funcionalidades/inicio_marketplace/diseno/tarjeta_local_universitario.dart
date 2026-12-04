@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../herramientas_comerciales/partners/diseno/insignia_partners.dart';
 
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../../elementos_compartidos/imagenes/foto_red.dart';
@@ -81,6 +82,7 @@ class TarjetaLocalUniversitario extends StatelessWidget {
                                 ),
                               ),
                       ),
+                      InsigniaPartners(localId: local.id),
                       const Icon(
                         Icons.visibility_outlined,
                         color: ConfiguracionTema.primario,

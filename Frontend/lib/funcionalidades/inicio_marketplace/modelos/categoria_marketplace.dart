@@ -76,7 +76,7 @@ class CategoriaMarketplace {
     'eventos' ||
     'transporte' ||
     'salud' ||
-    'otros' => 'assets/images/categorias/$id.png',
+    'otros' => 'assets/images/categorias/$id.webp',
     _ => null,
   };
 
