@@ -1,14 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../../comun/componentes_comerciales.dart';
-import '../datos/registro_partners.dart';
+import '../datos/fuente_partners.dart';
+import '../diseno/fallo_partners.dart';
 import '../modelos/modelos_partners.dart';
 import '../partners_compartido.dart';
+import 'acciones_partners.dart';
 import 'chat_partners.dart';
-import 'pantalla_jornada.dart';
+import 'conversaciones_partners.dart';
+import 'panel_valorar_jornada.dart';
 import 'piezas_partners.dart';
+import 'tarjeta_jornada_de_hoy.dart';
 
 /// Partners desde Mi local: el único lugar donde se busca y se contrata.
 ///
@@ -18,7 +24,7 @@ class PantallaPartnersLocal extends StatefulWidget {
   const PantallaPartnersLocal({required this.local, this.registro, super.key});
 
   final LocalContratante local;
-  final RegistroPartners? registro;
+  final FuentePartners? registro;
 
   static Route<void> ruta(LocalContratante local) => MaterialPageRoute<void>(
     builder: (_) => PantallaPartnersLocal(local: local),
@@ -31,10 +37,77 @@ class PantallaPartnersLocal extends StatefulWidget {
 class _PantallaPartnersLocalState extends State<PantallaPartnersLocal> {
   late final _r = widget.registro ?? PartnersCompartido.registro;
 
+  /// Hasta pedir los datos por primera vez se ve la carga, no una lista
+  /// vacía (que sería falso).
+  var _pidio = false;
+
   @override
   void initState() {
     super.initState();
-    _r.prepararLocal(widget.local);
+    // Después de armar la pantalla: pedir avisa a quien escucha el registro.
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      setState(() => _pidio = true);
+      unawaited(_r.cargarLocal(widget.local));
+      unawaited(_r.cargarBandeja());
+    });
+  }
+
+  Future<void> _refrescar() async {
+    await _r.recargar();
+    if (mounted && _r.falloCarga != null) {
+      mostrarAviso(context, textoDeFalloPartners(_r.falloCarga));
+    }
+  }
+
+  /// Una invitación sin respuesta: escribirle al Partner o retirarla.
+  Future<void> _opcionesInvitacion(BuildContext context, Acuerdo a) async {
+    final nombre = _r.perfil(a.partnerId)?.primerNombre ?? 'tu Partner';
+    final accion = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.forum_outlined),
+              title: Text('Escribir a $nombre'),
+              onTap: () => Navigator.of(context).pop('chat'),
+            ),
+            ListTile(
+              leading: Icon(Icons.close_rounded, color: colorAlerta(context)),
+              title: Text(
+                'Retirar invitación',
+                style: TextStyle(color: colorAlerta(context)),
+              ),
+              subtitle: Text('$nombre ya no podrá aceptarla.'),
+              onTap: () => Navigator.of(context).pop('retirar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    switch (accion) {
+      case 'chat':
+        unawaited(
+          abrirChatPartners(
+            context,
+            registro: _r,
+            local: widget.local,
+            partnerId: a.partnerId,
+            comoLocal: true,
+            conversacionId: a.conversacionId,
+          ),
+        );
+      case 'retirar':
+        await accionPartners(
+          context,
+          () => _r.retirarInvitacion(a.id),
+          exito: 'Invitación retirada.',
+        );
+    }
   }
 
   Future<void> _opciones(BuildContext context, Acuerdo a) async {
@@ -78,6 +151,7 @@ class _PantallaPartnersLocalState extends State<PantallaPartnersLocal> {
           local: widget.local,
           partnerId: a.partnerId,
           comoLocal: true,
+          conversacionId: a.conversacionId,
         );
       case 'perfil':
         Navigator.of(context).push(
@@ -88,148 +162,159 @@ class _PantallaPartnersLocalState extends State<PantallaPartnersLocal> {
           ),
         );
       case 'terminar':
-        _r.terminar(a.id);
-        mostrarAviso(context, 'Colaboración terminada.');
+        await accionPartners(
+          context,
+          () => _r.terminar(a.id),
+          exito: 'Colaboración terminada.',
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Umarket Partners')),
+    appBar: AppBar(
+      title: const Text('Umarket Partners'),
+      actions: [BotonMensajesPartners(registro: _r, local: widget.local)],
+    ),
     body: ListenableBuilder(
       listenable: _r,
       builder: (context, _) {
         final acuerdos = _r.delLocal(widget.local.id);
+        // Lo que se ve, no lo que dice la fila: una invitación vencida figura
+        // cancelada y ya no espera nada.
         final vigentes = [
           for (final a in acuerdos)
             if (_r.estadoVisible(a) == EstadoAcuerdo.aceptada) a,
         ];
         final esperando = [
           for (final a in acuerdos)
-            if (a.estado == EstadoAcuerdo.invitada) a,
+            if (_r.estadoVisible(a) == EstadoAcuerdo.invitada) a,
         ];
-        final hoy = _r.jornadaDeHoy(localId: widget.local.id);
+        final hoy = _r.jornadasDeHoy(localId: widget.local.id);
         final directorio = [..._r.directorio]
           ..sort(
             (a, b) => _r
                 .horasLibresSemana(b.id)
                 .compareTo(_r.horasLibresSemana(a.id)),
           );
+        final sinDatos = acuerdos.isEmpty && directorio.isEmpty;
         var orden = 0;
         Widget entra(Widget w) => AparicionEscalonada(orden: orden++, child: w);
-        return ListView(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            6,
-            18,
-            28 + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            ContenidoCentrado(
-              anchoMaximo: 680,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(
-                    child: AvisoDatosEjemplo(
-                      texto: 'Perfiles de ejemplo, con fotos de demostración',
+        final Widget cuerpo;
+        if (sinDatos && (!_pidio || _r.cargando)) {
+          cuerpo = const EsqueletoComercial(bloques: [92, 92, 92, 92]);
+        } else if (sinDatos && _r.falloCarga != null) {
+          cuerpo = FalloPartnersPanel(
+            error: _r.falloCarga,
+            alReintentar: () => unawaited(_r.recargar()),
+          );
+        } else {
+          cuerpo = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_r.esSimulado) ...[
+                const Center(
+                  child: AvisoDatosEjemplo(
+                    texto: 'Perfiles de ejemplo, con fotos de demostración',
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              for (final a in hoy)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: entra(
+                    TarjetaJornadaDeHoy(
+                      key: ValueKey('hoy-${a.id}'),
+                      registro: _r,
+                      acuerdo: a,
+                      esPropietario: true,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  if (hoy != null)
-                    entra(
-                      ListenableBuilder(
-                        listenable: _r.jornada(hoy),
-                        builder: (context, _) => TarjetaJornadaHoy(
-                          titulo: '${hoy.partnerNombre} vende hoy',
-                          detalle: hoy.horario.texto,
-                          totalBs: _r.jornada(hoy).total(),
-                          foto: _r.perfil(hoy.partnerId)?.foto,
-                          alTocar: () => Navigator.of(context).push(
-                            PantallaJornada.ruta(
-                              jornada: _r.jornada(hoy),
-                              partnerNombre: hoy.partnerNombre,
-                              local: widget.local.nombre,
-                              inicio: DateTime(
-                                _r.hoy.year,
-                                _r.hoy.month,
-                                _r.hoy.day,
-                                hoy.horario.desde,
-                              ),
-                              esPropietario: true,
-                            ),
-                          ),
-                        ),
+                ),
+              SubtituloComercial('Mis Partners', arriba: hoy.isEmpty ? 4 : 12),
+              if (vigentes.isEmpty)
+                const VacioComercial(
+                  icono: Icons.handshake_outlined,
+                  texto: 'Cuando alguien acepte tu invitación, aparece aquí.',
+                )
+              else
+                for (final a in vigentes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: entra(
+                      TarjetaAcuerdo(
+                        titulo: a.partnerNombre,
+                        acuerdo: a,
+                        estado: _r.estadoVisible(a),
+                        foto: fotoDeAcuerdo(_r, a),
+                        fuente: _r,
+                        alTocar: () => _opciones(context, a),
                       ),
                     ),
-                  SubtituloComercial(
-                    'Mis Partners',
-                    arriba: hoy == null ? 4 : 22,
                   ),
-                  if (vigentes.isEmpty)
-                    const VacioComercial(
-                      icono: Icons.handshake_outlined,
-                      texto:
-                          'Cuando alguien acepte tu invitación, aparece aquí.',
-                    )
-                  else
-                    for (final a in vigentes)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: entra(
-                          TarjetaAcuerdo(
-                            titulo: a.partnerNombre,
-                            acuerdo: a,
-                            estado: _r.estadoVisible(a),
-                            foto: _r.perfil(a.partnerId)?.foto,
-                            alTocar: () => _opciones(context, a),
-                          ),
-                        ),
+              if (esperando.isNotEmpty) ...[
+                const SubtituloComercial('Esperando respuesta'),
+                for (final a in esperando)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: entra(
+                      TarjetaAcuerdo(
+                        titulo: a.partnerNombre,
+                        acuerdo: a,
+                        estado: _r.estadoVisible(a),
+                        foto: fotoDeAcuerdo(_r, a),
+                        fuente: _r,
+                        alTocar: () => _opcionesInvitacion(context, a),
                       ),
-                  if (esperando.isNotEmpty) ...[
-                    const SubtituloComercial('Esperando respuesta'),
-                    for (final a in esperando)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: entra(
-                          TarjetaAcuerdo(
-                            titulo: a.partnerNombre,
-                            acuerdo: a,
-                            estado: a.estado,
-                            foto: _r.perfil(a.partnerId)?.foto,
-                            alTocar: () => abrirChatPartners(
-                              context,
-                              registro: _r,
-                              local: widget.local,
-                              partnerId: a.partnerId,
-                              comoLocal: true,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                  const SubtituloComercial('Buscar Partners'),
-                  for (final p in directorio)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: entra(
-                        _FilaDirectorio(
-                          perfil: p,
-                          libres: _r.proximaSemana(p.id),
-                          alTocar: () => Navigator.of(context).push(
-                            PantallaPerfilPartner.ruta(
-                              registro: _r,
-                              local: widget.local,
-                              partnerId: p.id,
-                            ),
-                          ),
+                    ),
+                  ),
+              ],
+              if (!_r.esSimulado)
+                JornadasPorValorar(
+                  key: const ValueKey('por-valorar'),
+                  registro: _r,
+                  localId: widget.local.id,
+                ),
+              const SubtituloComercial('Buscar Partners'),
+              if (directorio.isEmpty)
+                const VacioComercial(
+                  icono: Icons.school_outlined,
+                  texto: 'Todavía no hay estudiantes inscritos.',
+                ),
+              for (final p in directorio)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: entra(
+                    _FilaDirectorio(
+                      perfil: p,
+                      fuente: _r,
+                      libres: _r.proximaSemana(p.id),
+                      alTocar: () => Navigator.of(context).push(
+                        PantallaPerfilPartner.ruta(
+                          registro: _r,
+                          local: widget.local,
+                          partnerId: p.id,
                         ),
                       ),
                     ),
-                ],
-              ),
+                  ),
+                ),
+            ],
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: _refrescar,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              18,
+              6,
+              18,
+              28 + MediaQuery.paddingOf(context).bottom,
             ),
-          ],
+            children: [ContenidoCentrado(anchoMaximo: 680, child: cuerpo)],
+          ),
         );
       },
     ),
@@ -239,11 +324,13 @@ class _PantallaPartnersLocalState extends State<PantallaPartnersLocal> {
 class _FilaDirectorio extends StatelessWidget {
   const _FilaDirectorio({
     required this.perfil,
+    required this.fuente,
     required this.libres,
     required this.alTocar,
   });
 
   final PerfilPartner perfil;
+  final FuentePartners fuente;
   final List<(DateTime, List<Intervalo>)> libres;
   final VoidCallback alTocar;
 
@@ -264,7 +351,7 @@ class _FilaDirectorio extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FotoCarnet(foto: p.foto, ancho: 56),
+          FotoCarnet(foto: p.foto, ancho: 56, fuente: fuente),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -330,12 +417,12 @@ class PantallaPerfilPartner extends StatelessWidget {
     super.key,
   });
 
-  final RegistroPartners registro;
+  final FuentePartners registro;
   final LocalContratante local;
   final String partnerId;
 
   static Route<void> ruta({
-    required RegistroPartners registro,
+    required FuentePartners registro,
     required LocalContratante local,
     required String partnerId,
   }) => MaterialPageRoute<void>(
@@ -370,6 +457,7 @@ class PantallaPerfilPartner extends StatelessWidget {
                     anchoMaximo: 620,
                     child: _Perfil(
                       perfil: p,
+                      fuente: registro,
                       libres: registro.proximaSemana(p.id),
                       alContactar: () => abrirChatPartners(
                         context,
@@ -390,11 +478,13 @@ class PantallaPerfilPartner extends StatelessWidget {
 class _Perfil extends StatelessWidget {
   const _Perfil({
     required this.perfil,
+    required this.fuente,
     required this.libres,
     required this.alContactar,
   });
 
   final PerfilPartner perfil;
+  final FuentePartners fuente;
   final List<(DateTime, List<Intervalo>)> libres;
   final VoidCallback alContactar;
 
@@ -408,7 +498,7 @@ class _Perfil extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            FotoCarnet(foto: p.foto, ancho: 104),
+            FotoCarnet(foto: p.foto, ancho: 104, fuente: fuente),
             const SizedBox(width: 16),
             Expanded(
               child: Column(

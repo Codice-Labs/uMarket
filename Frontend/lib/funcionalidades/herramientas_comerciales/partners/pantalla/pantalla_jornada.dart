@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -5,8 +7,14 @@ import '../../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../../../../elementos_compartidos/interaccion/retroalimentacion_haptica.dart';
 import '../../comun/componentes_comerciales.dart';
+import '../datos/fuente_partners.dart';
+import '../diseno/fallo_partners.dart';
 import '../logica/controlador_jornada.dart';
+import '../logica/controlador_jornada_servidor.dart';
 import '../modelos/modelos_partners.dart';
+import 'acciones_partners.dart';
+import 'hoja_entregar_productos.dart';
+import 'panel_valorar_jornada.dart';
 
 /// La jornada de hoy.
 ///
@@ -15,13 +23,19 @@ import '../modelos/modelos_partners.dart';
 /// no hay botones para cambiar stock ni precios. Eso es lo que muestra la
 /// interfaz, no un permiso real: con backend lo tiene que hacer cumplir el
 /// servidor.
-class PantallaJornada extends StatelessWidget {
+///
+/// Con servidor ([ControladorJornadaServidor]) lee al abrir, cada pocos
+/// segundos mientras está abierta y al tirar para refrescar. Con [registro] y
+/// [acuerdo] el dueño puede entregar productos y valorar la jornada cerrada.
+class PantallaJornada extends StatefulWidget {
   const PantallaJornada({
     required this.jornada,
     required this.partnerNombre,
     required this.local,
     required this.inicio,
     required this.esPropietario,
+    this.registro,
+    this.acuerdo,
     super.key,
   });
 
@@ -30,6 +44,8 @@ class PantallaJornada extends StatelessWidget {
   final String local;
   final DateTime inicio;
   final bool esPropietario;
+  final FuentePartners? registro;
+  final Acuerdo? acuerdo;
 
   static Route<void> ruta({
     required ControladorJornada jornada,
@@ -37,6 +53,8 @@ class PantallaJornada extends StatelessWidget {
     required String local,
     required DateTime inicio,
     required bool esPropietario,
+    FuentePartners? registro,
+    Acuerdo? acuerdo,
   }) => MaterialPageRoute<void>(
     builder: (_) => PantallaJornada(
       jornada: jornada,
@@ -44,8 +62,47 @@ class PantallaJornada extends StatelessWidget {
       local: local,
       inicio: inicio,
       esPropietario: esPropietario,
+      registro: registro,
+      acuerdo: acuerdo,
     ),
   );
+
+  @override
+  State<PantallaJornada> createState() => _PantallaJornadaState();
+}
+
+class _PantallaJornadaState extends State<PantallaJornada> {
+  ControladorJornada get jornada => widget.jornada;
+  bool get esPropietario => widget.esPropietario;
+
+  ControladorJornadaServidor? get _servidor => switch (widget.jornada) {
+    final ControladorJornadaServidor s => s,
+    _ => null,
+  };
+
+  /// Hasta que termina la primera lectura del servidor: se ve la carga en
+  /// vez de "esperando" (que sería falso).
+  late var _leyendo = _servidor != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = _servidor;
+    if (s == null) return;
+    s.iniciarSondeo();
+    // Después de armar la pantalla: leer avisa a quien escucha la jornada.
+    scheduleMicrotask(() async {
+      if (!mounted) return;
+      await s.cargar();
+      if (mounted) setState(() => _leyendo = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _servidor?.detenerSondeo();
+    super.dispose();
+  }
 
   Future<void> _vender(BuildContext context, ProductoAsignado p) async {
     final vendida = await showModalBottomSheet<bool>(
@@ -59,118 +116,214 @@ class PantallaJornada extends StatelessWidget {
     }
   }
 
+  Future<void> _entregar(BuildContext context) async {
+    final r = widget.registro;
+    final a = widget.acuerdo;
+    if (r == null || a == null) return;
+    await mostrarHojaEntregar(context, registro: r, acuerdo: a);
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: jornada,
     builder: (context, _) {
       final j = jornada;
+      final s = _servidor;
+      final puedeEntregar =
+          esPropietario && widget.registro != null && widget.acuerdo != null;
+      final sinEntrega = s != null && !s.existe;
+      final cargandoPrimera =
+          s != null && _leyendo && s.datos == null && s.fallo == null;
+      final falloPrimera = s != null && s.datos == null && s.fallo != null;
       final recientes = j.ventas.reversed.take(5).toList();
       return Scaffold(
         appBar: AppBar(title: const Text('Jornada de hoy')),
-        body: ListView(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            6,
-            18,
-            28 + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            ContenidoCentrado(
-              anchoMaximo: 620,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AparicionEscalonada(
-                    orden: 0,
-                    child: _Totales(
-                      jornada: j,
-                      titulo: esPropietario
-                          ? '$partnerNombre en $local'
-                          : 'Vendiendo para $local',
-                      detalle: 'Desde las ${horaTexto(inicio.hour)}',
-                    ),
-                  ),
-                  if (j.cerrada) ...[
-                    const SizedBox(height: 10),
-                    _ResumenCierre(cierre: j.cierre!, jornada: j),
-                  ],
-                  SubtituloComercial(
-                    esPropietario ? 'Lo que entregaste' : 'Tus productos',
-                  ),
-                  for (final (i, p) in j.productos.indexed)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: AparicionEscalonada(
-                        orden: i + 1,
-                        child: _FilaProducto(
-                          producto: p,
-                          vendidas: j.vendidas(p.id),
-                          alVender:
-                              esPropietario || j.cerrada || j.quedan(p) == 0
-                              ? null
-                              : () => _vender(context, p),
-                        ),
-                      ),
-                    ),
-                  if (!esPropietario && !j.cerrada)
-                    Text(
-                      'Toca un producto para registrar una venta.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: context.colorTextoSuave,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  SubtituloComercial('Últimas ventas'),
-                  if (recientes.isEmpty)
-                    const VacioComercial(
-                      icono: Icons.receipt_long_outlined,
-                      texto: 'Todavía no hay ventas.',
-                    )
-                  else
-                    PanelComercial(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      child: Column(
-                        children: [
-                          for (final v in recientes)
-                            _FilaVenta(
-                              venta: v,
-                              producto: j.productos.firstWhere(
-                                (p) => p.id == v.productoId,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  if (!j.cerrada) ...[
-                    const SizedBox(height: 24),
-                    BotonPrincipalAncho(
-                      texto: 'Cerrar jornada',
-                      icono: Icons.lock_clock_outlined,
-                      alTocar: () => Navigator.of(
-                        context,
-                      ).push(PantallaCierreJornada.ruta(j)),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Se cuenta el efectivo y vuelve lo que sobró.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: context.colorTextoSuave,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+        body: RefreshIndicator(
+          onRefresh: () async => s == null ? null : await s.cargar(),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              18,
+              6,
+              18,
+              28 + MediaQuery.paddingOf(context).bottom,
             ),
-          ],
+            children: [
+              ContenidoCentrado(
+                anchoMaximo: 620,
+                child: falloPrimera
+                    ? FalloPartnersPanel(error: s.fallo, alReintentar: s.cargar)
+                    : cargandoPrimera
+                    ? const EsqueletoComercial(bloques: [132, 92, 92])
+                    : sinEntrega
+                    ? _SinEntrega(
+                        esPropietario: esPropietario,
+                        partnerNombre: widget.partnerNombre,
+                        alEntregar: puedeEntregar
+                            ? () => _entregar(context)
+                            : null,
+                      )
+                    : _contenido(context, j, s, recientes, puedeEntregar),
+              ),
+            ],
+          ),
         ),
       );
     },
+  );
+
+  Widget _contenido(
+    BuildContext context,
+    ControladorJornada j,
+    ControladorJornadaServidor? s,
+    List<VentaJornada> recientes,
+    bool puedeEntregar,
+  ) {
+    final valorada = s?.valorada;
+    final jornadaId = s?.jornadaId;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AparicionEscalonada(
+          orden: 0,
+          child: _Totales(
+            jornada: j,
+            titulo: esPropietario
+                ? '${widget.partnerNombre} en ${widget.local}'
+                : 'Vendiendo para ${widget.local}',
+            detalle: 'Desde las ${horaTexto(widget.inicio.hour)}',
+          ),
+        ),
+        if (j.cerrada) ...[
+          const SizedBox(height: 10),
+          _ResumenCierre(cierre: j.cierre!, jornada: j),
+          if (esPropietario &&
+              widget.registro != null &&
+              jornadaId != null &&
+              valorada == false) ...[
+            const SizedBox(height: 10),
+            PanelValorarJornada(
+              registro: widget.registro!,
+              jornadaId: jornadaId,
+              partnerNombre: widget.partnerNombre,
+            ),
+          ],
+          if (esPropietario && valorada == true) ...[
+            const SizedBox(height: 10),
+            VacioComercial(
+              icono: Icons.star_rounded,
+              texto: 'Ya valoraste esta jornada.',
+            ),
+          ],
+        ],
+        SubtituloComercial(
+          esPropietario ? 'Lo que entregaste' : 'Tus productos',
+        ),
+        for (final (i, p) in j.productos.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: AparicionEscalonada(
+              orden: i + 1,
+              child: _FilaProducto(
+                producto: p,
+                vendidas: j.vendidas(p.id),
+                alVender: esPropietario || j.cerrada || j.quedan(p) == 0
+                    ? null
+                    : () => _vender(context, p),
+              ),
+            ),
+          ),
+        if (!esPropietario && !j.cerrada)
+          Text(
+            'Toca un producto para registrar una venta.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.colorTextoSuave, fontSize: 12.5),
+          ),
+        if (puedeEntregar && !j.cerrada)
+          OutlinedButton.icon(
+            onPressed: () => _entregar(context),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              foregroundColor: context.colorTexto,
+            ),
+            icon: const Icon(Icons.add_box_outlined),
+            label: const Text('Entregar más'),
+          ),
+        const SubtituloComercial('Últimas ventas'),
+        if (recientes.isEmpty)
+          const VacioComercial(
+            icono: Icons.receipt_long_outlined,
+            texto: 'Todavía no hay ventas.',
+          )
+        else
+          PanelComercial(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Column(
+              children: [
+                for (final v in recientes)
+                  _FilaVenta(
+                    venta: v,
+                    // El producto de la jornada pudo borrarse: sin él se usa
+                    // el nombre que guardó la venta.
+                    producto: j.productos
+                        .where((p) => p.id == v.productoId)
+                        .firstOrNull,
+                  ),
+              ],
+            ),
+          ),
+        if (!j.cerrada) ...[
+          const SizedBox(height: 24),
+          BotonPrincipalAncho(
+            texto: 'Cerrar jornada',
+            icono: Icons.lock_clock_outlined,
+            alTocar: () =>
+                Navigator.of(context).push(PantallaCierreJornada.ruta(j)),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Se cuenta el efectivo y vuelve lo que sobró.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.colorTextoSuave, fontSize: 12.5),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Todavía no hay jornada: el local no entregó productos.
+class _SinEntrega extends StatelessWidget {
+  const _SinEntrega({
+    required this.esPropietario,
+    required this.partnerNombre,
+    required this.alEntregar,
+  });
+
+  final bool esPropietario;
+  final String partnerNombre;
+  final VoidCallback? alEntregar;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      VacioComercial(
+        icono: Icons.inventory_2_outlined,
+        texto: esPropietario
+            ? 'Todavía no le entregaste productos a '
+                  '${partnerNombre.trim().isEmpty ? 'tu Partner' : partnerNombre}.'
+            : 'Esperando que el local te entregue los productos',
+      ),
+      if (esPropietario && alEntregar != null) ...[
+        const SizedBox(height: 14),
+        BotonPrincipalAncho(
+          texto: 'Entregar productos',
+          icono: Icons.inventory_2_rounded,
+          alTocar: alEntregar,
+        ),
+      ],
+    ],
   );
 }
 
@@ -324,7 +477,9 @@ class _FilaVenta extends StatelessWidget {
   const _FilaVenta({required this.venta, required this.producto});
 
   final VentaJornada venta;
-  final ProductoAsignado producto;
+
+  /// null si el producto de la jornada ya no existe.
+  final ProductoAsignado? producto;
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +494,7 @@ class _FilaVenta extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              '${venta.cantidad} ${producto.nombre}',
+              '${venta.cantidad} ${producto?.nombre ?? venta.productoNombre ?? 'Producto'}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: context.colorTexto, fontSize: 14),
@@ -396,7 +551,18 @@ class _ResumenCierre extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          _LineaDiferencia(diferenciaBs: cierre.diferenciaBs),
+          if (cierre.autocerrada)
+            // Nadie contó el efectivo: no hay diferencia que mostrar.
+            Text(
+              'Se cerró sola a medianoche; nadie contó el efectivo.',
+              style: TextStyle(
+                color: colorAtencion(context),
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            )
+          else
+            _LineaDiferencia(diferenciaBs: cierre.diferenciaBs),
           const SizedBox(height: 4),
           Text(
             devueltas == 0
@@ -470,6 +636,38 @@ class _HojaVender extends StatefulWidget {
 class _HojaVenderState extends State<_HojaVender> {
   var _cantidad = 1;
   var _metodo = MetodoPago.qr;
+  var _enviando = false;
+
+  /// La clave que hace seguro reintentar: la misma venta (producto, cantidad
+  /// y método) usa SIEMPRE la misma clave mientras esta hoja esté abierta, así
+  /// que si la respuesta se perdió y se vuelve a tocar, el servidor no la
+  /// duplica. Otra cantidad u otro método es otra venta y otra clave.
+  final _claves = <String, String>{};
+
+  Future<void> _registrar() async {
+    if (_enviando) return;
+    final clave = _claves.putIfAbsent(
+      '$_cantidad|${_metodo.name}',
+      nuevaClaveVenta,
+    );
+    setState(() => _enviando = true);
+    final ok = await accionPartners(
+      context,
+      () => widget.jornada.vender(
+        widget.producto,
+        _cantidad,
+        _metodo,
+        clave: clave,
+      ),
+    );
+    if (!mounted) return;
+    if (ok) {
+      RetroalimentacionHaptica.exito();
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() => _enviando = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -501,7 +699,7 @@ class _HojaVenderState extends State<_HojaVender> {
               children: [
                 IconButton.filledTonal(
                   tooltip: 'Una menos',
-                  onPressed: _cantidad > 1
+                  onPressed: _cantidad > 1 && !_enviando
                       ? () {
                           RetroalimentacionHaptica.seleccion();
                           setState(() => _cantidad--);
@@ -524,7 +722,7 @@ class _HojaVenderState extends State<_HojaVender> {
                 ),
                 IconButton.filledTonal(
                   tooltip: 'Una más',
-                  onPressed: _cantidad < quedan
+                  onPressed: _cantidad < quedan && !_enviando
                       ? () {
                           RetroalimentacionHaptica.seleccion();
                           setState(() => _cantidad++);
@@ -542,12 +740,10 @@ class _HojaVenderState extends State<_HojaVender> {
             ),
             const SizedBox(height: 18),
             BotonPrincipalAncho(
-              texto: 'Registrar ${formatoBs(p.precioBs * _cantidad)}',
-              alTocar: () {
-                final ok = widget.jornada.registrarVenta(p, _cantidad, _metodo);
-                if (ok) RetroalimentacionHaptica.exito();
-                Navigator.of(context).pop(ok);
-              },
+              texto: _enviando
+                  ? 'Registrando…'
+                  : 'Registrar ${formatoBs(p.precioBs * _cantidad)}',
+              alTocar: _enviando ? null : _registrar,
             ),
           ],
         ),
@@ -587,13 +783,24 @@ class _PantallaCierreJornadaState extends State<PantallaCierreJornada> {
   double? get _efectivo =>
       double.tryParse(_contado.text.trim().replaceAll(',', '.'));
 
-  void _cerrar() {
+  var _cerrando = false;
+
+  Future<void> _cerrar() async {
     final contado = _efectivo;
-    if (contado == null) return;
+    if (contado == null || _cerrando) return;
+    setState(() => _cerrando = true);
+    final ok = await accionPartners(
+      context,
+      () => widget.jornada.cerrarJornada(contado),
+      exito: 'Jornada cerrada.',
+    );
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _cerrando = false);
+      return;
+    }
     RetroalimentacionHaptica.exito();
-    widget.jornada.cerrar(contado);
     Navigator.of(context).pop();
-    mostrarAviso(context, 'Jornada cerrada.');
   }
 
   @override
@@ -694,8 +901,8 @@ class _PantallaCierreJornadaState extends State<PantallaCierreJornada> {
                 ),
                 const SizedBox(height: 24),
                 BotonPrincipalAncho(
-                  texto: 'Cerrar jornada',
-                  alTocar: _efectivo == null ? null : _cerrar,
+                  texto: _cerrando ? 'Cerrando…' : 'Cerrar jornada',
+                  alTocar: _efectivo == null || _cerrando ? null : _cerrar,
                 ),
                 const SizedBox(height: 8),
                 Text(

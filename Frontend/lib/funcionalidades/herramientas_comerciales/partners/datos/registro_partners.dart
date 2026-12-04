@@ -5,24 +5,20 @@ import 'package:flutter/material.dart';
 import '../../comun/avisos_comerciales.dart';
 import '../logica/controlador_jornada.dart';
 import '../modelos/modelos_partners.dart';
+import '../modelos/modelos_servidor_partners.dart';
+import '../modelos/problema_partners.dart';
+import 'fuente_partners.dart';
+import 'partners_simulados.dart';
 
-/// Por qué no se puede proponer o aceptar un acuerdo.
-enum ProblemaAcuerdo {
-  sinDias('Elige al menos un día.'),
-  fechas('La fecha de fin es anterior al inicio.'),
-  fueraDeHorario('Ese horario no está en lo que declaró para esos días.'),
-  choca('Ya tiene una colaboración a esa hora.'),
-  noEsPartner('Esa persona ya no está en Partners.');
-
-  const ProblemaAcuerdo(this.texto);
-  final String texto;
-}
+export '../modelos/problema_partners.dart';
 
 /// Todo Partners en memoria, compartido entre la pestaña del estudiante,
 /// Mi local y las insignias. Es una simulación: con backend, cada regla de
 /// aquí (disponibilidad, choques, quién acepta) la tiene que hacer cumplir
 /// el servidor, no la app.
-class RegistroPartners extends ChangeNotifier {
+class RegistroPartners extends ChangeNotifier
+    with PartnersSimulados
+    implements FuentePartners {
   RegistroPartners({
     DateTime Function()? reloj,
     this.avisador = const AvisadorNotificaciones(),
@@ -55,10 +51,14 @@ class RegistroPartners extends ChangeNotifier {
 
   static const yoId = 'yo';
 
+  @override
+  String get miId => yoId;
+
   final _directorio = <PerfilPartner>[];
   final _acuerdos = <Acuerdo>[];
   final _mensajes = <String, List<MensajePartners>>{};
   final _jornadas = <String, ControladorJornada>{};
+  final _locales = <String, LocalContratante>{};
   final _sembrados = <String>{};
   final _avisado = <String>{};
   final _pendientes = <Timer>[];
@@ -67,17 +67,22 @@ class RegistroPartners extends ChangeNotifier {
   var _siguiente = 100;
   var _desechado = false;
 
+  @override
   DateTime get hoy => DateUtils.dateOnly(reloj());
 
   // ============================================================ Lecturas
 
   /// Los Partners que un local puede contratar. Nunca incluye al estudiante
   /// de esta sesión.
+  @override
   List<PerfilPartner> get directorio => List.unmodifiable(_directorio);
 
+  @override
   PerfilPartner? get miPerfil => _miPerfil;
-  bool get estoyInscrito => _miPerfil != null;
+  @override
+  bool get estoyInscrito => _miPerfil != null && !deBaja;
 
+  @override
   PerfilPartner? perfil(String id) {
     if (id == yoId) return _miPerfil;
     for (final p in _directorio) {
@@ -86,6 +91,7 @@ class RegistroPartners extends ChangeNotifier {
     return null;
   }
 
+  @override
   Acuerdo? acuerdo(String id) {
     for (final a in _acuerdos) {
       if (a.id == id) return a;
@@ -94,25 +100,30 @@ class RegistroPartners extends ChangeNotifier {
   }
 
   /// Aceptado y sin pasar su fecha de fin.
+  @override
   bool vigente(Acuerdo a) => a.vigenteEn(hoy);
 
   /// Lo que se ve: un acuerdo aceptado cuya fecha de fin ya pasó, terminó.
+  @override
   EstadoAcuerdo estadoVisible(Acuerdo a) =>
       a.estado == EstadoAcuerdo.aceptada && !vigente(a)
       ? EstadoAcuerdo.finalizada
       : a.estado;
 
+  @override
   List<Acuerdo> delLocal(String localId) => [
     for (final a in _acuerdos)
       if (a.local.id == localId) a,
   ];
 
+  @override
   List<Acuerdo> delPartner(String partnerId) => [
     for (final a in _acuerdos)
       if (a.partnerId == partnerId) a,
   ];
 
   /// Para la insignia pública: el local tiene al menos un Partner vigente.
+  @override
   bool tienePartner(String localId) =>
       _acuerdos.any((a) => a.local.id == localId && vigente(a));
 
@@ -128,6 +139,7 @@ class RegistroPartners extends ChangeNotifier {
   /// Lo declarado para ese día de la semana menos lo comprometido en esa
   /// fecha. Un Partner con una colaboración sigue apareciendo: solo pierde
   /// esas horas.
+  @override
   List<Intervalo> libresEn(String partnerId, DateTime fecha) {
     final p = perfil(partnerId);
     if (p == null) return const [];
@@ -139,6 +151,7 @@ class RegistroPartners extends ChangeNotifier {
   }
 
   /// Los próximos siete días, desde hoy, con lo que queda libre.
+  @override
   List<(DateTime, List<Intervalo>)> proximaSemana(String partnerId) => [
     for (var i = 0; i < 7; i++)
       (
@@ -148,12 +161,14 @@ class RegistroPartners extends ChangeNotifier {
   ];
 
   /// Horas libres en la próxima semana, para ordenar y resumir.
+  @override
   int horasLibresSemana(String partnerId) => proximaSemana(
     partnerId,
   ).fold(0, (s, d) => s + d.$2.fold(0, (t, i) => t + i.horas));
 
   /// null si el acuerdo cabe: dentro de lo declarado cada día que toca y
   /// sin pisar otro acuerdo aceptado del mismo Partner.
+  @override
   ProblemaAcuerdo? revisar(Acuerdo propuesta) {
     final p = perfil(propuesta.partnerId);
     if (p == null) return ProblemaAcuerdo.noEsPartner;
@@ -184,9 +199,41 @@ class RegistroPartners extends ChangeNotifier {
   static String conversacion(String localId, String partnerId) =>
       '$localId|$partnerId';
 
+  @override
   List<MensajePartners> mensajes(String localId, String partnerId) =>
       List.unmodifiable(_mensajes[conversacion(localId, partnerId)] ?? []);
 
+  /// Las conversaciones de ejemplo, la más reciente primero. Sin "no leídos":
+  /// la simulación no lleva esa cuenta.
+  @override
+  List<ConversacionPartners> get conversaciones {
+    final lista = <ConversacionPartners>[];
+    for (final e in _mensajes.entries) {
+      if (e.value.isEmpty) continue;
+      final [localId, partnerId] = e.key.split('|');
+      final local = _locales[localId];
+      if (local == null) continue;
+      final ultimo = e.value.last;
+      lista.add(
+        ConversacionPartners(
+          id: e.key,
+          local: local,
+          partnerId: partnerId,
+          partnerNombre: perfil(partnerId)?.nombre ?? 'Tú',
+          sinLeer: 0,
+          ultimoMensajeEn: ultimo.creadoEn,
+          ultimoCuerpo: ultimo.cuerpo,
+        ),
+      );
+    }
+    return lista..sort(
+      (a, b) => (b.ultimoMensajeEn ?? DateTime(0)).compareTo(
+        a.ultimoMensajeEn ?? DateTime(0),
+      ),
+    );
+  }
+
+  @override
   void escribir({
     required String localId,
     required String partnerId,
@@ -219,8 +266,10 @@ class RegistroPartners extends ChangeNotifier {
   /// Deja listo el local que abre Partners: la primera vez le siembra una
   /// colaboración de ejemplo (lunes y martes de 08:00 a 12:00, cada
   /// semana) y la jornada de hoy.
+  @override
   void prepararLocal(LocalContratante local) {
     _encenderRevision();
+    _locales[local.id] = local;
     if (!_sembrados.add(local.id)) return;
     final lunes = hoy.subtract(Duration(days: hoy.weekday - 1 + 7));
     _acuerdos.add(
@@ -266,6 +315,7 @@ class RegistroPartners extends ChangeNotifier {
 
   /// El local manda una invitación formal desde el chat. Devuelve el
   /// problema si no cabe; si cabe, queda esperando que el Partner acepte.
+  @override
   ProblemaAcuerdo? invitar({
     required LocalContratante local,
     required String partnerId,
@@ -276,6 +326,7 @@ class RegistroPartners extends ChangeNotifier {
     required double pagoDiarioBs,
   }) {
     final p = perfil(partnerId);
+    _locales[local.id] = local;
     final propuesta = Acuerdo(
       id: 'a${_siguiente++}',
       partnerId: partnerId,
@@ -324,21 +375,30 @@ class RegistroPartners extends ChangeNotifier {
   }
 
   /// El local termina una colaboración: sus horas vuelven a estar libres.
-  void terminar(String acuerdoId) =>
-      _cambiar(acuerdoId, EstadoAcuerdo.finalizada);
+  @override
+  ProblemaAcuerdo? terminar(String acuerdoId) {
+    _cambiar(acuerdoId, EstadoAcuerdo.finalizada);
+    return null;
+  }
 
   // ============================================================ Partner
 
   /// El estudiante de esta sesión se inscribe. Para que la pestaña tenga
   /// algo que mostrar, un local de ejemplo le manda una invitación que
   /// cabe en lo que declaró.
-  void inscribir(PerfilPartner perfil) {
+  @override
+  ProblemaAcuerdo? inscribir(PerfilPartner perfil) {
     _encenderRevision();
+    // Editar el perfil no manda otra invitación de ejemplo.
+    final primera = _miPerfil == null;
     _miPerfil = perfil;
-    final dia = perfil.disponibilidad.entries
-        .where((e) => e.value.isNotEmpty)
-        .map((e) => e.key)
-        .firstOrNull;
+    if (deBaja) reactivar();
+    final dia = primera
+        ? perfil.disponibilidad.entries
+              .where((e) => e.value.isNotEmpty)
+              .map((e) => e.key)
+              .firstOrNull
+        : null;
     if (dia != null) {
       final tramo = perfil.disponibilidad[dia]!.first;
       final horario = Intervalo(
@@ -357,10 +417,12 @@ class RegistroPartners extends ChangeNotifier {
       );
     }
     _avisar();
+    return null;
   }
 
   /// Cambia lo que declaró. No deja quitar horas ya comprometidas:
   /// devuelve los acuerdos que quedarían afuera.
+  @override
   List<Acuerdo> cambiarDisponibilidad(DisponibilidadSemanal nueva) {
     final yo = _miPerfil;
     if (yo == null) return const [];
@@ -386,6 +448,7 @@ class RegistroPartners extends ChangeNotifier {
 
   /// Aceptar o rechazar una invitación. Aceptar revisa de nuevo que
   /// quepa: entre la invitación y la respuesta pudo aceptar otra.
+  @override
   ProblemaAcuerdo? responder(
     String acuerdoId, {
     required bool acepta,
@@ -432,24 +495,30 @@ class RegistroPartners extends ChangeNotifier {
   }
 
   /// El Partner cancela una colaboración aceptada.
-  void cancelar(String acuerdoId) =>
-      _cambiar(acuerdoId, EstadoAcuerdo.cancelada);
+  @override
+  ProblemaAcuerdo? cancelar(String acuerdoId) {
+    _cambiar(acuerdoId, EstadoAcuerdo.cancelada);
+    return null;
+  }
 
   // ============================================================ Jornada
 
   /// El acuerdo que tiene jornada hoy, para ese local o ese Partner.
-  Acuerdo? jornadaDeHoy({String? localId, String? partnerId}) {
-    for (final a in _acuerdos) {
+  @override
+  Acuerdo? jornadaDeHoy({String? localId, String? partnerId}) =>
+      jornadasDeHoy(localId: localId, partnerId: partnerId).firstOrNull;
+
+  @override
+  List<Acuerdo> jornadasDeHoy({String? localId, String? partnerId}) => [
+    for (final a in _acuerdos)
       if (a.estado == EstadoAcuerdo.aceptada &&
           a.cubre(hoy) &&
           (localId == null || a.local.id == localId) &&
-          (partnerId == null || a.partnerId == partnerId)) {
-        return a;
-      }
-    }
-    return null;
-  }
+          (partnerId == null || a.partnerId == partnerId))
+        a,
+  ];
 
+  @override
   ControladorJornada jornada(Acuerdo a) =>
       _jornadas[a.id] ??= _jornadaDeEjemplo(conVentas: false);
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../configuracion_aplicacion/configuracion_tema.dart';
-import '../datos/registro_partners.dart';
+import '../datos/fuente_partners.dart';
 import '../partners_compartido.dart';
 
 /// La marca de un local que trabaja con un Partner. No dibuja nada si no
@@ -23,7 +23,7 @@ class InsigniaPartners extends StatelessWidget {
 
   /// Encima de una imagen: fondo oscuro translúcido.
   final bool sobreFoto;
-  final RegistroPartners? registro;
+  final FuentePartners? registro;
 
   @override
   Widget build(BuildContext context) {

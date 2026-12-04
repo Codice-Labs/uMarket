@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../modelos/modelos_partners.dart';
+import '../modelos/problema_partners.dart';
 
 /// La jornada en curso: lo entregado, lo vendido y el cierre de caja.
 ///
@@ -9,10 +12,11 @@ import '../modelos/modelos_partners.dart';
 /// regla de seguridad.
 class ControladorJornada extends ChangeNotifier {
   ControladorJornada({
-    required this.productos,
+    required List<ProductoAsignado> productos,
     required List<VentaJornada> ventas,
     required this.reloj,
-  }) : _ventas = [...ventas];
+  }) : productos = [...productos],
+       _ventas = [...ventas];
 
   final List<ProductoAsignado> productos;
   final List<VentaJornada> _ventas;
@@ -52,6 +56,46 @@ class ControladorJornada extends ChangeNotifier {
     );
     notifyListeners();
     return true;
+  }
+
+  /// Lo que llaman las pantallas: la simulación contesta al instante y el
+  /// servidor (`ControladorJornadaServidor`) con un `Future`. Null es "hecho".
+  /// [clave] solo la usa el servidor, para que reintentar no duplique.
+  FutureOr<ProblemaAcuerdo?> vender(
+    ProductoAsignado producto,
+    int cantidad,
+    MetodoPago metodo, {
+    String? clave,
+  }) => registrarVenta(producto, cantidad, metodo)
+      ? null
+      : (cerrada
+            ? ProblemaAcuerdo.jornadaCerrada
+            : ProblemaAcuerdo.sinUnidades);
+
+  FutureOr<ProblemaAcuerdo?> cerrarJornada(double efectivoContadoBs) {
+    cerrar(efectivoContadoBs);
+    return null;
+  }
+
+  /// Simulación: el local entrega más productos a la jornada.
+  void agregarEntrega(Iterable<ProductoAsignado> nuevos) {
+    for (final n in nuevos) {
+      final i = productos.indexWhere((p) => p.id == n.id);
+      if (i < 0) {
+        productos.add(n);
+      } else {
+        final p = productos[i];
+        productos[i] = ProductoAsignado(
+          id: p.id,
+          productId: p.productId,
+          nombre: p.nombre,
+          emoji: p.emoji,
+          precioBs: p.precioBs,
+          entregadas: p.entregadas + n.entregadas,
+        );
+      }
+    }
+    notifyListeners();
   }
 
   CierreJornada cuadre({double? efectivoContadoBs}) {

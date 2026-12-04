@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../configuracion_aplicacion/configuracion_tema.dart';
+import '../../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../../elementos_compartidos/interaccion/retroalimentacion_haptica.dart';
 import '../../comun/componentes_comerciales.dart';
+import '../datos/fuente_partners.dart';
 import '../modelos/modelos_partners.dart';
 
 /// El tema no le da familia a las pastillas: sin esto saldrían con la letra
@@ -19,19 +23,79 @@ String fechaCorta(DateTime fecha) {
   return t == 'Hoy' || t == 'Mañana' ? t.toLowerCase() : 'el $t';
 }
 
+/// La foto del Partner de una lista: la del perfil si se conoce y, si no, la
+/// que viene en el propio acuerdo (con servidor).
+FotoPartner? fotoDeAcuerdo(FuentePartners r, Acuerdo a) =>
+    r.perfil(a.partnerId)?.foto ??
+    switch (a.partnerFotoPath) {
+      final ruta? when ruta.isNotEmpty => FotoPartner.remota(ruta),
+      _ => null,
+    };
+
 /// La foto tipo carnet, sobre blanco. Los perfiles de ejemplo llevan una
 /// silueta y la marca "Foto demo": nunca se confunde con una persona real.
-class FotoCarnet extends StatelessWidget {
-  const FotoCarnet({required this.foto, this.ancho = 56, super.key});
+///
+/// Una foto del servidor ([FotoPartner.remota]) se muestra con su URL
+/// firmada, que pide a [fuente]. Mientras llega, o si no se pudo firmar, va
+/// la silueta SIN la marca de demostración: no es de ejemplo, solo no cargó.
+class FotoCarnet extends StatefulWidget {
+  const FotoCarnet({
+    required this.foto,
+    this.ancho = 56,
+    this.fuente,
+    super.key,
+  });
 
   final FotoPartner foto;
   final double ancho;
 
+  /// Quien firma las fotos remotas. Sin ella, las remotas quedan en silueta.
+  final FuentePartners? fuente;
+
+  @override
+  State<FotoCarnet> createState() => _FotoCarnetState();
+}
+
+class _FotoCarnetState extends State<FotoCarnet> {
+  @override
+  void initState() {
+    super.initState();
+    _pedirFirma();
+  }
+
+  @override
+  void didUpdateWidget(FotoCarnet anterior) {
+    super.didUpdateWidget(anterior);
+    if (anterior.foto.ruta != widget.foto.ruta) _pedirFirma();
+  }
+
+  /// Pide la firma una vez por ruta; las tarjetas que piden en el mismo
+  /// instante se firman juntas.
+  void _pedirFirma() {
+    final ruta = widget.foto.ruta;
+    final f = widget.fuente;
+    if (ruta == null || f == null || f.urlFoto(ruta) != null) return;
+    unawaited(f.firmarFotos([ruta]));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final foto = widget.foto;
+    final ancho = widget.ancho;
     final alto = ancho * 1.22;
     final radio = BorderRadius.circular(ancho * .18);
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    final url = switch (foto.ruta) {
+      final ruta? => widget.fuente?.urlFoto(ruta),
+      null => null,
+    };
+    Widget silueta() => Stack(
+      fit: StackFit.expand,
+      children: [
+        CustomPaint(painter: _Silueta(foto.color ?? ConfiguracionTema.salvia)),
+        if (foto.esDemo && ancho >= 48) _MarcaDemo(ancho: ancho),
+      ],
+    );
     return Container(
       width: ancho,
       height: alto,
@@ -49,34 +113,43 @@ class FotoCarnet extends StatelessWidget {
             cacheWidth: (ancho * dpr).round(),
             gaplessPlayback: true,
           ),
-          FotoPartner(:final color) => Stack(
-            fit: StackFit.expand,
-            children: [
-              CustomPaint(painter: _Silueta(color ?? ConfiguracionTema.salvia)),
-              if (ancho >= 48)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    color: ConfiguracionTema.grafito.withValues(alpha: .72),
-                    child: Text(
-                      'Foto demo',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: ancho >= 90 ? 11 : 8.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          _ when url != null => FotoRed(
+            url: url,
+            anchoVisible: ancho,
+            fundido: false,
+            marcador: silueta(),
+            alFallar: silueta(),
           ),
+          _ => silueta(),
         },
       ),
     );
   }
+}
+
+class _MarcaDemo extends StatelessWidget {
+  const _MarcaDemo({required this.ancho});
+
+  final double ancho;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.bottomCenter,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      color: ConfiguracionTema.grafito.withValues(alpha: .72),
+      child: Text(
+        'Foto demo',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: ancho >= 90 ? 11 : 8.5,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
+  );
 }
 
 class _Silueta extends CustomPainter {
@@ -396,6 +469,7 @@ class TarjetaAcuerdo extends StatelessWidget {
     required this.acuerdo,
     required this.estado,
     this.foto,
+    this.fuente,
     this.alTocar,
     super.key,
   });
@@ -404,6 +478,7 @@ class TarjetaAcuerdo extends StatelessWidget {
   final Acuerdo acuerdo;
   final EstadoAcuerdo estado;
   final FotoPartner? foto;
+  final FuentePartners? fuente;
   final VoidCallback? alTocar;
 
   @override
@@ -425,7 +500,7 @@ class TarjetaAcuerdo extends StatelessWidget {
       child: Row(
         children: [
           if (foto case final f?) ...[
-            FotoCarnet(foto: f, ancho: 48),
+            FotoCarnet(foto: f, ancho: 48, fuente: fuente),
             const SizedBox(width: 12),
           ],
           Expanded(
@@ -475,6 +550,7 @@ class TarjetaJornadaHoy extends StatelessWidget {
     required this.totalBs,
     required this.alTocar,
     this.foto,
+    this.fuente,
     super.key,
   });
 
@@ -482,6 +558,7 @@ class TarjetaJornadaHoy extends StatelessWidget {
   final String detalle;
   final double totalBs;
   final FotoPartner? foto;
+  final FuentePartners? fuente;
   final VoidCallback alTocar;
 
   @override
@@ -494,7 +571,7 @@ class TarjetaJornadaHoy extends StatelessWidget {
       builder: (context, limites) => Row(
         children: [
           if (foto != null && limites.maxWidth >= 300) ...[
-            FotoCarnet(foto: foto!, ancho: 48),
+            FotoCarnet(foto: foto!, ancho: 48, fuente: fuente),
             const SizedBox(width: 14),
           ],
           Expanded(

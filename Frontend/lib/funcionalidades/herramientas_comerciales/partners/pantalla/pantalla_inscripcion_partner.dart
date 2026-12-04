@@ -8,8 +8,10 @@ import '../../../../elementos_compartidos/estructuras_aplicacion/contenido_centr
 import '../../../../elementos_compartidos/interaccion/retroalimentacion_haptica.dart';
 import '../../../../elementos_compartidos/sesion/sesion_usuario.dart';
 import '../../comun/componentes_comerciales.dart';
-import '../datos/registro_partners.dart';
+import '../datos/fuente_partners.dart';
+import '../logica/errores_partners.dart';
 import '../modelos/modelos_partners.dart';
+import 'acciones_partners.dart';
 import 'piezas_partners.dart';
 
 /// Abre la galería y devuelve la foto, o null si se cancela.
@@ -29,26 +31,32 @@ Future<Uint8List?> elegirFotoDeGaleria() async {
 /// Nombre y carrera salen del perfil; el resto lo escribe el estudiante.
 /// La foto no se analiza: nada se deduce de ella.
 ///
-/// Con [soloDisponibilidad] sirve para cambiar días y horas después.
+/// Con [soloDisponibilidad] sirve para cambiar días y horas después. Con
+/// [editar] se cambia el perfil completo: llega con lo ya escrito y, si no se
+/// elige otra foto, se queda la que estaba.
 class PantallaInscripcionPartner extends StatefulWidget {
   const PantallaInscripcionPartner({
     required this.registro,
     this.elegirFoto = elegirFotoDeGaleria,
     this.soloDisponibilidad = false,
+    this.editar = false,
     super.key,
   });
 
-  final RegistroPartners registro;
+  final FuentePartners registro;
   final ElegirFoto elegirFoto;
   final bool soloDisponibilidad;
+  final bool editar;
 
   static Route<void> ruta(
-    RegistroPartners registro, {
+    FuentePartners registro, {
     bool soloDisponibilidad = false,
+    bool editar = false,
   }) => MaterialPageRoute<void>(
     builder: (_) => PantallaInscripcionPartner(
       registro: registro,
       soloDisponibilidad: soloDisponibilidad,
+      editar: editar,
     ),
   );
 
@@ -59,7 +67,7 @@ class PantallaInscripcionPartner extends StatefulWidget {
 
 class _PantallaInscripcionPartnerState
     extends State<PantallaInscripcionPartner> {
-  RegistroPartners get _r => widget.registro;
+  FuentePartners get _r => widget.registro;
 
   Uint8List? _foto;
   late DisponibilidadSemanal _disponibilidad = {
@@ -71,14 +79,38 @@ class _PantallaInscripcionPartnerState
   final _otras = TextEditingController();
   final _habilidades = <Habilidad>{};
 
+  /// Editando: la foto que ya tenía (si no se elige otra, se conserva).
+  FotoPartner? _fotoActual;
+  var _guardando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final yo = _r.miPerfil;
+    if (widget.editar && yo != null) {
+      _fotoActual = yo.foto;
+      _pago.text = yo.pagoDiarioBs == yo.pagoDiarioBs.roundToDouble()
+          ? '${yo.pagoDiarioBs.round()}'
+          : '${yo.pagoDiarioBs}';
+      _presentacion.text = yo.presentacion;
+      _experiencia.text = yo.experiencia;
+      _otras.text = yo.otrasHabilidades;
+      _habilidades.addAll(yo.habilidades);
+    }
+  }
+
   String get _nombre {
     final n = SesionUsuario.instancia.perfil?.nombre.trim() ?? '';
-    return n.isEmpty ? 'Tu nombre' : n;
+    if (n.isNotEmpty) return n;
+    final yo = widget.editar ? _r.miPerfil?.nombre : null;
+    return yo == null || yo.isEmpty ? 'Tu nombre' : yo;
   }
 
   String get _carrera {
     final c = SesionUsuario.instancia.perfil?.carrera.trim() ?? '';
-    return c.isEmpty ? 'Tu carrera' : c;
+    if (c.isNotEmpty) return c;
+    final yo = widget.editar ? _r.miPerfil?.carrera : null;
+    return yo == null || yo.isEmpty ? 'Tu carrera' : yo;
   }
 
   @override
@@ -98,7 +130,7 @@ class _PantallaInscripcionPartnerState
 
   /// Lo que falta, en el orden del formulario.
   String? get _falta {
-    if (_foto == null) return 'Falta tu foto.';
+    if (_foto == null && _fotoActual == null) return 'Falta tu foto.';
     if (!_hayDias) return 'Elige al menos un día.';
     if (_pagoBs == null) return 'Escribe cuánto esperas ganar por día.';
     if (_presentacion.text.trim().isEmpty) return 'Preséntate en una línea.';
@@ -111,30 +143,53 @@ class _PantallaInscripcionPartnerState
     if (bytes != null && mounted) setState(() => _foto = bytes);
   }
 
-  void _inscribir() {
-    final foto = _foto;
+  Future<void> _inscribir() async {
+    final nueva = _foto;
     final pago = _pagoBs;
-    if (_falta != null || foto == null || pago == null) return;
-    RetroalimentacionHaptica.exito();
-    _r.inscribir(
-      PerfilPartner(
-        id: RegistroPartners.yoId,
-        nombre: _nombre,
-        carrera: _carrera,
-        foto: FotoPartner.real(foto),
-        presentacion: _presentacion.text.trim(),
-        experiencia: _experiencia.text.trim(),
-        habilidades: {..._habilidades},
-        otrasHabilidades: _otras.text.trim(),
-        disponibilidad: _disponibilidad,
-        pagoDiarioBs: pago,
+    final foto = nueva != null ? FotoPartner.real(nueva) : _fotoActual;
+    if (_falta != null || foto == null || pago == null || _guardando) return;
+    setState(() => _guardando = true);
+    final ok = await accionPartners(
+      context,
+      () => _r.inscribir(
+        PerfilPartner(
+          id: _r.miId,
+          nombre: _nombre,
+          carrera: _carrera,
+          foto: foto,
+          presentacion: _presentacion.text.trim(),
+          experiencia: _experiencia.text.trim(),
+          habilidades: {..._habilidades},
+          otrasHabilidades: _otras.text.trim(),
+          disponibilidad: _disponibilidad,
+          pagoDiarioBs: pago,
+        ),
       ),
+      exito: widget.editar ? 'Perfil guardado.' : null,
     );
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _guardando = false);
+      return;
+    }
+    RetroalimentacionHaptica.exito();
     Navigator.of(context).pop();
   }
 
-  void _guardarDisponibilidad() {
-    final afuera = _r.cambiarDisponibilidad(_disponibilidad);
+  Future<void> _guardarDisponibilidad() async {
+    if (_guardando) return;
+    setState(() => _guardando = true);
+    final List<Acuerdo> afuera;
+    try {
+      afuera = await _r.cambiarDisponibilidad(_disponibilidad);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _guardando = false);
+      mostrarAviso(context, traducirErrorPartners(error).texto);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _guardando = false);
     if (afuera.isNotEmpty) {
       final a = afuera.first;
       mostrarAviso(
@@ -154,7 +209,13 @@ class _PantallaInscripcionPartnerState
     final falta = solo ? null : _falta;
     return Scaffold(
       appBar: AppBar(
-        title: Text(solo ? 'Mi disponibilidad' : 'Inscripción a Partners'),
+        title: Text(
+          solo
+              ? 'Mi disponibilidad'
+              : widget.editar
+              ? 'Editar mi perfil'
+              : 'Inscripción a Partners',
+        ),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -172,6 +233,8 @@ class _PantallaInscripcionPartnerState
                 if (!solo) ...[
                   _Encabezado(
                     foto: _foto,
+                    fotoActual: _fotoActual,
+                    fuente: _r,
                     nombre: _nombre,
                     carrera: _carrera,
                     alElegir: _elegirFoto,
@@ -261,9 +324,19 @@ class _PantallaInscripcionPartnerState
                 ),
                 const SizedBox(height: 8),
                 BotonPrincipalAncho(
-                  texto: solo ? 'Guardar' : 'Inscribirme',
-                  icono: solo ? Icons.check_rounded : Icons.handshake_rounded,
-                  alTocar: solo
+                  texto: _guardando
+                      ? 'Guardando…'
+                      : solo
+                      ? 'Guardar'
+                      : widget.editar
+                      ? 'Guardar cambios'
+                      : 'Inscribirme',
+                  icono: solo || widget.editar
+                      ? Icons.check_rounded
+                      : Icons.handshake_rounded,
+                  alTocar: _guardando
+                      ? null
+                      : solo
                       ? _guardarDisponibilidad
                       : (falta == null ? _inscribir : null),
                 ),
@@ -279,12 +352,19 @@ class _PantallaInscripcionPartnerState
 class _Encabezado extends StatelessWidget {
   const _Encabezado({
     required this.foto,
+    required this.fotoActual,
+    required this.fuente,
     required this.nombre,
     required this.carrera,
     required this.alElegir,
   });
 
+  /// La que acaba de elegir, o null.
   final Uint8List? foto;
+
+  /// La que ya tenía al editar, o null.
+  final FotoPartner? fotoActual;
+  final FuentePartners fuente;
   final String nombre;
   final String carrera;
   final VoidCallback alElegir;
@@ -295,10 +375,14 @@ class _Encabezado extends StatelessWidget {
       children: [
         Semantics(
           button: true,
-          label: foto == null ? 'Elegir foto' : 'Cambiar foto',
+          label: foto == null && fotoActual == null
+              ? 'Elegir foto'
+              : 'Cambiar foto',
           child: GestureDetector(
             onTap: alElegir,
-            child: foto == null
+            child: foto == null && fotoActual != null
+                ? FotoCarnet(foto: fotoActual!, ancho: 84, fuente: fuente)
+                : foto == null
                 ? Container(
                     width: 84,
                     height: 102,
@@ -349,7 +433,11 @@ class _Encabezado extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   foregroundColor: context.colorTexto,
                 ),
-                child: Text(foto == null ? 'Elegir foto' : 'Cambiar foto'),
+                child: Text(
+                  foto == null && fotoActual == null
+                      ? 'Elegir foto'
+                      : 'Cambiar foto',
+                ),
               ),
             ],
           ),

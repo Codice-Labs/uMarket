@@ -71,13 +71,26 @@ enum Habilidad {
 /// dibuja una silueta marcada como demostración.
 @immutable
 class FotoPartner {
-  const FotoPartner.real(Uint8List foto) : bytes = foto, color = null;
-  const FotoPartner.demo(Color fondo) : color = fondo, bytes = null;
+  const FotoPartner.real(Uint8List foto)
+    : bytes = foto,
+      color = null,
+      ruta = null;
+  const FotoPartner.demo(Color fondo)
+    : color = fondo,
+      bytes = null,
+      ruta = null;
+
+  /// Una foto que vive en el bucket privado `partners`: se muestra con una
+  /// URL firmada, nunca con la ruta.
+  const FotoPartner.remota(String this.ruta) : bytes = null, color = null;
 
   final Uint8List? bytes;
   final Color? color;
 
-  bool get esDemo => bytes == null;
+  /// Ruta dentro del bucket `partners` (`<uid>/carnet_<millis>.jpg`).
+  final String? ruta;
+
+  bool get esDemo => bytes == null && ruta == null;
 }
 
 /// Valoraciones agregadas, de 1 a 5. Solo las ve un local; nunca hay
@@ -121,6 +134,9 @@ class PerfilPartner {
     this.otrasHabilidades = '',
     this.jornadas = 0,
     this.valoraciones,
+    this.activo = true,
+    this.libres,
+    this.horasLibresSemana,
   });
 
   final String id;
@@ -138,6 +154,17 @@ class PerfilPartner {
   final int jornadas;
   final Valoraciones? valoraciones;
 
+  /// Solo con servidor: false si se dio de baja (el perfil se conserva para
+  /// poder volver).
+  final bool activo;
+
+  /// Solo con servidor: lo libre de los próximos siete días (hoy incluido),
+  /// ya descontado lo comprometido. null en los perfiles de ejemplo.
+  final List<(DateTime, List<Intervalo>)>? libres;
+
+  /// Solo con servidor: la suma de horas de [libres].
+  final int? horasLibresSemana;
+
   String get primerNombre => nombre.trim().split(RegExp(r'\s+')).first;
 
   PerfilPartner con({DisponibilidadSemanal? disponibilidad}) => PerfilPartner(
@@ -153,6 +180,9 @@ class PerfilPartner {
     pagoDiarioBs: pagoDiarioBs,
     jornadas: jornadas,
     valoraciones: valoraciones,
+    activo: activo,
+    libres: libres,
+    horasLibresSemana: horasLibresSemana,
   );
 }
 
@@ -194,12 +224,32 @@ class Acuerdo {
     required this.pagoDiarioBs,
     required this.estado,
     this.fin,
+    this.estadoVisible,
+    this.conversacionId,
+    this.jornadaHoyId,
+    this.partnerFotoPath,
+    this.creadoEn,
   });
 
   final String id;
   final String partnerId;
   final String partnerNombre;
   final LocalContratante local;
+
+  /// Solo con servidor: el estado que se ve (una invitación vencida figura
+  /// cancelada; un acuerdo con el fin pasado, terminado). Las pantallas
+  /// filtran por este, no por [estado].
+  final EstadoAcuerdo? estadoVisible;
+
+  /// Solo con servidor: la conversación de este local con este Partner.
+  final String? conversacionId;
+
+  /// Solo con servidor: la jornada de hoy de este acuerdo, si ya existe.
+  final String? jornadaHoyId;
+
+  /// Solo con servidor: la foto del Partner dentro del bucket `partners`.
+  final String? partnerFotoPath;
+  final DateTime? creadoEn;
 
   /// Desde qué día (sin hora).
   final DateTime inicio;
@@ -265,6 +315,11 @@ class Acuerdo {
     pagoDiarioBs: pagoDiarioBs,
     estado: nuevo,
     fin: fin ?? this.fin,
+    // [estadoVisible] queda sin dato: ya no describe este estado.
+    conversacionId: conversacionId,
+    jornadaHoyId: jornadaHoyId,
+    partnerFotoPath: partnerFotoPath,
+    creadoEn: creadoEn,
   );
 
   /// "Lunes y martes, 08:00 a 12:00".
@@ -291,6 +346,8 @@ class MensajePartners {
     required this.cuerpo,
     required this.creadoEn,
     this.acuerdoId,
+    this.mio,
+    this.leidoEn,
   });
 
   final String id;
@@ -298,6 +355,11 @@ class MensajePartners {
   final String autorNombre;
   final String cuerpo;
   final DateTime creadoEn;
+
+  /// Solo con servidor: si es mío, lo decide el servidor (no se compara
+  /// [autorId] contra la sesión).
+  final bool? mio;
+  final DateTime? leidoEn;
 
   /// Si es una invitación formal, cuál.
   final String? acuerdoId;
@@ -322,9 +384,15 @@ class ProductoAsignado {
     required this.emoji,
     required this.precioBs,
     required this.entregadas,
+    this.productId,
   });
 
+  /// Con servidor, el id de la fila de la jornada (`partner_jornada_productos`),
+  /// no el del producto: es el que se manda al vender.
   final String id;
+
+  /// Con servidor, el producto del catálogo; null si ya se borró.
+  final String? productId;
   final String nombre;
   final String emoji;
   final double precioBs;
@@ -341,9 +409,15 @@ class VentaJornada {
     required this.totalBs,
     required this.metodo,
     required this.hora,
+    this.id,
+    this.productoNombre,
   });
 
-  final String productoId;
+  /// Con servidor puede ser null: el producto de la jornada se borró. No
+  /// buscarlo con `firstWhere`.
+  final String? productoId;
+  final String? id;
+  final String? productoNombre;
   final int cantidad;
   final double totalBs;
   final MetodoPago metodo;
@@ -357,7 +431,15 @@ class CierreJornada {
     required this.efectivoContadoBs,
     required this.qrBs,
     required this.devueltas,
+    this.autocerrada = false,
+    this.cerradaEn,
   });
+
+  /// Solo con servidor: la jornada se cerró sola a medianoche y nadie contó
+  /// el efectivo. [efectivoContadoBs] vale entonces lo esperado: no hay
+  /// diferencia que mostrar.
+  final bool autocerrada;
+  final DateTime? cerradaEn;
 
   final double efectivoEsperadoBs;
   final double efectivoContadoBs;

@@ -8,8 +8,11 @@ import '../../../../elementos_compartidos/interaccion/retroalimentacion_haptica.
 import '../../../pedidos/modelos/mensaje_pedido.dart';
 import '../../../pedidos/pantalla/pantalla_chat_pedido.dart';
 import '../../comun/componentes_comerciales.dart';
+import '../datos/fuente_partners.dart';
 import '../datos/registro_partners.dart';
+import '../logica/chat_partners_servidor.dart';
 import '../modelos/modelos_partners.dart';
+import 'acciones_partners.dart';
 import 'piezas_partners.dart';
 
 /// Los mensajes de Partners, servidos al chat de siempre. No es otro
@@ -23,7 +26,7 @@ class FuenteChatPartners implements FuenteChat {
     required this.yoNombre,
   });
 
-  final RegistroPartners registro;
+  final FuentePartners registro;
   final String localId;
   final String partnerId;
   final String yoId;
@@ -88,19 +91,34 @@ class FuenteChatPartners implements FuenteChat {
 /// los dos lados. Solo el local puede mandar la invitación formal.
 Future<void> abrirChatPartners(
   BuildContext context, {
-  required RegistroPartners registro,
+  required FuentePartners registro,
   required LocalContratante local,
   required String partnerId,
   required bool comoLocal,
+
+  /// La conversación, si ya se conoce (la del acuerdo o la de la bandeja).
+  /// El Partner no abre conversaciones: entra por una que ya existe.
+  String? conversacionId,
 }) {
   final partner = registro.perfil(partnerId);
-  final fuente = FuenteChatPartners(
-    registro: registro,
-    localId: local.id,
-    partnerId: partnerId,
-    yoId: comoLocal ? local.id : partnerId,
-    yoNombre: comoLocal ? local.nombre : (partner?.nombre ?? ''),
-  );
+  final FuenteChat fuente =
+      registro.fuenteChat(
+        local: local,
+        partnerId: partnerId,
+        conversacionId: conversacionId,
+      ) ??
+      FuenteChatPartners(
+        registro: registro,
+        localId: local.id,
+        partnerId: partnerId,
+        yoId: comoLocal ? local.id : partnerId,
+        yoNombre: comoLocal ? local.nombre : (partner?.nombre ?? ''),
+      );
+  String? acuerdoDe(String mensajeId) => switch (fuente) {
+    FuenteChatPartners f => f.acuerdoDe(mensajeId),
+    FuenteChatPartnersServidor f => f.acuerdoDe(mensajeId),
+    _ => null,
+  };
   final nombre = partner?.primerNombre ?? 'el Partner';
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -116,7 +134,7 @@ Future<void> abrirChatPartners(
                     'botón del calendario.',
               )
             : ('Habla con ${local.nombre}', 'Acuerden los detalles aquí.'),
-        mensajeEspecial: (context, m) => switch (fuente.acuerdoDe(m.id)) {
+        mensajeEspecial: (context, m) => switch (acuerdoDe(m.id)) {
           final id? => TarjetaInvitacion(
             registro: registro,
             acuerdoId: id,
@@ -145,7 +163,7 @@ Future<void> abrirChatPartners(
 
 /// La invitación formal dentro del chat. El Partner la acepta o la
 /// rechaza aquí mismo; el local ve en qué quedó.
-class TarjetaInvitacion extends StatelessWidget {
+class TarjetaInvitacion extends StatefulWidget {
   const TarjetaInvitacion({
     required this.registro,
     required this.acuerdoId,
@@ -153,18 +171,32 @@ class TarjetaInvitacion extends StatelessWidget {
     super.key,
   });
 
-  final RegistroPartners registro;
+  final FuentePartners registro;
   final String acuerdoId;
   final bool comoLocal;
 
-  void _responder(BuildContext context, bool acepta) {
+  @override
+  State<TarjetaInvitacion> createState() => _TarjetaInvitacionState();
+}
+
+class _TarjetaInvitacionState extends State<TarjetaInvitacion> {
+  FuentePartners get registro => widget.registro;
+  String get acuerdoId => widget.acuerdoId;
+  bool get comoLocal => widget.comoLocal;
+
+  /// Mientras el servidor responde, los dos botones quedan sin tocar.
+  var _respondiendo = false;
+
+  Future<void> _responder(bool acepta) async {
+    if (_respondiendo) return;
     RetroalimentacionHaptica.accion();
-    final problema = registro.responder(acuerdoId, acepta: acepta);
-    if (problema != null) {
-      mostrarAviso(context, problema.texto);
-    } else if (acepta) {
-      mostrarAviso(context, 'Aceptada. Ya está en tus colaboraciones.');
-    }
+    setState(() => _respondiendo = true);
+    await accionPartners(
+      context,
+      () => registro.responder(acuerdoId, acepta: acepta),
+      exito: acepta ? 'Aceptada. Ya está en tus colaboraciones.' : null,
+    );
+    if (mounted) setState(() => _respondiendo = false);
   }
 
   @override
@@ -234,10 +266,12 @@ class TarjetaInvitacion extends StatelessWidget {
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () => _responder(context, false),
+                              onPressed: _respondiendo
+                                  ? null
+                                  : () => _responder(false),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: context.colorTexto,
-                                minimumSize: const Size.fromHeight(46),
+                                minimumSize: const Size.fromHeight(48),
                               ),
                               child: const Text('Rechazar'),
                             ),
@@ -246,7 +280,9 @@ class TarjetaInvitacion extends StatelessWidget {
                           Expanded(
                             child: BotonPrincipalAncho(
                               texto: 'Aceptar',
-                              alTocar: () => _responder(context, true),
+                              alTocar: _respondiendo
+                                  ? null
+                                  : () => _responder(true),
                             ),
                           ),
                         ],
@@ -309,7 +345,7 @@ enum _Modalidad {
 
 Future<void> mostrarHojaInvitacion(
   BuildContext context, {
-  required RegistroPartners registro,
+  required FuentePartners registro,
   required LocalContratante local,
   required PerfilPartner partner,
 }) => showModalBottomSheet<void>(
@@ -330,7 +366,7 @@ class HojaInvitacion extends StatefulWidget {
     super.key,
   });
 
-  final RegistroPartners registro;
+  final FuentePartners registro;
   final LocalContratante local;
   final PerfilPartner partner;
 
@@ -339,7 +375,7 @@ class HojaInvitacion extends StatefulWidget {
 }
 
 class _HojaInvitacionState extends State<HojaInvitacion> {
-  RegistroPartners get _r => widget.registro;
+  FuentePartners get _r => widget.registro;
 
   late final List<DateTime> _fechas;
   late DateTime _inicio;
@@ -355,9 +391,10 @@ class _HojaInvitacionState extends State<HojaInvitacion> {
   void initState() {
     super.initState();
     final hoy = _r.hoy;
-    // Las próximas dos semanas, solo los días que declaró.
+    // Los próximos siete días (el servidor no acepta un inicio más lejano),
+    // solo los que declaró.
     _fechas = [
-      for (var i = 0; i < 14; i++)
+      for (var i = 0; i < 7; i++)
         if (widget
                 .partner
                 .disponibilidad[DateTime(
@@ -421,20 +458,29 @@ class _HojaInvitacionState extends State<HojaInvitacion> {
     estado: EstadoAcuerdo.invitada,
   );
 
-  void _enviar() {
+  /// Mientras el servidor responde, el botón queda sin tocar: no se manda
+  /// dos veces la misma invitación.
+  var _enviando = false;
+
+  Future<void> _enviar() async {
     final pago = _pagoBs;
-    if (pago == null) return;
-    final problema = _r.invitar(
-      local: widget.local,
-      partnerId: widget.partner.id,
-      inicio: _inicio,
-      fin: _fin,
-      dias: _diasEfectivos,
-      horario: _horario,
-      pagoDiarioBs: pago,
+    if (pago == null || _enviando) return;
+    setState(() => _enviando = true);
+    final ok = await accionPartners(
+      context,
+      () => _r.invitar(
+        local: widget.local,
+        partnerId: widget.partner.id,
+        inicio: _inicio,
+        fin: _fin,
+        dias: _diasEfectivos,
+        horario: _horario,
+        pagoDiarioBs: pago,
+      ),
     );
-    if (problema != null) {
-      mostrarAviso(context, problema.texto);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _enviando = false);
       return;
     }
     RetroalimentacionHaptica.exito();
@@ -619,9 +665,11 @@ class _HojaInvitacionState extends State<HojaInvitacion> {
                       ),
               ),
               BotonPrincipalAncho(
-                texto: 'Enviar invitación',
+                texto: _enviando ? 'Enviando…' : 'Enviar invitación',
                 icono: Icons.send_rounded,
-                alTocar: problema == null && _pagoBs != null ? _enviar : null,
+                alTocar: problema == null && _pagoBs != null && !_enviando
+                    ? _enviar
+                    : null,
               ),
             ],
           ),
