@@ -4,15 +4,24 @@ Supabase.
 Arma una base nueva con TODAS las migraciones en orden (y seed.sql, como
 `supabase db reset`), y sobre ella corre:
 
-  1. Cada pruebas_*.sql de esta carpeta (pedidos, errores de la app), cada
-     uno dentro de una transaccion que se revierte.
+  1. Cada pruebas_*.sql de esta carpeta (pedidos, errores de la app, Pro,
+     Partners, Publicidad y Mis finanzas), cada uno dentro de una transaccion
+     que se revierte. Uno nuevo se corre solo, sin tocar este archivo.
   2. Las pruebas de concurrencia, que un .sql no puede hacer: dos conexiones
      aceptando A LA VEZ. Una sola conexion es secuencial por definicion, asi
-     que ahi la sobreventa nunca se ve aunque exista.
+     que ahi la sobreventa nunca se ve aunque exista. C1 y C2 son de pedidos;
+     C3 (dos aceptaciones de Partners que chocan) y C5 (dos ventas de la
+     ultima unidad de una jornada) son de Partners; C4 (dos locales por el
+     ultimo lugar de una hora) y C6 (la misma clave de campaña dos veces) son
+     de Publicidad.
 
 Uso, antes de subir cambios de SQL:
 
     python Backend/tests/correr_pruebas.py
+
+Con --seed-antes el seed (y unos datos de antes de Partners y Publicidad: una
+cuenta, un local, un producto y un aviso) se cargan ANTES de esas migraciones
+en vez de despues, para probar que corren sobre una base con datos. Se corre una vez de cada manera.
 
 Necesita Python 3.11+ y psycopg (`pip install "psycopg[binary]"`). La primera
 vez baja Postgres 17 portatil de Maven Central (unos 22 MB, verificado por
@@ -53,6 +62,9 @@ MIGRACIONES = AQUI.parent / 'supabase' / 'migrations'
 SEED = AQUI.parent / 'supabase' / 'seed.sql'
 CACHE = AQUI / '.postgres'
 VERSION = '17.6.0'
+# La primera migracion de Partners/Publicidad: con --seed-antes, el seed y los
+# datos de antes se cargan justo antes de ella.
+PRIMERA_DE_PARTNERS = '20261203130000'
 
 # ----------------------------------------------------------------------------
 # Lo que Supabase trae y un Postgres pelado no
@@ -263,19 +275,108 @@ def afirmar(condicion: bool, mensaje: str) -> None:
 # ----------------------------------------------------------------------------
 # Montaje de la base
 # ----------------------------------------------------------------------------
-def armar_base(con: psycopg.Connection) -> None:
+def armar_base(con: psycopg.Connection, seed_antes: bool = False) -> None:
     con.execute(IMITACION_SUPABASE)
     archivos = sorted(MIGRACIONES.glob('*.sql'))
+    sembrado = False
+    anteriores = None
     for archivo in archivos:
+        if seed_antes and not sembrado and archivo.name >= PRIMERA_DE_PARTNERS:
+            sembrado = True
+            _cargar_seed(con)
+            anteriores = _datos_anteriores(con)
         sql = _EXTENSIONES_IMITADAS.sub('', archivo.read_text(encoding='utf-8'))
         try:
             con.execute(sql)
         except psycopg.Error as error:
             raise Fallo(f'La migracion {archivo.name} no corre: {error}') from error
     print(f'  OK   {len(archivos)} migraciones aplicadas en orden')
+    if not sembrado:
+        _cargar_seed(con)
+    if anteriores is not None:
+        _revisar_datos_anteriores(con, anteriores)
+
+
+def _cargar_seed(con: psycopg.Connection) -> None:
     if SEED.exists():
         con.execute(SEED.read_text(encoding='utf-8'))
         print('  OK   seed.sql')
+
+
+def _datos_anteriores(con: psycopg.Connection):
+    """Lo que una base real ya tendria cuando llega Partners: una cuenta con
+    su local, un producto y un aviso."""
+    usuario = _usuario(con, 90)
+    local = con.execute(
+        """insert into public.stores (owner_id, name, description, category_id,
+                                      emoji, delivery_cost, is_open, is_active)
+           values (%s, 'Local de antes', 'Ya existia', 'comida', '🍽️', 0, true, true)
+           returning id""",
+        (usuario,),
+    ).fetchone()[0]
+    con.execute(
+        """insert into public.products (store_id, name, description, price,
+                                        emoji, stock, kind)
+           values (%s, 'Producto de antes', 'Ya existia', 10, '🥪', 3, 'producto')""",
+        (local,),
+    )
+    aviso = con.execute(
+        """insert into public.notifications (user_id, type, title, body)
+           values (%s, 'stock_bajo', 'Aviso de antes', 'Ya existia')
+           returning id""",
+        (usuario,),
+    ).fetchone()[0]
+    print('  OK   datos de antes de Partners y Publicidad (cuenta, local, producto y aviso)')
+    return usuario, local, aviso
+
+
+def _revisar_datos_anteriores(con: psycopg.Connection, anteriores) -> None:
+    usuario, local, aviso = anteriores
+    fila = con.execute(
+        'select clave, acuerdo_id, campana_id from public.notifications where id = %s',
+        (aviso,),
+    ).fetchone()
+    afirmar(fila == (None, None, None),
+            'el aviso de antes sigue ahi, sin clave ni destino nuevo')
+    afirmar(
+        con.execute('select stock from public.products where store_id = %s',
+                    (local,)).fetchone()[0] == 3,
+        'el producto de antes sigue con su stock')
+    afirmar(
+        con.execute('select count(*) from public.stores where owner_id = %s',
+                    (usuario,)).fetchone()[0] == 1,
+        'el local de antes sigue ahi')
+    # Publicidad sobre un local que ya existia: la primera vez que abre recibe
+    # la bienvenida (una sola), y borrar su producto con una campaña funciona.
+    estado = _como_en_transaccion(
+        con, usuario, 'select public.publicidad_estado(%s)', (local,))[0]
+    otra_vez = _como_en_transaccion(
+        con, usuario, 'select public.publicidad_estado(%s)', (local,))[0]
+    afirmar(estado['saldo'] == 150 and otra_vez['saldo'] == 150
+            and con.execute(
+                "select count(*) from public.publicidad_movimientos"
+                " where local_id = %s and tipo = 'bienvenida'",
+                (local,)).fetchone()[0] == 1,
+            'el local de antes recibe 150 creditos de bienvenida, una sola vez')
+    producto = con.execute('select id from public.products where store_id = %s',
+                           (local,)).fetchone()[0]
+    ruta = _medio(con, usuario)
+    campana = _como_en_transaccion(
+        con, usuario,
+        'select public.publicidad_programar_en(%s, %s, %s, %s, %s, %s, %s, %s,'
+        ' %s, %s, %s, %s::smallint[], %s, %s, %s::timestamptz)',
+        (local, 'Producto de antes', ruta, 'foto', 'a.jpg', 'algo', 'comida',
+         'Snacks', 'producto', producto, None, [15], 7, None,
+         '2031-03-06 08:00-04'), rol='postgres')[0]['campana']['id']
+    with con.transaction():
+        _como(con, usuario)
+        con.execute('delete from public.products where id = %s', (producto,))
+    afirmar(
+        con.execute('select product_id from public.publicidad_campanas'
+                    ' where id = %s', (campana,)).fetchone()[0] is None,
+        'borrar el producto de antes con una campaña funciona')
+    # Para que las pruebas que siguen encuentren la base como siempre.
+    con.execute('delete from auth.users where id = %s', (usuario,))
 
 
 def correr_pruebas_sql(con: psycopg.Connection) -> None:
@@ -295,18 +396,21 @@ def correr_pruebas_sql(con: psycopg.Connection) -> None:
 # ----------------------------------------------------------------------------
 # Concurrencia: dos conexiones a la vez
 # ----------------------------------------------------------------------------
-def _como(con: psycopg.Connection, usuario: uuid.UUID) -> None:
-    """Lo que hace el JWT en produccion, dentro de la transaccion abierta."""
+def _como(con: psycopg.Connection, usuario: uuid.UUID,
+          rol: str = 'authenticated') -> None:
+    """Lo que hace el JWT en produccion, dentro de la transaccion abierta.
+    Con rol='postgres' solo fija la sesion: para llamar a las funciones
+    internas con reloj (..._en), que la app no puede ejecutar."""
     con.execute(
         "select set_config('request.jwt.claims', %s, true),"
-        " set_config('role', 'authenticated', true)",
-        (json.dumps({'sub': str(usuario)}),),
+        " set_config('role', %s, true)",
+        (json.dumps({'sub': str(usuario)}), rol),
     )
 
 
-def _como_en_transaccion(con, usuario, sql, parametros=()):
+def _como_en_transaccion(con, usuario, sql, parametros=(), rol='authenticated'):
     with con.transaction():
-        _como(con, usuario)
+        _como(con, usuario, rol)
         return con.execute(sql, parametros).fetchone()
 
 
@@ -377,6 +481,109 @@ def _a_la_vez(dsn: str, admin, vendedor, pedido_1, pedido_2) -> str | None:
         segunda.close()
 
 
+def _dos_a_la_vez(dsn: str, admin, usuario, consulta_1, consulta_2,
+                  rol: str = 'authenticated', usuario_2=None) -> str | None:
+    """El mismo usuario (o [usuario_2], si se da) ejecuta [consulta_1] y, sin
+    que esa transaccion termine, [consulta_2] desde otra conexion. Cada
+    consulta es (sql, parametros). Devuelve el error de la segunda (o None).
+
+    Es lo mismo que _a_la_vez, pero para cualquier funcion: la segunda tiene
+    que quedar ESPERANDO a la primera, si no la prueba seria secuencial."""
+    primera = psycopg.connect(dsn)
+    segunda = psycopg.connect(dsn)
+    try:
+        _como(primera, usuario, rol)
+        primera.execute(*consulta_1)
+
+        pid = segunda.info.backend_pid
+        resultado: dict[str, str | None] = {}
+
+        def ejecutar_la_segunda():
+            try:
+                _como(segunda, usuario_2 or usuario, rol)
+                segunda.execute(*consulta_2)
+                segunda.commit()
+                resultado['error'] = None
+            except psycopg.Error as error:
+                segunda.rollback()
+                resultado['error'] = str(error)
+
+        hilo = threading.Thread(target=ejecutar_la_segunda)
+        hilo.start()
+        esperando = False
+        for _ in range(200):
+            fila = admin.execute(
+                'select wait_event_type from pg_stat_activity where pid = %s',
+                (pid,),
+            ).fetchone()
+            if fila and fila[0] == 'Lock':
+                esperando = True
+                break
+            time.sleep(0.025)
+        afirmar(esperando, 'la segunda operacion quedo esperando a la primera')
+        primera.commit()
+        hilo.join(15)
+        afirmar(not hilo.is_alive(), 'la segunda operacion termino')
+        return resultado['error']
+    finally:
+        primera.close()
+        segunda.close()
+
+
+def _local(admin: psycopg.Connection, dueno: uuid.UUID, nombre: str) -> uuid.UUID:
+    return admin.execute(
+        """insert into public.stores (owner_id, name, description, category_id,
+                                      emoji, delivery_cost, is_open, is_active,
+                                      is_personal)
+           values (%s, %s, 'Pruebas', 'comida', '🍽️', 0, true, true, true)
+           returning id""",
+        (dueno, nombre),
+    ).fetchone()[0]
+
+
+def _partner(admin: psycopg.Connection, usuario: uuid.UUID) -> uuid.UUID:
+    """Inscrito como Partner, con todos los dias de 6 a 22 declarados."""
+    admin.execute(
+        """insert into public.partner_perfiles (user_id, foto_path, presentacion,
+                                                habilidades, pago_diario_bs)
+           values (%s, %s, 'Hola', array['ventas'], 50)""",
+        (usuario, f'{usuario}/foto.jpg'),
+    )
+    admin.execute(
+        """insert into public.partner_disponibilidad (partner_id, dia_semana, horas)
+           select %s, d, int4multirange(int4range(6, 22))
+             from generate_series(1, 7) d""",
+        (usuario,),
+    )
+    return usuario
+
+
+def _medio(admin: psycopg.Connection, dueno: uuid.UUID) -> str:
+    """Un archivo ya subido al bucket `anuncios`, en la carpeta de ese dueño."""
+    ruta = f'{dueno}/{uuid.uuid4()}.jpg'
+    admin.execute(
+        "insert into storage.objects (bucket_id, name, owner)"
+        " values ('anuncios', %s, %s)", (ruta, dueno))
+    return ruta
+
+
+# Cuanto cuesta contratar 1, 2 o 3 horas (la tabla de tarifas).
+_COSTO_HORAS = {1: 7, 2: 12, 3: 15}
+
+
+def _programar(local, medio: str, horas: list[int], ahora: str,
+               clave: uuid.UUID | None = None):
+    """La llamada a publicidad_programar_en (la interna, con reloj): (sql,
+    parametros) para _como_en_transaccion y _dos_a_la_vez."""
+    return (
+        'select public.publicidad_programar_en(%s, %s, %s, %s, %s, %s, %s, %s,'
+        ' %s, %s, %s, %s::smallint[], %s, %s, %s::timestamptz)',
+        (local, 'Brownies', medio, 'foto', 'brownies.jpg', 'brownies', 'postres',
+         'Repostería', 'local', None, None, horas, _COSTO_HORAS[len(horas)],
+         clave, ahora),
+    )
+
+
 def correr_pruebas_concurrencia(dsn: str, admin: psycopg.Connection) -> None:
     vendedor = _usuario(admin, 1)
     compradora = _usuario(admin, 2)
@@ -434,10 +641,172 @@ def correr_pruebas_concurrencia(dsn: str, admin: psycopg.Connection) -> None:
             'la segunda aceptacion del mismo pedido se rechaza')
     afirmar(stock(cinco) == 3, 'el stock se desconto una sola vez (5 - 2 = 3)')
 
+    print()
+    print('=== C3 · DOS ACEPTACIONES DE PARTNERS QUE CHOCAN, A LA VEZ ===')
+    # Dos locales invitan al mismo Partner a horas que se pisan (9-11 y 10-12,
+    # el mismo dia de dentro de dos semanas). Las dos invitaciones caben; solo
+    # una aceptacion puede ganar, y la otra se queda esperando al bloqueo del
+    # Partner y despues ve la de la primera.
+    partner = _partner(admin, _usuario(admin, 4))
+    dueno_a, dueno_b = _usuario(admin, 5), _usuario(admin, 6)
+    local_a = _local(admin, dueno_a, 'Local C3 A')
+    local_b = _local(admin, dueno_b, 'Local C3 B')
+    inicio, dia = admin.execute(
+        """select (now() at time zone 'America/La_Paz')::date + 14,
+                  extract(isodow from (now() at time zone 'America/La_Paz')::date + 14)::int"""
+    ).fetchone()
+
+    def invitar(dueno, local, desde, hasta):
+        return _como_en_transaccion(
+            admin, dueno,
+            'select public.partners_invitar(%s, %s, %s, null, %s::smallint[], %s, %s, 50)',
+            (local, partner, inicio, [dia], desde, hasta),
+        )[0]
+
+    def estado_acuerdo(acuerdo):
+        return admin.execute(
+            'select estado from public.partner_acuerdos where id = %s', (acuerdo,)
+        ).fetchone()[0]
+
+    acuerdo_a = invitar(dueno_a, local_a, 9, 11)
+    acuerdo_b = invitar(dueno_b, local_b, 10, 12)
+    error = _dos_a_la_vez(
+        dsn, admin, partner,
+        ('select public.partners_responder(%s, true)', (acuerdo_a,)),
+        ('select public.partners_responder(%s, true)', (acuerdo_b,)),
+    )
+    afirmar(error is not None and 'CHOCA' in error,
+            'la segunda aceptacion da CHOCA')
+    afirmar(estado_acuerdo(acuerdo_a) == 'aceptada',
+            'la primera quedo aceptada')
+    afirmar(estado_acuerdo(acuerdo_b) == 'invitada',
+            'la segunda sigue invitada')
+    afirmar(
+        admin.execute('select count(*) from public.partner_compromisos'
+                      ' where partner_id = %s', (partner,)).fetchone()[0] == 1,
+        'el Partner tiene un solo compromiso: nunca esta en dos lugares a la vez')
+
+    print()
+    print('=== C5 · DOS VENTAS DE LA ULTIMA UNIDAD DE UNA JORNADA, A LA VEZ ===')
+    # Una jornada de un dia fijo (miercoles 6 de marzo de 2030) con UN producto
+    # entregado. Se usan las funciones con reloj (..._en) para que la prueba no
+    # dependa de la hora a la que corre.
+    dueno = _usuario(admin, 7)
+    partner_5 = _partner(admin, _usuario(admin, 8))
+    local = _local(admin, dueno, 'Local C5')
+    producto_5 = admin.execute(
+        """insert into public.products (store_id, name, description, price, emoji,
+                                        stock, kind)
+           values (%s, 'Brownie', 'Pruebas', 8, '🍫', 5, 'producto') returning id""",
+        (local,),
+    ).fetchone()[0]
+    antes, ese_dia = '2030-02-27 10:00-04', '2030-03-06 11:20-04'
+    acuerdo = _como_en_transaccion(
+        admin, dueno,
+        'select public.partners_invitar_en(%s, %s, %s, %s, %s::smallint[], 11, 15, 55,'
+        ' %s::timestamptz)',
+        (local, partner_5, '2030-03-06', '2030-03-06', [3], antes), rol='postgres',
+    )[0]
+    _como_en_transaccion(
+        admin, partner_5,
+        'select public.partners_responder_en(%s, true, %s::timestamptz)',
+        (acuerdo, antes), rol='postgres',
+    )
+    jornada = _como_en_transaccion(
+        admin, dueno,
+        'select public.partners_entregar_productos_en(%s, %s::jsonb, %s::timestamptz)',
+        (acuerdo, json.dumps([{'product_id': str(producto_5), 'cantidad': 1}]), ese_dia),
+        rol='postgres',
+    )[0]
+    renglon = admin.execute(
+        'select id from public.partner_jornada_productos where jornada_id = %s',
+        (jornada,),
+    ).fetchone()[0]
+    venta = ('select public.partners_registrar_venta_en(%s, %s, 1, %s, null,'
+             ' %s::timestamptz)', (jornada, renglon, 'qr', ese_dia))
+    error = _dos_a_la_vez(dsn, admin, partner_5, venta, venta, rol='postgres')
+    afirmar(error is not None and 'SIN_UNIDADES' in error,
+            'la segunda venta de la ultima unidad da SIN_UNIDADES')
+    afirmar(
+        admin.execute('select vendidas from public.partner_jornada_productos'
+                      ' where id = %s', (renglon,)).fetchone()[0] == 1,
+        'se vendio una sola unidad (no 2 de 1 entregada)')
+    afirmar(
+        admin.execute('select count(*) from public.quick_sales'
+                      ' where jornada_id = %s', (jornada,)).fetchone()[0] == 1,
+        'queda una sola venta en mano')
+
+    # Publicidad: un miercoles de 2030 a las 8:00 (las funciones con reloj, para
+    # que la prueba no dependa de la hora a la que corre).
+    ahora = '2030-03-06 08:00-04'
+
+    print()
+    print('=== C4 · DOS LOCALES POR EL ULTIMO LUGAR DE UNA HORA, A LA VEZ ===')
+    # Hay 4 lugares por hora. Tres locales ya tomaron las 15; los dos que
+    # faltan piden el ultimo a la vez. Uno entra y el otro recibe HORA_LLENA.
+    for n in range(3):
+        dueno_n = _usuario(admin, 20 + n)
+        local_n = _local(admin, dueno_n, f'Local C4 relleno {n}')
+        sql, parametros = _programar(local_n, _medio(admin, dueno_n), [15], ahora)
+        _como_en_transaccion(admin, dueno_n, sql, parametros, rol='postgres')
+    dueno_a, dueno_b = _usuario(admin, 30), _usuario(admin, 31)
+    local_a = _local(admin, dueno_a, 'Local C4 A')
+    local_b = _local(admin, dueno_b, 'Local C4 B')
+    error = _dos_a_la_vez(
+        dsn, admin, dueno_a,
+        _programar(local_a, _medio(admin, dueno_a), [15], ahora),
+        _programar(local_b, _medio(admin, dueno_b), [15], ahora),
+        rol='postgres', usuario_2=dueno_b)
+    afirmar(error is not None and 'HORA_LLENA' in error,
+            'el segundo local recibe HORA_LLENA')
+    afirmar(
+        admin.execute("select usados from public.publicidad_ocupacion"
+                      " where dia = '2030-03-06' and hora = 15").fetchone()[0] == 4,
+        'la hora quedo con 4 lugares, no con 5')
+    afirmar(
+        admin.execute("select count(*) from public.publicidad_franjas"
+                      " where dia = '2030-03-06' and hora = 15").fetchone()[0] == 4,
+        'hay 4 anuncios en esa hora')
+    afirmar(
+        admin.execute('select count(*) from public.publicidad_campanas'
+                      ' where local_id = %s', (local_b,)).fetchone()[0] == 0
+        and admin.execute('select count(*) from public.publicidad_movimientos'
+                          ' where local_id = %s', (local_b,)).fetchone()[0] == 0,
+        'el que no entro no dejo campaña ni cobro (ni bienvenida: todo se deshizo)')
+
+    print()
+    print('=== C6 · LA MISMA CLAVE DE CAMPAÑA DOS VECES, A LA VEZ ===')
+    # Un reintento por mala señal: la misma clave llega dos veces casi juntas.
+    # Se programa una sola campaña y se cobra una sola vez.
+    dueno_c = _usuario(admin, 40)
+    local_c = _local(admin, dueno_c, 'Local C6')
+    medio_c = _medio(admin, dueno_c)
+    clave = uuid.uuid4()
+    intento = _programar(local_c, medio_c, [16], ahora, clave)
+    error = _dos_a_la_vez(dsn, admin, dueno_c, intento, intento, rol='postgres')
+    afirmar(error is None, 'el segundo intento no falla: devuelve la campaña ya hecha')
+    afirmar(
+        admin.execute('select count(*) from public.publicidad_campanas'
+                      ' where local_id = %s and clave = %s',
+                      (local_c, clave)).fetchone()[0] == 1,
+        'queda una sola campaña con esa clave')
+    afirmar(
+        admin.execute("select count(*) from public.publicidad_movimientos"
+                      " where local_id = %s and tipo = 'campana'",
+                      (local_c,)).fetchone()[0] == 1
+        and admin.execute("select count(*) from public.publicidad_movimientos"
+                          " where local_id = %s and tipo = 'bienvenida'",
+                          (local_c,)).fetchone()[0] == 1,
+        'un solo cobro y una sola bienvenida')
+    afirmar(
+        admin.execute('select saldo from public.publicidad_saldos'
+                      ' where local_id = %s', (local_c,)).fetchone()[0] == 150 - 7,
+        'el saldo bajo una sola vez (150 - 7 = 143)')
+
 
 # ----------------------------------------------------------------------------
 @contextlib.contextmanager
-def base_local():
+def base_local(seed_antes: bool = False):
     """Una base nueva con todas las migraciones; se borra al salir.
     Entrega (dsn, conexion de admin)."""
     bin_ = _binarios()
@@ -475,7 +844,7 @@ def base_local():
                 if aviso.message_primary else None
             )
             print('=== BASE LOCAL ===')
-            armar_base(admin)
+            armar_base(admin, seed_antes)
             yield dsn, admin
     finally:
         subprocess.run(
@@ -487,7 +856,7 @@ def base_local():
 
 def main() -> int:
     try:
-        with base_local() as (dsn, admin):
+        with base_local('--seed-antes' in sys.argv[1:]) as (dsn, admin):
             correr_pruebas_sql(admin)
             correr_pruebas_concurrencia(dsn, admin)
         print()
