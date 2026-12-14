@@ -721,7 +721,7 @@ begin
       has_function_privilege('authenticated', 'public.publicidad_catalogo()', 'execute')
       and has_function_privilege('authenticated', 'public.publicidad_estado(uuid)', 'execute')
       and has_function_privilege('authenticated',
-            'public.publicidad_programar(uuid,text,text,text,text,text,text,text,text,uuid,text,smallint[],integer,uuid)',
+            'public.publicidad_programar(uuid,text,text,text,text,text,text,text,text,uuid,text,smallint[],integer,uuid,date)',
             'execute')
       and has_function_privilege('authenticated', 'public.publicidad_pausar(uuid,boolean)', 'execute'),
       'La app ejecuta el catalogo, el estado, programar y pausar');
@@ -734,7 +734,7 @@ begin
       and not has_function_privilege('authenticated',
             'public.publicidad_estado_en(uuid,timestamptz)', 'execute')
       and not has_function_privilege('authenticated',
-            'public.publicidad_programar_en(uuid,text,text,text,text,text,text,text,text,uuid,text,smallint[],integer,uuid,timestamptz)',
+            'public.publicidad_programar_en(uuid,text,text,text,text,text,text,text,text,uuid,text,smallint[],integer,uuid,timestamptz,date)',
             'execute')
       and not has_function_privilege('authenticated',
             'public.publicidad_pausar_en(uuid,boolean,timestamptz)', 'execute')

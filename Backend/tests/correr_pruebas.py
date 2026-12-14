@@ -13,7 +13,8 @@ Arma una base nueva con TODAS las migraciones en orden (y seed.sql, como
      C3 (dos aceptaciones de Partners que chocan) y C5 (dos ventas de la
      ultima unidad de una jornada) son de Partners; C4 (dos locales por el
      ultimo lugar de una hora) y C6 (la misma clave de campaña dos veces) son
-     de Publicidad.
+     de Publicidad; C7 (dos pedidos de creditos del mismo dia) y C8 (la misma
+     clave de pedido dos veces) son del regalo de MacIAs.
 
 Uso, antes de subir cambios de SQL:
 
@@ -802,6 +803,62 @@ def correr_pruebas_concurrencia(dsn: str, admin: psycopg.Connection) -> None:
         admin.execute('select saldo from public.publicidad_saldos'
                       ' where local_id = %s', (local_c,)).fetchone()[0] == 150 - 7,
         'el saldo bajo una sola vez (150 - 7 = 143)')
+
+    def pedir_creditos(local, clave, ahora):
+        """publicidad_pedir_creditos_en (la interna, con reloj)."""
+        return ('select public.publicidad_pedir_creditos_en(%s, %s, %s::timestamptz)',
+                (local, clave, ahora))
+
+    def regalo_sin_saldo(dueno, nombre):
+        """Un local sin creditos (se le quita la bienvenida): puede pedir."""
+        local_x = _local(admin, dueno, nombre)
+        admin.execute('select public.publicidad_asegurar_local(%s, now())', (local_x,))
+        admin.execute("select public.publicidad_acreditar(%s, -150, 'ajuste', 'Prueba')",
+                      (local_x,))
+        return local_x
+
+    print()
+    print('=== C7 · DOS PEDIDOS DE CREDITOS DEL MISMO DIA, A LA VEZ ===')
+    # Dos toques (o dos telefonos) con claves distintas: uno recibe los 15
+    # creditos y el otro, que se queda esperando al bloqueo del saldo, ve el
+    # regalo del primero y recibe YA_PEDIDO_HOY.
+    dueno_d = _usuario(admin, 50)
+    local_d = regalo_sin_saldo(dueno_d, 'Local C7')
+    error = _dos_a_la_vez(
+        dsn, admin, dueno_d,
+        pedir_creditos(local_d, uuid.uuid4(), ahora),
+        pedir_creditos(local_d, uuid.uuid4(), ahora),
+        rol='postgres')
+    afirmar(error is not None and 'YA_PEDIDO_HOY:2030-03-07T04:00:00Z' in error,
+            'el segundo pedido da YA_PEDIDO_HOY con la fecha de vuelta')
+    afirmar(
+        admin.execute("select count(*) from public.publicidad_movimientos"
+                      " where local_id = %s and tipo = 'regalo'",
+                      (local_d,)).fetchone()[0] == 1
+        and admin.execute('select count(*) from public.publicidad_regalos'
+                          ' where local_id = %s', (local_d,)).fetchone()[0] == 1,
+        'queda un solo regalo en el libro')
+    afirmar(
+        admin.execute('select saldo from public.publicidad_saldos'
+                      ' where local_id = %s', (local_d,)).fetchone()[0] == 15,
+        'el saldo subio una sola vez (0 + 15 = 15)')
+
+    print()
+    print('=== C8 · LA MISMA CLAVE DE PEDIDO DOS VECES, A LA VEZ ===')
+    # Un reintento por mala señal: la misma clave llega dos veces casi juntas.
+    # Se regala una sola vez y las dos respuestas son buenas.
+    dueno_e = _usuario(admin, 51)
+    local_e = regalo_sin_saldo(dueno_e, 'Local C8')
+    intento = pedir_creditos(local_e, uuid.uuid4(), ahora)
+    error = _dos_a_la_vez(dsn, admin, dueno_e, intento, intento, rol='postgres')
+    afirmar(error is None, 'el segundo intento no falla: devuelve el regalo ya hecho')
+    afirmar(
+        admin.execute("select count(*) from public.publicidad_movimientos"
+                      " where local_id = %s and tipo = 'regalo'",
+                      (local_e,)).fetchone()[0] == 1
+        and admin.execute('select saldo from public.publicidad_saldos'
+                          ' where local_id = %s', (local_e,)).fetchone()[0] == 15,
+        'un solo regalo y el saldo en 15, no en 30')
 
 
 # ----------------------------------------------------------------------------
