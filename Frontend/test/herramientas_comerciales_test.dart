@@ -744,6 +744,7 @@ void main() {
           controlador: nav,
           pantallas: const [
             Center(child: Text('pantalla inicio')),
+            Center(child: Text('pantalla locales')),
             Center(child: Text('pantalla partners')),
             Center(child: Text('pantalla perfil')),
           ],
@@ -753,25 +754,25 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final d in ['Inicio', 'Publicar', 'Partners', 'Perfil']) {
+    for (final d in ['Inicio', 'Locales', 'Publicar', 'Partners', 'Perfil']) {
       expect(find.text(d), findsOneWidget, reason: d);
     }
     expect(find.text('pantalla inicio'), findsOneWidget);
 
     await tester.tap(find.text('Partners'));
     await tester.pumpAndSettle();
-    expect(nav.indice, 2);
+    expect(nav.indice, 3);
     expect(find.text('pantalla partners'), findsOneWidget);
 
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
-    expect(nav.indice, 3);
+    expect(nav.indice, 4);
     expect(find.text('pantalla perfil'), findsOneWidget);
 
     await tester.tap(find.text('Publicar'));
     await tester.pumpAndSettle();
     expect(publicar, 1);
-    expect(nav.indice, 3);
+    expect(nav.indice, 4);
 
     await tester.tap(find.text('Inicio'));
     await tester.pumpAndSettle();

@@ -23,6 +23,7 @@ class PantallaLocalesUniversitarios extends StatefulWidget {
     this.controladorExterno,
     this.mostrarEncabezado = true,
     this.mostrarUbicacion = false,
+    this.bordeCurvoInferior = false,
     this.alAbrirPerfil,
     super.key,
   });
@@ -32,6 +33,9 @@ class PantallaLocalesUniversitarios extends StatefulWidget {
   final ControladorLocales? controladorExterno;
   final bool mostrarEncabezado;
   final bool mostrarUbicacion;
+
+  /// Encabezado con el borde inferior curvo, como el del inicio.
+  final bool bordeCurvoInferior;
 
   /// Lo que hace el avatar del encabezado. Ver `CampusCollapsingHeader`.
   final VoidCallback? alAbrirPerfil;
@@ -81,6 +85,7 @@ class _PantallaLocalesUniversitariosState
                   alAbrirPerfil: widget.alAbrirPerfil,
                   mostrarCategorias: false,
                   mostrarUbicacion: widget.mostrarUbicacion,
+                  bordeCurvoInferior: widget.bordeCurvoInferior,
                   categorias: controlador.categorias,
                   categoriaId: controlador.categoriaId,
                   alBuscar: controlador.buscar,

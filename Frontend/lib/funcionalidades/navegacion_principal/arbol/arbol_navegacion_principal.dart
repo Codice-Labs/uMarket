@@ -24,6 +24,7 @@ import '../../notificaciones/datos/servicio_push.dart';
 import '../../herramientas_comerciales/partners/pantalla/pantalla_partners.dart';
 import '../../perfil_vendedor/pantalla/pantalla_perfil_vendedor.dart';
 import '../../publicar_producto/arbol/arbol_publicar_producto.dart';
+import '../datos/indices_navegacion.dart';
 import '../logica/controlador_navegacion_principal.dart';
 import '../pantalla/pantalla_navegacion_principal.dart';
 
@@ -190,11 +191,17 @@ class _ArbolNavegacionPrincipalState extends State<ArbolNavegacionPrincipal>
   /// busqueda estaba abierta, quedaria flotando sobre el perfil.
   void _abrirPerfil() {
     FocusManager.instance.primaryFocus?.unfocus();
-    controlador.seleccionarIndice(_indicePerfil);
+    controlador.seleccionarIndice(IndicesNavegacion.perfil);
   }
 
-  /// Posicion de Perfil en `pantallas`, mas abajo.
-  static const _indicePerfil = 3;
+  /// "Ver todo" de los locales destacados lleva a la pestana Locales, no a una
+  /// segunda copia apilada: la pantalla ya vive en la barra, con el mismo
+  /// controlador que el carrusel del inicio.
+  void _abrirLocales() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    locales.mostrarTodos();
+    controlador.seleccionarIndice(IndicesNavegacion.locales);
+  }
 
   void _usarImagenesCamara(List<String> imagenes) {
     if (!mounted || imagenes.isEmpty) return;
@@ -202,7 +209,7 @@ class _ArbolNavegacionPrincipalState extends State<ArbolNavegacionPrincipal>
       _imagenesDesdeCamara = List.unmodifiable(imagenes);
       _loteImagenesCamara++;
     });
-    controlador.seleccionarIndice(0);
+    controlador.seleccionarIndice(IndicesNavegacion.inicio);
     _abrirPublicacion();
   }
 
@@ -275,25 +282,21 @@ class _ArbolNavegacionPrincipalState extends State<ArbolNavegacionPrincipal>
       PantallaInicioMarketplace(
         controlador: inicio,
         mostrarUbicacion: miLocal.tieneLocalFormal,
-        alVerLocalesDestacados: () {
-          locales.mostrarTodos();
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => Scaffold(
-                appBar: AppBar(title: const Text('Locales del campus')),
-                body: PantallaLocalesUniversitarios(
-                  alCrearLocal: _abrirLocal,
-                  yaTieneLocal: miLocal.tieneLocalFormal,
-                  controladorExterno: locales,
-                  mostrarEncabezado: false,
-                ),
-              ),
-            ),
-          );
-        },
+        alVerLocalesDestacados: _abrirLocales,
         alAbrirPerfil: _abrirPerfil,
       ),
-      // Índice 2 de la barra (el 1 es Publicar, que abre una hoja).
+      // Locales es una pestana: su encabezado es el mismo del inicio y comparte
+      // el controlador con el carrusel de "Los mejores del campus".
+      PantallaLocalesUniversitarios(
+        alCrearLocal: _abrirLocal,
+        yaTieneLocal: miLocal.tieneLocalFormal,
+        controladorExterno: locales,
+        mostrarUbicacion: miLocal.tieneLocalFormal,
+        bordeCurvoInferior: true,
+        alAbrirPerfil: _abrirPerfil,
+      ),
+      // Publicar va entre Locales y Partners en la barra, pero abre una hoja:
+      // no es pagina, asi que aqui no tiene lugar.
       const PantallaPartners(),
       PantallaPerfilVendedor(
         controlador: miLocal,
@@ -306,7 +309,7 @@ class _ArbolNavegacionPrincipalState extends State<ArbolNavegacionPrincipal>
       alAbrirPublicacion: _abrirPublicacion,
       camara: PantallaCamaraPublicacion(
         activa: controlador.indice == -1,
-        alCerrar: () => controlador.seleccionarIndice(0),
+        alCerrar: () => controlador.seleccionarIndice(IndicesNavegacion.inicio),
         alContinuar: _usarImagenesCamara,
       ),
     );
