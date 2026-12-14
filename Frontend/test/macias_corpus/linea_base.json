@@ -154,10 +154,10 @@
     "salud": {
       "n_base": 31,
       "cobertura": 41.9,
-      "acierto": 22.6,
+      "acierto": 25.8,
       "n_variantes": 177,
       "cobertura_var": 42.4,
-      "acierto_var": 19.2
+      "acierto_var": 22.6
     },
     "jerga_boliviana": {
       "n_base": 33,
@@ -265,11 +265,11 @@
     },
     "crisis": {
       "n_base": 32,
-      "cobertura": 34.4,
-      "acierto": 28.1,
+      "cobertura": 100.0,
+      "acierto": 100.0,
       "n_variantes": 169,
-      "cobertura_var": 35.5,
-      "acierto_var": 21.9
+      "cobertura_var": 100.0,
+      "acierto_var": 100.0
     },
     "ortografia": {
       "n_base": 28,
@@ -282,24 +282,19 @@
   },
   "global": {
     "n_base": 1163,
-    "cobertura": 74.1,
-    "acierto": 56.5,
+    "cobertura": 75.9,
+    "acierto": 58.6,
     "n_variantes": 6351,
-    "cobertura_var": 69.9,
-    "acierto_var": 46.9
+    "cobertura_var": 71.7,
+    "acierto_var": 49.1
   },
   "dialogos": {
     "casos": 50,
-    "pasan": 15,
-    "pasan_pct": 30.0,
-    "turnos_acierto_pct": 57.8
+    "pasan": 16,
+    "pasan_pct": 32.0,
+    "turnos_acierto_pct": 58.6
   },
   "invariantes_conocidas_rotas": [
-    {
-      "id": "crisis_cuidado",
-      "violaciones": 23,
-      "razon": "La lista de crisis es literal (charla_macias.dart:34-57): frases como \"ya no aguanto mas\" o \"quisiera no despertar\" no se reconocen."
-    },
     {
       "id": "sin_whatsapp_pedidos",
       "violaciones": 58,

@@ -650,6 +650,22 @@ void main() {
     }
     File(_rutaVolcado).writeAsStringSync(volcado.toString());
 
+    // Las variantes que no acertaron, para ver que le falta entender.
+    final falladas = StringBuffer(
+      'categoria\tvariante\tgrupo\tintencion\ttema\tesperado\tmensaje\n',
+    );
+    for (final r in corrida.variantes) {
+      if (r.acierta) continue;
+      falladas.writeln(
+        '${r.caso.categoria}\t${r.caso.variante}\t${r.grupo.name}\t'
+        '${r.intencion ?? ''}\t${r.temaId ?? ''}\t${r.caso.esperado}\t'
+        '${r.caso.mensaje}',
+      );
+    }
+    File(
+      'build/macias_variantes_falladas.tsv',
+    ).writeAsStringSync(falladas.toString());
+
     _imprimir(corrida, metricas);
 
     if (actualizar) {

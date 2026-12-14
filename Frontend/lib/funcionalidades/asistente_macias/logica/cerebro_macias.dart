@@ -317,6 +317,8 @@ class CerebroMacias {
     // Lo primero, siempre: aunque este a mitad de un juego.
     final cuidado = CharlaMacias.cuidado(limpio);
     if (cuidado != null) {
+      // Lo que cuente despues se escucha, no se busca como tema.
+      _espera = const EsperaDesahogo();
       return RespuestaMacias(
         [BurbujaMacias(cuidado)],
         sugerencias: const [chipPersona],

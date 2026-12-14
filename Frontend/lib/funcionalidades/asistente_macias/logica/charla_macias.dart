@@ -1,6 +1,7 @@
 import '../modelos/mensaje_macias.dart';
 import 'conocimiento_macias.dart';
 import 'conversacion_macias.dart';
+import 'crisis_macias.dart';
 import 'lenguaje_macias.dart';
 import 'memoria_macias.dart';
 import 'utilidades_macias.dart';
@@ -31,62 +32,11 @@ class _Encontrada {
 /// estudiante: relajado, con humor, sin ofenderse y sin inventar.
 abstract final class CharlaMacias {
   // ================================================================ cuidado
-  static const _crisis = [
-    'me quiero morir',
-    'quiero morir',
-    'quiero morirme',
-    'no quiero vivir',
-    'no quiero seguir viviendo',
-    'ya no quiero vivir',
-    'me voy a matar',
-    'me quiero matar',
-    'quiero matarme',
-    'matarme',
-    'suicid',
-    'quitarme la vida',
-    'acabar con mi vida',
-    'quiero desaparecer',
-    'hacerme dano',
-    'lastimarme',
-    'cortarme',
-    'me corto',
-    'autolesion',
-    'mejor muerto',
-    'mejor muerta',
-    'no vale la pena vivir',
-  ];
-
-  static final _cortarAlgo = RegExp(
-    r'\bcort(?:arme|o|e) (?:el |la |las |los |mi |mis |un |una )?'
-    r'(?:pelo|cabello|unas|flequillo|fleco|barba|puntas|dedo)\b',
-  );
-  static final _exagerar = RegExp(
-    r'\b(?:morir|morirme) de (?:la )?(?:risa|verguenza|hambre|sueno|calor|'
-    r'frio|amor|ganas|aburrimiento|cansancio|nervios)\b',
-  );
-
-  /// Lo primero que se revisa, antes que cualquier tema o broma.
-  ///
-  /// No hay forma de saber si es en serio, asi que se toma en serio: sin
-  /// chistes, con a quien acudir. Los numeros son los de emergencia de
-  /// Bolivia.
+  /// Lo primero que se revisa, antes que cualquier tema o broma. Ver
+  /// [CrisisMacias]: se toma en serio, sin chistes, con a quien acudir.
   static String? cuidado(String limpio) {
-    final t = ' $limpio ';
-    if (!_crisis.any((frase) => t.contains(' $frase'))) return null;
-    // "Me corto el pelo", "me quiero morir de risa": se dicen todos los
-    // dias y no son una crisis. Ante la duda, igual se toma en serio.
-    if (_cortarAlgo.hasMatch(limpio) || _exagerar.hasMatch(limpio)) {
-      return null;
-    }
-    return 'Lamento mucho que te sientas así. No estás solo ni sola, y '
-        'hablarlo ayuda de verdad.\n'
-        '• Busca ahora a alguien de confianza: un amigo, tu familia, un '
-        'docente.\n'
-        '• Pregunta en tu universidad por el servicio de orientación o de '
-        'psicología.\n'
-        '• Si estás en peligro ahora mismo, llama al **110** (Policía) o al '
-        '**118** (emergencias médicas).\n\n'
-        'Si quieres seguir escribiendo, aquí estoy.';
+    final quien = CrisisMacias.detectar(limpio);
+    return quien == null ? null : CrisisMacias.respuesta(quien);
   }
 
   // ============================================================ groserias
