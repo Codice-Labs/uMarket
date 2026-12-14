@@ -10,6 +10,7 @@ import 'conversacion_macias.dart';
 import 'ejercicios_macias.dart';
 import 'enciclopedia_macias.dart';
 import 'humanidades_macias.dart';
+import 'jerga_macias.dart';
 import 'lenguaje_macias.dart';
 import 'limites_macias.dart';
 import 'matematica_macias.dart';
@@ -35,6 +36,9 @@ class _Mensaje {
 
   final String original;
   final List<FichaTexto> fichas;
+
+  /// El texto con las faltas corregidas, para lo que lo lee tal cual.
+  late final String corregido = LenguajeMacias.textoCorregido(original, fichas);
 
   /// Normalizado, una palabra por ficha.
   final String limpio;
@@ -104,6 +108,10 @@ class CerebroMacias {
   /// Cuantas veces seguidas no se entendio. A la segunda se ofrece una
   /// persona: insistir con lo mismo solo frustra.
   int _sinEntender = 0;
+
+  /// Teclazos y frases sin sentido seguidos: a la segunda se ofrece una
+  /// persona, igual que cuando no entiende.
+  int _rarezas = 0;
 
   RespuestaMacias? _ultimaRespuesta;
   String? _ultimaIntencion;
@@ -190,12 +198,18 @@ class CerebroMacias {
   RespuestaMacias escribir(String texto) {
     final respuesta = _entender(texto.trim());
     if (respuesta.intencion != 'no_entendi') _sinEntender = 0;
+    if (respuesta.intencion != 'charla:tecleo' &&
+        respuesta.intencion != 'charla:sinsentido' &&
+        respuesta.intencion != 'no_entendi') {
+      _rarezas = 0;
+    }
     return _recordar(respuesta);
   }
 
   /// Algo que la persona toco: una linea de una lista o un atajo.
   RespuestaMacias elegir(OpcionMacias opcion) {
     _sinEntender = 0;
+    _rarezas = 0;
     return _recordar(_elegir(opcion));
   }
 
@@ -340,7 +354,7 @@ class CerebroMacias {
     final numero = int.tryParse(m.limpio);
     if (numero != null) return _porNumero(numero);
 
-    final cuenta = _cuentas(m.original);
+    final cuenta = _cuentas(m.corregido);
     if (cuenta != null) return cuenta;
 
     final inapropiado = CharlaMacias.inapropiado(m.palabras, c);
@@ -412,7 +426,7 @@ class CerebroMacias {
     if (orden != null) return orden;
 
     if (recortado) {
-      final cuenta = _cuentas(m.original);
+      final cuenta = _cuentas(m.corregido);
       if (cuenta != null) return cuenta;
     }
 
@@ -494,6 +508,11 @@ class CerebroMacias {
         CharlaMacias.animoEnFrase(m.palabras, c) ??
         CharlaMacias.socialEnFrase(m.todas, c);
     if (charla != null) return _social(charla, c);
+
+    // Jerga de acá ("qué paja", "chuta", "ese chango"): se le sigue la
+    // conversacion en vez de decir que no se entendio.
+    final jerga = JergaMacias.responder(m.palabras, c);
+    if (jerga != null) return _deCharla(jerga);
 
     if (_pareceTecleo(m.palabras)) {
       return _deCharla(
@@ -2158,8 +2177,17 @@ class CerebroMacias {
         intencion: 'desconocido',
       );
     }
+    // Un teclazo o una frase sin sentido: se le sigue el juego (la primera
+    // vez; a la segunda se ofrece la persona).
+    if (_sinEntender + _rarezas == 0) {
+      final raro = LimitesMacias.sinsentido(m.limpio, m.original, c);
+      if (raro != null) {
+        _rarezas++;
+        return _deCharla(raro);
+      }
+    }
     _sinEntender++;
-    if (_sinEntender >= 2) {
+    if (_sinEntender + _rarezas >= 2) {
       final opciones = [
         ConocimientoMacias.tema(ConocimientoMacias.humano)!.comoOpcion,
         _opcionMenu,

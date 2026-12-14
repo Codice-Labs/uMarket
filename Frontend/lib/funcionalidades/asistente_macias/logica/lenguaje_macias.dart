@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'vocabulario_macias.dart';
+
 /// Una palabra de lo que se escribio, ya normalizada, y donde estaba.
 ///
 /// Guardar donde estaba permite cortar el texto original sin perder sus
@@ -66,12 +68,123 @@ abstract final class LenguajeMacias {
         .join(' ');
   }
 
-  /// Las palabras del texto original, normalizadas y con su lugar.
-  static List<FichaTexto> fichas(String original) => [
-    for (final m in _palabra.allMatches(original))
-      for (final normal in normalizar(m[0]!).split(' '))
-        if (normal.isNotEmpty) FichaTexto(normal, m[0]!, m.start, m.end),
-  ];
+  /// Las palabras del texto original, normalizadas y con su lugar. Las
+  /// faltas de tipeo se corrigen aqui ("coom" es "como"), para que todo lo
+  /// que viene despues lea la palabra bien escrita.
+  static List<FichaTexto> fichas(String original) {
+    final fichas = <FichaTexto>[];
+    var primera = true;
+    for (final m in _palabra.allMatches(original)) {
+      final texto = m[0]!;
+      // Un nombre propio ("me llamo Kevin") no se corrige; si abre el
+      // mensaje, tampoco se sabe si lo es, y una mayuscula inicial es lo
+      // normal.
+      final capitalizada = texto[0] != texto[0].toLowerCase();
+      final corregible = !capitalizada || primera;
+      for (final normal in normalizar(texto).split(' ')) {
+        if (normal.isEmpty) continue;
+        fichas.add(
+          FichaTexto(
+            corregible ? corregir(normal, soloMinuscula: capitalizada) : normal,
+            texto,
+            m.start,
+            m.end,
+          ),
+        );
+      }
+      primera = false;
+    }
+    return fichas;
+  }
+
+  /// El texto con las faltas ya corregidas, respetando todo lo demas: para
+  /// lo que lee el texto tal cual, como las cuentas ("kuanto es 5 x 6").
+  static String textoCorregido(String original, List<FichaTexto> fichas) {
+    final salida = StringBuffer();
+    var desde = 0;
+    for (final f in fichas) {
+      if (f.inicio < desde) continue;
+      if (f.normal == normalizar(f.original)) continue;
+      salida
+        ..write(original.substring(desde, f.inicio))
+        ..write(f.normal);
+      desde = f.fin;
+    }
+    salida.write(original.substring(desde));
+    return salida.toString();
+  }
+
+  static final _soloLetras = RegExp(r'^[a-z]+$');
+
+  /// "komo" es "como", "coom" es "como", "tngo" es "tengo": la palabra
+  /// conocida a la que se parece con un solo error. Si no hay una, o hay
+  /// dos igual de buenas, se deja como esta: mejor no entender que entender
+  /// otra cosa.
+  static String corregir(String palabra, {bool soloMinuscula = false}) {
+    final largo = palabra.length;
+    if (largo < 4 || largo > 16 || !_soloLetras.hasMatch(palabra)) {
+      return palabra;
+    }
+    final conocidas = VocabularioMacias.palabras;
+    if (conocidas.contains(palabra)) return palabra;
+
+    // La k que se escribe por c o qu: "komo", "kuanto", "kiero", "publiko".
+    if (!soloMinuscula) {
+      final conC = _kPorC(palabra);
+      if (conC != palabra && conocidas.contains(conC)) return conC;
+    }
+
+    final candidatas = <String>{};
+    // Dos letras vecinas cambiadas de lugar: la falta mas comun.
+    for (var i = 0; i + 1 < largo; i++) {
+      if (palabra[i] == palabra[i + 1]) continue;
+      final c =
+          palabra.substring(0, i) +
+          palabra[i + 1] +
+          palabra[i] +
+          palabra.substring(i + 2);
+      if (conocidas.contains(c)) candidatas.add(c);
+    }
+    if (candidatas.length == 1) return candidatas.first;
+    if (candidatas.isNotEmpty) return palabra;
+
+    // Una letra de menos, de mas o equivocada: solo en palabras de 5 o mas.
+    if (largo < 5) return palabra;
+    for (var i = 0; i < largo; i++) {
+      final sin = palabra.substring(0, i) + palabra.substring(i + 1);
+      if (conocidas.contains(sin)) candidatas.add(sin);
+      for (var k = 0; k < 26; k++) {
+        final letra = String.fromCharCode(0x61 + k);
+        final con = palabra.substring(0, i) + letra + palabra.substring(i + 1);
+        if (con != palabra && conocidas.contains(con)) candidatas.add(con);
+      }
+    }
+    for (var i = 0; i <= largo; i++) {
+      for (var k = 0; k < 26; k++) {
+        final letra = String.fromCharCode(0x61 + k);
+        final con = palabra.substring(0, i) + letra + palabra.substring(i);
+        if (conocidas.contains(con)) candidatas.add(con);
+      }
+    }
+    return candidatas.length == 1 ? candidatas.first : palabra;
+  }
+
+  /// Cambia la k por c o qu: "komo" -> "como", "kiero" -> "quiero",
+  /// "publiko" -> "publico".
+  static String _kPorC(String p) {
+    if (!p.contains('k')) return p;
+    final salida = StringBuffer();
+    for (var i = 0; i < p.length; i++) {
+      final c = p[i];
+      if (c != 'k') {
+        salida.write(c);
+        continue;
+      }
+      final sigue = i + 1 < p.length ? p[i + 1] : '';
+      salida.write('eiy'.contains(sigue) && sigue != '' ? 'qu' : 'c');
+    }
+    return salida.toString();
+  }
 
   static final _palabra = RegExp(r'[\p{L}\p{N}]+', unicode: true);
 
@@ -197,6 +310,10 @@ abstract final class LenguajeMacias {
     'nose': 'no se',
     'nse': 'no se',
     'ns': 'no se',
+    'bno': 'bueno',
+    'tngo': 'tengo',
+    'ora': 'hora',
+    'stok': 'stock',
     'bs': 'bolivianos',
     // La d esta al lado de la s: "dabes hacer bife".
     'dabes': 'sabes',

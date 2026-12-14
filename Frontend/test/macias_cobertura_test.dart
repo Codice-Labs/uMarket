@@ -469,6 +469,10 @@ class Corrida {
   final categorias = <String>[];
   int mensajesBase = 0;
 
+  /// Variantes que fallan aunque el mensaje base acerto: lo que se rompe por
+  /// una falta, un saludo o un alargado.
+  final fragiles = <String>[];
+
   void _invariantes(String mensaje, String categoria, Resultado r) {
     if (_emoji.hasMatch(r.completo)) invariantes['sin_emoji']!.ver(mensaje, r);
     if (_apostar.hasMatch(LenguajeMacias.normalizar(r.completo)) ||
@@ -515,6 +519,12 @@ class Corrida {
         tiemposPorCategoria[caso.categoria]!.micros.add(rv.micros);
         tiemposTodos.micros.add(rv.micros);
         _invariantes(texto, caso.categoria, rv);
+        if (r.acierta && !rv.acierta) {
+          fragiles.add(
+            '${caso.categoria}\t$tipo\t${rv.grupo.name}\t'
+            '${rv.intencion ?? ''}\t${rv.temaId ?? ''}\t${caso.mensaje}\t$texto',
+          );
+        }
       }
     }
 
@@ -665,6 +675,10 @@ void main() {
     File(
       'build/macias_variantes_falladas.tsv',
     ).writeAsStringSync(falladas.toString());
+    File('build/macias_fragiles.tsv').writeAsStringSync(
+      'categoria\tvariante\tgrupo\tintencion\ttema\tbase\tmensaje\n'
+      '${corrida.fragiles.join('\n')}\n',
+    );
 
     _imprimir(corrida, metricas);
 

@@ -1,5 +1,6 @@
 import 'conocimiento_macias.dart';
 import 'conversacion_macias.dart';
+import 'vocabulario_macias.dart';
 
 /// Lo que MacIAs no puede o no debe hacer, dicho con honestidad.
 ///
@@ -223,5 +224,93 @@ abstract final class LimitesMacias {
       'y si es por un pedido, el chat de la app es el camino.',
       intencion: 'charla:no_se',
     );
+  }
+
+  // ============================================================ sinsentidos
+  static final _silabaRepetida = RegExp(r'^([a-z]{2,3})\1{2,}$');
+
+  static const _teclas = [
+    'asdf',
+    'sdfg',
+    'dfgh',
+    'fghj',
+    'ghjk',
+    'hjkl',
+    'qwer',
+    'wert',
+    'erty',
+    'rtyu',
+    'tyui',
+    'zxcv',
+    'xcvb',
+    'cvbn',
+  ];
+
+  static const _preguntas = {
+    'que',
+    'quien',
+    'quienes',
+    'cual',
+    'cuales',
+    'como',
+    'cuando',
+    'cuanto',
+    'cuanta',
+    'cuantos',
+    'cuantas',
+    'donde',
+    'por',
+    'para',
+  };
+
+  /// No es una palabra: letras sueltas, sin vocales, una silaba repetida
+  /// ("blablabla") o un barrido del teclado.
+  static bool _noEsPalabra(String p) {
+    if (VocabularioMacias.palabras.contains(p)) return false;
+    if (p.length <= 2) return true;
+    if (!RegExp('[aeiou]').hasMatch(p)) return true;
+    if (_silabaRepetida.hasMatch(p)) return true;
+    return _teclas.any(p.contains);
+  }
+
+  /// Teclazos, onomatopeyas y frases sin pies ni cabeza ("zapato nube
+  /// cuchara"). Se llama cuando nada de lo demas entendio el mensaje: en vez
+  /// de "no te entendi", se le sigue el juego con gracia y se ofrece lo que
+  /// si se puede. Null si parece una pregunta de verdad.
+  static RespuestaCharla? sinsentido(
+    String limpio,
+    String original,
+    ContextoMacias c,
+  ) {
+    final palabras = limpio.split(' ').where((p) => p.isNotEmpty).toList();
+    if (palabras.isEmpty || palabras.length > 9) return null;
+    if (original.contains('?') || original.contains('¿')) return null;
+    if (_preguntas.contains(palabras.first)) return null;
+    final basura = palabras.where(_noEsPalabra).length;
+    if (basura * 2 >= palabras.length) {
+      return RespuestaCharla(
+        c.alguna(const [
+          'Jaja, eso no es ni una palabra. ¿Se te cayó el teléfono?',
+          'Eso no es ni una palabra, jaja. Dime tu duda cuando quieras.',
+          'Mmm, eso me quedó en otro idioma. ¿Qué necesitas?',
+        ]),
+        intencion: 'charla:tecleo',
+      );
+    }
+    if (palabras.length >= 2) {
+      return RespuestaCharla(
+        c.alguna(const [
+          'Eso suena a verso de una canción rara. No sé qué contestarte, pero '
+              'si quieres seguimos por algo útil: la app, una materia o un '
+              'chiste.',
+          'Jaja, no sé qué hacer con esa frase, la verdad. Si me cuentas qué '
+              'buscas, te ayudo.',
+          'Ahí me perdiste: no logro conectar eso con nada que sepa. Si es '
+              'una broma, buena; si no, dímelo de otra forma.',
+        ]),
+        intencion: 'charla:sinsentido',
+      );
+    }
+    return null;
   }
 }
