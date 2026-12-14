@@ -4,6 +4,7 @@ import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../../directorio_proveedores/pantalla/pantalla_solicitudes_egresado.dart';
 import '../../herramientas_comerciales/partners/pantalla/destino_aviso_partners.dart';
+import '../../herramientas_comerciales/publicidad/pantalla/destino_aviso_publicidad.dart';
 import '../logica/controlador_notificaciones.dart';
 import '../logica/navegador_notificaciones.dart';
 import '../modelos/notificacion.dart';
@@ -37,6 +38,11 @@ class _PantallaNotificacionesState extends State<PantallaNotificaciones> {
     // Partners: el chat del acuerdo o la pestaña que le toca a esta cuenta.
     if (notificacion.esDePartners) {
       await abrirAvisoPartners(context, notificacion);
+      return;
+    }
+    // Publicidad: el detalle de la campaña del aviso.
+    if (notificacion.campanaId != null) {
+      await abrirAvisoPublicidad(context, notificacion);
       return;
     }
     // A los admins: alguien pide que verifiquen que egreso.

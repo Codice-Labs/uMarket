@@ -7,7 +7,8 @@ import '../../../../elementos_compartidos/estructuras_aplicacion/contenido_centr
 import '../../../../elementos_compartidos/interaccion/retroalimentacion_haptica.dart';
 import '../../comun/componentes_comerciales.dart';
 import '../diseno/piezas_publicidad.dart';
-import '../logica/controlador_publicidad.dart';
+import '../datos/fuente_publicidad.dart';
+import '../logica/errores_publicidad.dart';
 import '../modelos/modelos_publicidad.dart';
 
 /// Una campaña abierta: el contenido, cómo va hoy y, si terminó, qué dejó.
@@ -19,12 +20,12 @@ class PantallaDetalleCampana extends StatefulWidget {
     super.key,
   });
 
-  final ControladorPublicidad controlador;
+  final FuentePublicidad controlador;
   final String id;
   final Duration? refresco;
 
   static Route<void> ruta({
-    required ControladorPublicidad controlador,
+    required FuentePublicidad controlador,
     required String id,
   }) => MaterialPageRoute<void>(
     builder: (_) => PantallaDetalleCampana(controlador: controlador, id: id),
@@ -35,7 +36,7 @@ class PantallaDetalleCampana extends StatefulWidget {
 }
 
 class _PantallaDetalleCampanaState extends State<PantallaDetalleCampana> {
-  ControladorPublicidad get _c => widget.controlador;
+  FuentePublicidad get _c => widget.controlador;
   late final _ahora = ValueNotifier(_c.repositorio.ahora());
   Timer? _reloj;
 
@@ -77,6 +78,20 @@ class _PantallaDetalleCampanaState extends State<PantallaDetalleCampana> {
       );
     },
   );
+
+  /// Pausar o reanudar. Con el servidor puede fallar (sin red, campaña ya
+  /// terminada): se dice por qué en vez de quedarse callado.
+  Future<void> _cambiar(
+    FutureOr<void> Function() accion, {
+    String? aviso,
+  }) async {
+    try {
+      await accion();
+      if (aviso != null && mounted) mostrarAviso(context, aviso);
+    } on FalloPublicidad catch (e) {
+      if (mounted) mostrarAviso(context, e.mensaje);
+    }
+  }
 
   Widget _contenido(BuildContext context, Campana c, DateTime ahora) {
     final estado = c.estadoEn(ahora);
@@ -162,6 +177,8 @@ class _PantallaDetalleCampanaState extends State<PantallaDetalleCampana> {
                 ),
                 child: Column(
                   children: [
+                    if (c.esDeManana(ahora))
+                      _Fila('Día', nombreDia(c.dia, ahora: ahora)),
                     _Fila('Al tocarlo', c.destino.texto),
                     _Fila(
                       'Smart Timing',
@@ -179,18 +196,22 @@ class _PantallaDetalleCampanaState extends State<PantallaDetalleCampana> {
                     icono: Icons.play_arrow_rounded,
                     alTocar: () {
                       RetroalimentacionHaptica.accion();
-                      _c.reanudar(c.id);
+                      unawaited(_cambiar(() => _c.reanudar(c.id)));
                     },
                   )
                 else
                   OutlinedButton.icon(
                     onPressed: () {
                       RetroalimentacionHaptica.accion();
-                      _c.pausar(c.id);
-                      mostrarAviso(
-                        context,
-                        'Pausado. Las horas que no circulen hoy no se '
-                        'recuperan mañana.',
+                      unawaited(
+                        _cambiar(
+                          () => _c.pausar(c.id),
+                          aviso: c.esDeManana(ahora)
+                              ? 'Pausado. Las horas que no circulen ese día '
+                                    'no se recuperan.'
+                              : 'Pausado. Las horas que no circulen hoy no se '
+                                    'recuperan mañana.',
+                        ),
                       );
                     },
                     style: OutlinedButton.styleFrom(
@@ -219,10 +240,13 @@ class _Hoy extends StatelessWidget {
   Widget build(BuildContext context) {
     final actual = campana.franjaActual(ahora);
     final proxima = campana.proximaFranja(ahora);
+    final manana = campana.esDeManana(ahora) ? ' mañana' : '';
     final titulo = actual != null
         ? 'Circula hasta las ${horaTexto(actual + 1)}'
         : proxima != null
-        ? (campana.pausada ? 'En pausa' : 'Empieza a las ${horaTexto(proxima)}')
+        ? (campana.pausada
+              ? 'En pausa'
+              : 'Empieza$manana a las ${horaTexto(proxima)}')
         : 'Sin horas pendientes hoy';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,9 +357,9 @@ class _Fila extends StatelessWidget {
 class PantallaResultadosAnuncios extends StatelessWidget {
   const PantallaResultadosAnuncios({required this.controlador, super.key});
 
-  final ControladorPublicidad controlador;
+  final FuentePublicidad controlador;
 
-  static Route<void> ruta(ControladorPublicidad controlador) =>
+  static Route<void> ruta(FuentePublicidad controlador) =>
       MaterialPageRoute<void>(
         builder: (_) => PantallaResultadosAnuncios(controlador: controlador),
       );

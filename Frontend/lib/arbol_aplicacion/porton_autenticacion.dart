@@ -9,6 +9,7 @@ import '../funcionalidades/acceso_upsa/arbol/arbol_acceso_upsa.dart';
 import '../funcionalidades/carrito_compras/logica/controlador_carrito_compras.dart';
 import '../funcionalidades/favoritos/logica/controlador_favoritos.dart';
 import '../funcionalidades/herramientas_comerciales/partners/partners_compartido.dart';
+import '../funcionalidades/herramientas_comerciales/publicidad/publicidad_compartida.dart';
 import '../funcionalidades/inicio_marketplace/logica/ubicacion_comprador.dart';
 import '../funcionalidades/inicio_marketplace/pantalla/pantalla_esqueleto_inicio_marketplace.dart';
 import '../funcionalidades/notificaciones/datos/servicio_push.dart';
@@ -75,6 +76,9 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
     PartnersCompartido.alCambiarSesion(
       Supabase.instance.client.auth.currentUser?.id,
     );
+    PublicidadCompartida.alCambiarSesion(
+      Supabase.instance.client.auth.currentUser?.id,
+    );
     _suscripcion = Supabase.instance.client.auth.onAuthStateChange.listen((
       evento,
     ) {
@@ -86,10 +90,12 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
         ControladorCarritoCompras.instancia.vaciar();
         ControladorNotificaciones.instancia.limpiar();
         PartnersCompartido.alCerrarSesion();
+        PublicidadCompartida.alCerrarSesion();
         _estadoPerfil = null;
       } else {
         // Entró otra cuenta sin cerrar la anterior: sus datos no se quedan.
         PartnersCompartido.alCambiarSesion(evento.session?.user.id);
+        PublicidadCompartida.alCambiarSesion(evento.session?.user.id);
       }
       setState(() {});
     });

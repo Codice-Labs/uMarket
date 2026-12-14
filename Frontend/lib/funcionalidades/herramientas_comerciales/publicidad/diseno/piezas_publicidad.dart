@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../configuracion_aplicacion/configuracion_tema.dart';
@@ -56,6 +58,17 @@ class VistaContenido extends StatelessWidget {
         asset,
         fit: BoxFit.cover,
         cacheWidth: ancho,
+        errorBuilder: (_, _, _) => archivo,
+      ),
+      // Lo ya subido al servidor: se baja una vez (queda en disco) y se
+      // decodifica al ancho con que se ve. En la web no se achica al
+      // decodificar (el navegador ya lo hace bien y sin dentar el texto).
+      ContenidoAnuncio(:final url?) when !contenido.esVideo => Image(
+        image: kIsWeb
+            ? NetworkImage(url)
+            : ResizeImage(CachedNetworkImageProvider(url), width: ancho),
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
         errorBuilder: (_, _, _) => archivo,
       ),
       _ => archivo,
@@ -132,7 +145,7 @@ class RelojFranja extends StatelessWidget {
       EstadoCampana.circulando => ('${restante!.inMinutes + 1}', 'min'),
       EstadoCampana.esperando => (
         horaTexto(campana.proximaFranja(ahora) ?? campana.franjas.first),
-        'empieza',
+        campana.esDeManana(ahora) ? 'mañana' : 'empieza',
       ),
       EstadoCampana.pausada => ('', ''),
       EstadoCampana.finalizada => ('', ''),
@@ -141,7 +154,8 @@ class RelojFranja extends StatelessWidget {
       label: switch (estado) {
         EstadoCampana.circulando =>
           'Quedan ${restante!.inMinutes + 1} minutos de esta hora',
-        EstadoCampana.esperando => 'Empieza a las $arriba',
+        EstadoCampana.esperando =>
+          'Empieza${campana.esDeManana(ahora) ? ' mañana' : ''} a las $arriba',
         _ => estado.etiqueta,
       },
       excludeSemantics: true,
@@ -321,14 +335,16 @@ class TarjetaAnuncio extends StatelessWidget {
     final color = colorEstadoCampana(context, estado);
     final actual = campana.franjaActual(ahora);
     final proxima = campana.proximaFranja(ahora);
+    // Una campaña de mañana lo dice: "Empieza mañana a las 08:00".
+    final manana = campana.esDeManana(ahora) ? ' mañana' : '';
     final linea = switch (estado) {
       EstadoCampana.circulando =>
         'Termina a las ${horaTexto(actual! + 1)}'
             '${proxima != null ? '. Vuelve a las ${horaTexto(proxima)}' : ''}',
-      EstadoCampana.esperando => 'Empieza a las ${horaTexto(proxima!)}',
+      EstadoCampana.esperando => 'Empieza$manana a las ${horaTexto(proxima!)}',
       EstadoCampana.pausada =>
         proxima != null
-            ? 'Al reanudar, sigue a las ${horaTexto(proxima)}'
+            ? 'Al reanudar, sigue$manana a las ${horaTexto(proxima)}'
             : 'Sin horas pendientes hoy',
       EstadoCampana.finalizada => 'Terminó',
     };
@@ -374,7 +390,19 @@ class TarjetaAnuncio extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: PastillaTexto(estado.etiqueta, color: color),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PastillaTexto(estado.etiqueta, color: color),
+                            if (manana.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              PastillaTexto(
+                                'Mañana',
+                                color: context.colorTextoSuave,
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -401,179 +429,4 @@ class TarjetaAnuncio extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Elegir un paquete y recargar. En la vista previa no cobra nada: suma los
-/// créditos y lo dice.
-Future<PaqueteCreditos?> elegirRecarga(
-  BuildContext context,
-  List<PaqueteCreditos> paquetes,
-) => showModalBottomSheet<PaqueteCreditos>(
-  context: context,
-  useSafeArea: true,
-  showDragHandle: true,
-  isScrollControlled: true,
-  backgroundColor: context.colorTarjeta(ConfiguracionTema.fondo),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-  ),
-  builder: (_) => _HojaRecarga(paquetes),
-);
-
-class _HojaRecarga extends StatefulWidget {
-  const _HojaRecarga(this.paquetes);
-
-  final List<PaqueteCreditos> paquetes;
-
-  @override
-  State<_HojaRecarga> createState() => _HojaRecargaState();
-}
-
-class _HojaRecargaState extends State<_HojaRecarga> {
-  late int _elegido = widget.paquetes
-      .indexWhere((p) => p.recomendado)
-      .clamp(0, widget.paquetes.length - 1);
-
-  @override
-  Widget build(BuildContext context) {
-    final elegido = widget.paquetes[_elegido];
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        16 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Recargar créditos',
-            style: TextStyle(
-              color: context.colorTexto,
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Una hora de publicidad cuesta 10 créditos.',
-            style: TextStyle(color: context.colorTextoSuave, fontSize: 13.5),
-          ),
-          const SizedBox(height: 16),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, p) in widget.paquetes.indexed) ...[
-                  if (i > 0) const SizedBox(width: 10),
-                  Expanded(
-                    child: _Paquete(
-                      paquete: p,
-                      elegido: i == _elegido,
-                      alTocar: () {
-                        RetroalimentacionHaptica.seleccion();
-                        setState(() => _elegido = i);
-                      },
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          BotonPrincipalAncho(
-            texto:
-                'Recargar ${formatoMiles(elegido.total)} créditos por '
-                '${formatoBs(elegido.precioBs)}',
-            alTocar: () => Navigator.of(context).pop(elegido),
-          ),
-          const SizedBox(height: 10),
-          const Center(
-            child: AvisoDatosEjemplo(texto: 'Vista previa: no se cobra nada'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Paquete extends StatelessWidget {
-  const _Paquete({
-    required this.paquete,
-    required this.elegido,
-    required this.alTocar,
-  });
-
-  final PaqueteCreditos paquete;
-  final bool elegido;
-  final VoidCallback alTocar;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    selected: elegido,
-    button: true,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      decoration: BoxDecoration(
-        color: context.colorTarjeta(),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: elegido ? context.colorTexto : Colors.transparent,
-          width: 2,
-        ),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: alTocar,
-          borderRadius: BorderRadius.circular(18),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 20,
-                  child: paquete.recomendado
-                      ? PastillaTexto('Popular', color: colorAtencion(context))
-                      : null,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  formatoMiles(paquete.creditos),
-                  style: TextStyle(
-                    color: context.colorTexto,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                if (paquete.regalo > 0)
-                  Text(
-                    '+${paquete.regalo} de regalo',
-                    style: TextStyle(
-                      color: colorExito(context),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                const Spacer(),
-                const SizedBox(height: 10),
-                Text(
-                  formatoBs(paquete.precioBs),
-                  style: TextStyle(
-                    color: context.colorTextoSuave,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

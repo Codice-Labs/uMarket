@@ -25,6 +25,14 @@ abstract interface class RepositorioPublicidad {
   /// con espacio publicitario libre.
   List<int> horasLibresHoy({ProductoInventario? producto});
 
+  /// Las horas libres del [dia] elegido. Hoy es lo mismo que
+  /// [horasLibresHoy]; mañana vale todo el horario (desde la apertura) salvo
+  /// lo que ya está lleno o ya contrató este local.
+  List<int> horasLibresEn(DiaCampana dia, {ProductoInventario? producto});
+
+  /// El día de mañana (sin hora) en la hora de La Paz.
+  DateTime manana();
+
   /// Smart Timing: las [cantidad] mejores horas de [libres] para lo
   /// anunciado, ordenadas por hora. Si no alcanzan, devuelve menos.
   List<FranjaHoraria> mejoresHoras({

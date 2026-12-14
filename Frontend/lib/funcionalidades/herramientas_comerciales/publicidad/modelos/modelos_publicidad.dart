@@ -11,9 +11,15 @@ class ContenidoAnuncio {
     this.bytes,
     this.asset,
     this.esVideo = false,
+    this.url,
+    this.ruta,
   });
 
   final String nombreArchivo;
+
+  /// Con backend: la dirección pública de lo ya subido y su ruta en Storage.
+  final String? url;
+  final String? ruta;
 
   /// Solo en fotos: un video no se carga entero en memoria.
   final Uint8List? bytes;
@@ -162,6 +168,8 @@ class Campana {
     required this.costo,
     this.pausada = false,
     this.resultados = ResultadosCampana.vacios,
+    this.formato = 'directa',
+    this.detalles = const {},
   });
 
   final String id;
@@ -184,9 +192,24 @@ class Campana {
   final bool pausada;
   final ResultadosCampana resultados;
 
+  /// Con backend: el formato del anuncio y los datos propios de cada uno.
+  final String formato;
+  final Map<String, dynamic> detalles;
+
   int get horasContratadas => franjas.length;
 
   DateTime inicioDe(int hora) => DateTime(dia.year, dia.month, dia.day, hora);
+
+  /// Cuántos días faltan para el día de la campaña según [ahora] (la hora de
+  /// pared de La Paz): 0 hoy, 1 mañana.
+  int diasDesde(DateTime ahora) => DateTime.utc(
+    dia.year,
+    dia.month,
+    dia.day,
+  ).difference(DateTime.utc(ahora.year, ahora.month, ahora.day)).inDays;
+
+  /// Si es una campaña de mañana (todavía no es su día).
+  bool esDeManana(DateTime ahora) => diasDesde(ahora) >= 1;
 
   /// La hora que está circulando ahora, si hay una.
   int? franjaActual(DateTime ahora) {
@@ -236,12 +259,27 @@ class Campana {
     costo: costo,
     pausada: pausada,
     resultados: resultados,
+    formato: formato,
+    detalles: detalles,
   );
+}
+
+/// El día para el que se programa: hoy, o mañana cuando de noche ya no
+/// quedan horas de hoy. Solo valen esos dos.
+enum DiaCampana {
+  hoy('Hoy'),
+  manana('Mañana');
+
+  const DiaCampana(this.etiqueta);
+  final String etiqueta;
 }
 
 /// Lo que se va armando en el flujo de creación.
 class BorradorCampana {
   ContenidoAnuncio? contenido;
+
+  /// El día de la campaña: hoy salvo que la persona elija mañana.
+  DiaCampana dia = DiaCampana.hoy;
   String anunciado = '';
   Clasificacion? clasificacion;
 
@@ -252,6 +290,11 @@ class BorradorCampana {
 
   /// Las que eligió Smart Timing.
   List<FranjaHoraria> franjas = const [];
+
+  /// Con backend: identifica este intento de programar. Se crea la primera
+  /// vez y no cambia mientras dure el flujo, así un reintento no cobra dos
+  /// veces.
+  String? clave;
 }
 
 /// Una hora elegida por Smart Timing, con su porqué.
@@ -309,7 +352,11 @@ class MovimientoCredito {
     required this.concepto,
     required this.cantidad,
     required this.fecha,
+    this.tipo,
   });
+
+  /// Con backend: 'bienvenida', 'campana', 'recarga'... Solo informativo.
+  final String? tipo;
 
   final String concepto;
 

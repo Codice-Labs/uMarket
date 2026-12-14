@@ -12,6 +12,7 @@ class Notificacion {
     this.localId,
     this.productoId,
     this.acuerdoId,
+    this.campanaId,
     this.leidaEn,
     this.abrirSimulada,
   });
@@ -26,6 +27,7 @@ class Notificacion {
     localId: fila['store_id'] as String?,
     productoId: fila['product_id'] as String?,
     acuerdoId: fila['acuerdo_id'] as String?,
+    campanaId: fila['campana_id'] as String?,
     leidaEn: fila['read_at'] == null
         ? null
         : DateTime.parse(fila['read_at'] as String),
@@ -48,6 +50,10 @@ class Notificacion {
   /// un mensaje antes de que hubiera acuerdo) se busca en la bandeja.
   final String? acuerdoId;
 
+  /// La campaña de Publicidad de la que habla el aviso (`campana_id`). Los
+  /// avisos `anuncio_*` abren su detalle.
+  final String? campanaId;
+
   final DateTime? leidaEn;
 
   /// Solo en los avisos de vista previa (Publicidad y Partners), que viven
@@ -66,12 +72,16 @@ class Notificacion {
     localId: localId,
     productoId: productoId,
     acuerdoId: acuerdoId,
+    campanaId: campanaId,
     leidaEn: cuando,
     abrirSimulada: abrirSimulada,
   );
 
   /// Los avisos de Partners (invitación, respuesta, jornada, mensaje).
   bool get esDePartners => tipo.startsWith('partners_');
+
+  /// Los avisos de Publicidad (por empezar, empezó, resultados).
+  bool get esDePublicidad => tipo.startsWith('anuncio_');
 
   /// Si hay algo que abrir al tocarla.
   bool get llevaAAlgunSitio =>
@@ -80,6 +90,7 @@ class Notificacion {
       productoId != null ||
       acuerdoId != null ||
       esDePartners ||
+      campanaId != null ||
       abrirSimulada != null ||
       tipo == 'egresado_por_verificar';
 

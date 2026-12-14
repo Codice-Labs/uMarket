@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../configuracion_aplicacion/configuracion_tema.dart';
@@ -6,8 +8,11 @@ import '../../../../elementos_compartidos/interaccion/retroalimentacion_haptica.
 import '../../comun/componentes_comerciales.dart';
 import '../datos/selector_contenido.dart';
 import '../diseno/piezas_publicidad.dart';
-import '../logica/controlador_publicidad.dart';
+import '../logica/controlador_publicidad_servidor.dart';
+import '../logica/errores_publicidad.dart';
+import '../datos/fuente_publicidad.dart';
 import '../modelos/modelos_publicidad.dart';
+import 'hoja_pedir_creditos.dart';
 
 /// Crear una publicidad, un paso por pantalla:
 ///
@@ -24,14 +29,14 @@ class FlujoCrearCampana extends StatefulWidget {
     super.key,
   });
 
-  final ControladorPublicidad controlador;
+  final FuentePublicidad controlador;
 
   /// Lo que se eligió en la galería antes de abrir el flujo.
   final ContenidoAnuncio contenido;
   final SelectorContenido selector;
 
   static Route<Campana> ruta({
-    required ControladorPublicidad controlador,
+    required FuentePublicidad controlador,
     required ContenidoAnuncio contenido,
     SelectorContenido selector = const SelectorContenidoGaleria(),
   }) => MaterialPageRoute<Campana>(
@@ -67,12 +72,17 @@ class _FlujoCrearCampanaState extends State<FlujoCrearCampana> {
   var _haciaAdelante = true;
   Campana? _creada;
 
-  ControladorPublicidad get _c => widget.controlador;
+  FuentePublicidad get _c => widget.controlador;
   int get _costo => _c.costoDe(_borrador.horas);
   List<int> get _libres => _c.horasLibres(_borrador);
 
   @override
   void dispose() {
+    // Se cierra sin campaña: la foto subida en un intento rechazado se borra
+    // (si quedó en duda por la red, no: pudo haberse programado).
+    if (_creada == null && _c is ControladorPublicidadServidor) {
+      unawaited((_c as ControladorPublicidadServidor).descartarMedioSubido());
+    }
     _nombre.dispose();
     _enlace.dispose();
     super.dispose();
@@ -90,7 +100,7 @@ class _FlujoCrearCampanaState extends State<FlujoCrearCampana> {
     _Paso.horario =>
       _borrador.franjas.isNotEmpty &&
           _borrador.franjas.length == _borrador.horas,
-    _Paso.confirmar => _nombre.text.trim().isNotEmpty,
+    _Paso.confirmar => _nombre.text.trim().isNotEmpty && !_programando,
   };
 
   void _ir(_Paso paso) {
@@ -106,17 +116,24 @@ class _FlujoCrearCampanaState extends State<FlujoCrearCampana> {
     RetroalimentacionHaptica.seleccion();
     switch (_paso) {
       case _Paso.destino:
+        // De noche hoy ya no tiene horas: se entra sugiriendo mañana en vez
+        // de dejar a la persona en un callejón sin salida.
+        if (_borrador.dia == DiaCampana.hoy &&
+            _libresDe(DiaCampana.hoy).isEmpty &&
+            _c.permiteManana &&
+            _libresDe(DiaCampana.manana).isNotEmpty) {
+          _borrador.dia = DiaCampana.manana;
+        }
         // Si el producto vende menos horas, la duración se ajusta.
-        final libres = _libres.length;
-        if (_borrador.horas > libres) _borrador.horas = libres;
-        if (_borrador.horas == 0 && libres > 0) _borrador.horas = 1;
+        _ajustarHoras();
       case _Paso.duracion:
         final pedidas = _borrador.horas;
         _c.asignarHoras(_borrador);
         if (_borrador.horas < pedidas) {
+          final dia = _borrador.dia == DiaCampana.hoy ? 'Hoy' : 'Mañana';
           mostrarAviso(
             context,
-            'Hoy solo quedan ${_borrador.horas} horas buenas. Ajustamos la '
+            '$dia solo quedan ${_borrador.horas} horas buenas. Ajustamos la '
             'duración y el costo.',
           );
         }
@@ -125,15 +142,64 @@ class _FlujoCrearCampanaState extends State<FlujoCrearCampana> {
           _nombre.text = 'Anuncio de ${_borrador.anunciado.trim()}';
         }
       case _Paso.confirmar:
-        return _programar();
+        unawaited(_programar());
+        return;
       case _Paso.contenido || _Paso.anuncio:
         break;
     }
     _ir(_Paso.values[_paso.index + 1]);
   }
 
-  void _programar() {
-    final creada = _c.programar(_borrador, nombre: _nombre.text.trim());
+  /// Las horas libres de un día, sin cambiar el día elegido del borrador.
+  List<int> _libresDe(DiaCampana dia) {
+    final elegido = _borrador.dia;
+    _borrador.dia = dia;
+    try {
+      return _c.horasLibres(_borrador);
+    } finally {
+      _borrador.dia = elegido;
+    }
+  }
+
+  /// La duración nunca pasa de las horas libres del día elegido.
+  void _ajustarHoras() {
+    final libres = _libres.length;
+    if (_borrador.horas > libres) _borrador.horas = libres;
+    if (_borrador.horas == 0 && libres > 0) _borrador.horas = 1;
+  }
+
+  /// Cambia entre hoy y mañana: ajusta la duración y vuelve a elegir las
+  /// horas de Smart Timing para el día nuevo.
+  void _cambiarDia(DiaCampana dia) {
+    if (_borrador.dia == dia) return;
+    setState(() {
+      _borrador.dia = dia;
+      _ajustarHoras();
+      _borrador.franjas = const [];
+      if (_borrador.horas > 0) _c.asignarHoras(_borrador);
+    });
+  }
+
+  var _programando = false;
+
+  /// Programa la campaña. Con el servidor un rechazo (hora llena, precio
+  /// cambiado, sin saldo) lanza [FalloPublicidad]: se dice por qué y se lleva
+  /// al paso que hay que corregir. La misma clave se reusa en los reintentos,
+  /// así que tocar de nuevo nunca cobra dos veces.
+  Future<void> _programar() async {
+    if (_programando) return;
+    setState(() => _programando = true);
+    final Campana? creada;
+    try {
+      creada = await _c.programar(_borrador, nombre: _nombre.text.trim());
+    } on FalloPublicidad catch (e) {
+      if (!mounted) return;
+      setState(() => _programando = false);
+      _alRechazar(e);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _programando = false);
     if (creada == null) {
       mostrarAviso(
         context,
@@ -144,6 +210,36 @@ class _FlujoCrearCampanaState extends State<FlujoCrearCampana> {
     }
     RetroalimentacionHaptica.exito();
     setState(() => _creada = creada);
+    if (_c case final ControladorPublicidadServidor s
+        when s.avisoDeProgramar != null) {
+      mostrarAviso(context, s.avisoDeProgramar!);
+    }
+  }
+
+  /// El paso al que lleva cada rechazo del servidor (null: se queda).
+  static _Paso? _pasoPara(ProblemaPublicidad p) => switch (p) {
+    ProblemaPublicidad.horaLlena ||
+    ProblemaPublicidad.horaYaContratada ||
+    ProblemaPublicidad.horaPasada ||
+    ProblemaPublicidad.fueraDeHorario => _Paso.horario,
+    ProblemaPublicidad.enlaceInvalido ||
+    ProblemaPublicidad.productoNoDisponible => _Paso.destino,
+    ProblemaPublicidad.categoriaInvalida ||
+    ProblemaPublicidad.contenidoNoPermitido ||
+    ProblemaPublicidad.anunciadoInvalido => _Paso.anuncio,
+    ProblemaPublicidad.saldoInsuficiente ||
+    ProblemaPublicidad.diaInvalido => _Paso.duracion,
+    ProblemaPublicidad.medioInvalido ||
+    ProblemaPublicidad.fotoPesada ||
+    ProblemaPublicidad.fotoTipo => _Paso.contenido,
+    _ => null,
+  };
+
+  void _alRechazar(FalloPublicidad e) {
+    mostrarAviso(context, e.mensaje);
+    // Las horas se reasignaron: si ya no queda ninguna, la duración se ajustó.
+    final paso = _pasoPara(e.problema);
+    if (paso != null && paso != _paso) _ir(paso);
   }
 
   void _atras() {
@@ -162,7 +258,12 @@ class _FlujoCrearCampanaState extends State<FlujoCrearCampana> {
 
   @override
   Widget build(BuildContext context) {
-    if (_creada case final creada?) return _Listo(campana: creada);
+    if (_creada case final creada?) {
+      return _Listo(
+        campana: creada,
+        esManana: creada.esDeManana(_c.repositorio.ahora()),
+      );
+    }
     return PopScope(
       canPop: _paso == _Paso.contenido,
       onPopInvokedWithResult: (salio, _) {
@@ -228,6 +329,7 @@ class _FlujoCrearCampanaState extends State<FlujoCrearCampana> {
     _Paso.contenido => _PasoContenido(
       contenido: _borrador.contenido!,
       alCambiar: _cambiarContenido,
+      conProporcionBanner: !_c.repositorio.esSimulado,
     ),
     _Paso.anuncio => _PasoAnuncio(
       borrador: _borrador,
@@ -238,24 +340,30 @@ class _FlujoCrearCampanaState extends State<FlujoCrearCampana> {
       borrador: _borrador,
       enlace: _enlace,
       inventario: _c.repositorio.inventario(),
+      conHorario: _c.repositorio.esSimulado,
       alCambiar: () => setState(() {}),
     ),
     _Paso.duracion => _PasoDuracion(
+      dia: _borrador.dia,
+      alCambiarDia: _cambiarDia,
+      ofreceManana: _c.permiteManana,
+      libresHoy: _libresDe(DiaCampana.hoy),
+      libresManana: _libresDe(DiaCampana.manana),
       horas: _borrador.horas,
       maximo: _libres.length,
       saldo: _c.saldo,
       costoDe: _c.costoDe,
       alCambiar: (h) => setState(() => _borrador.horas = h),
-      alRecargar: () async {
-        final paquete = await elegirRecarga(context, _c.repositorio.paquetes());
-        if (paquete == null) return;
-        _c.recargarSimulado(paquete);
+      esSimulado: _c.repositorio.esSimulado,
+      alPedirCreditos: () async {
+        await mostrarHojaPedirCreditos(context, _c);
         if (mounted) setState(() {});
       },
     ),
     _Paso.horario => _PasoHorario(borrador: _borrador),
     _Paso.confirmar => _PasoConfirmar(
       borrador: _borrador,
+      manana: _c.manana,
       nombre: _nombre,
       costo: _costo,
       saldo: _c.saldo,
@@ -263,6 +371,14 @@ class _FlujoCrearCampanaState extends State<FlujoCrearCampana> {
     ),
   };
 }
+
+/// El tope de letras se aplica, pero sin el contador de abajo.
+Widget? _sinContador(
+  BuildContext context, {
+  required int currentLength,
+  required bool isFocused,
+  required int? maxLength,
+}) => null;
 
 // ------------------------------------------------------------ Marco
 
@@ -465,9 +581,16 @@ class _Opcion extends StatelessWidget {
 // ------------------------------------------------------------ 1 · Contenido
 
 class _PasoContenido extends StatelessWidget {
-  const _PasoContenido({required this.contenido, required this.alCambiar});
+  const _PasoContenido({
+    required this.contenido,
+    required this.alCambiar,
+    required this.conProporcionBanner,
+  });
 
   final ContenidoAnuncio contenido;
+
+  /// Con el servidor la vista previa tiene la forma del banner de Inicio.
+  final bool conProporcionBanner;
   final VoidCallback alCambiar;
 
   @override
@@ -479,7 +602,9 @@ class _PasoContenido extends StatelessWidget {
         builder: (context, limites) => VistaContenido(
           contenido: contenido,
           tamano: limites.maxWidth,
-          alto: (limites.maxWidth * .8).clamp(200, 360).toDouble(),
+          alto: conProporcionBanner
+              ? limites.maxWidth / 1.68
+              : (limites.maxWidth * .8).clamp(200, 360).toDouble(),
           radio: 26,
         ),
       ),
@@ -522,7 +647,7 @@ class _PasoAnuncio extends StatefulWidget {
   });
 
   final BorradorCampana borrador;
-  final ControladorPublicidad controlador;
+  final FuentePublicidad controlador;
   final VoidCallback alCambiar;
 
   @override
@@ -576,6 +701,8 @@ class _PasoAnuncioState extends State<_PasoAnuncio> {
             focusNode: foco,
             autofocus: _b.anunciado.isEmpty,
             textCapitalization: TextCapitalization.sentences,
+            maxLength: 80,
+            buildCounter: _sinContador,
             onChanged: _escribir,
             onSubmitted: (_) => alEnviar(),
             decoration: const InputDecoration(
@@ -694,11 +821,15 @@ class _PasoDestino extends StatelessWidget {
     required this.enlace,
     required this.inventario,
     required this.alCambiar,
+    required this.conHorario,
   });
 
   final BorradorCampana borrador;
   final TextEditingController enlace;
   final List<ProductoInventario> inventario;
+
+  /// Solo la simulación sabe a qué horas se vende cada producto.
+  final bool conHorario;
   final VoidCallback alCambiar;
 
   @override
@@ -778,14 +909,15 @@ class _PasoDestino extends StatelessWidget {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              Text(
-                                'Se vende de ${horaTexto(p.horaApertura)} a '
-                                '${horaTexto(p.horaCierre)}',
-                                style: TextStyle(
-                                  color: context.colorTextoSuave,
-                                  fontSize: 12.5,
+                              if (conHorario)
+                                Text(
+                                  'Se vende de ${horaTexto(p.horaApertura)} a '
+                                  '${horaTexto(p.horaCierre)}',
+                                  style: TextStyle(
+                                    color: context.colorTextoSuave,
+                                    fontSize: 12.5,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),
@@ -832,32 +964,75 @@ class _PasoDestino extends StatelessWidget {
 
 class _PasoDuracion extends StatelessWidget {
   const _PasoDuracion({
+    required this.dia,
+    required this.alCambiarDia,
+    required this.ofreceManana,
+    required this.libresHoy,
+    required this.libresManana,
     required this.horas,
     required this.maximo,
     required this.saldo,
     required this.costoDe,
     required this.alCambiar,
-    required this.alRecargar,
+    required this.alPedirCreditos,
+    required this.esSimulado,
   });
+
+  /// El día elegido y cómo cambiarlo. [ofreceManana] es falso si el servidor
+  /// todavía no sabe programar para mañana: entonces solo hay hoy.
+  final DiaCampana dia;
+  final ValueChanged<DiaCampana> alCambiarDia;
+  final bool ofreceManana;
+
+  /// Las horas libres de cada día, para decir cuántas quedan.
+  final List<int> libresHoy;
+  final List<int> libresManana;
 
   final int horas;
 
-  /// Las horas que todavía se pueden contratar hoy.
+  /// Las horas que todavía se pueden contratar en el día elegido.
   final int maximo;
   final int saldo;
   final int Function(int) costoDe;
   final ValueChanged<int> alCambiar;
-  final VoidCallback alRecargar;
+  final VoidCallback alPedirCreditos;
+
+  /// Los precios de la simulación no son los reales: solo ahí se avisa.
+  final bool esSimulado;
 
   @override
   Widget build(BuildContext context) {
+    final esHoy = dia == DiaCampana.hoy;
+    final palabraDia = esHoy ? 'hoy' : 'mañana';
+    // Hoy sin horas pero mañana sí: se dice y se deja elegir mañana.
+    final sugerirManana =
+        ofreceManana && libresHoy.isEmpty && libresManana.isNotEmpty;
+    final selector = ofreceManana
+        ? _SelectorDia(
+            dia: dia,
+            libresHoy: libresHoy.length,
+            libresManana: libresManana.length,
+            alCambiar: (d) {
+              RetroalimentacionHaptica.seleccion();
+              alCambiarDia(d);
+            },
+          )
+        : null;
     if (maximo == 0) {
-      return const _MarcoPaso(
-        titulo: 'Hoy ya no quedan horas',
-        ayuda:
-            'La publicidad se contrata por horas del mismo día y las de hoy '
-            'ya pasaron o están ocupadas. Vuelve mañana temprano.',
-        children: [],
+      return _MarcoPaso(
+        titulo: esHoy ? 'Hoy ya no quedan horas' : 'Mañana ya no quedan horas',
+        ayuda: sugerirManana
+            ? 'Hoy ya no quedan horas. Programa para mañana desde las '
+                  '${libresManana.first}:00.'
+            : esHoy
+            ? ofreceManana
+                  ? 'Las horas de hoy ya pasaron o están ocupadas, y las de '
+                        'mañana también.'
+                  : 'La publicidad se contrata por horas del mismo día y las '
+                        'de hoy ya pasaron o están ocupadas. Vuelve mañana '
+                        'temprano.'
+            : 'Las horas de mañana ya están ocupadas. Prueba con otro día.',
+        children: [?selector],
       );
     }
     final costo = costoDe(horas);
@@ -868,12 +1043,30 @@ class _PasoDuracion extends StatelessWidget {
     }
 
     return _MarcoPaso(
-      titulo: '¿Cuántas horas hoy?',
-      ayuda:
-          'Hoy puedes contratar hasta $maximo '
-          '${maximo == 1 ? 'hora' : 'horas'}. Lo que no circule hoy no pasa '
-          'a mañana.',
+      titulo: '¿Cuántas horas $palabraDia?',
+      ayuda: esHoy
+          ? 'Hoy puedes contratar hasta $maximo '
+                '${maximo == 1 ? 'hora' : 'horas'}. Lo que no circule hoy no '
+                'pasa a mañana.'
+          : 'Mañana puedes contratar hasta $maximo '
+                '${maximo == 1 ? 'hora' : 'horas'}, desde las '
+                '${libresManana.first}:00. Los créditos se cobran al '
+                'programar.',
       children: [
+        ?selector,
+        if (sugerirManana) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Hoy ya no quedan horas. Programa para mañana desde las '
+            '${libresManana.first}:00.',
+            style: TextStyle(
+              color: context.colorTextoSuave,
+              fontSize: 13,
+              height: 1.35,
+            ),
+          ),
+        ],
+        if (selector != null) const SizedBox(height: 12),
         PanelComercial(
           padding: const EdgeInsets.fromLTRB(12, 20, 12, 18),
           child: Column(
@@ -1000,22 +1193,82 @@ class _PasoDuracion extends StatelessWidget {
               if (!alcanza) ...[
                 const SizedBox(height: 10),
                 FilledButton.tonal(
-                  onPressed: alRecargar,
-                  child: const Text('Recargar créditos'),
+                  onPressed: alPedirCreditos,
+                  child: const Text('Pedir créditos'),
                 ),
               ],
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Precios de prueba: todavía no son las tarifas reales.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: context.colorTextoSuave, fontSize: 12),
-        ),
+        if (esSimulado) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Precios de prueba: todavía no son las tarifas reales.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.colorTextoSuave, fontSize: 12),
+          ),
+        ],
       ],
     );
   }
+}
+
+/// "Hoy / Mañana": para qué día se programa. Cada opción dice cuántas horas
+/// quedan.
+class _SelectorDia extends StatelessWidget {
+  const _SelectorDia({
+    required this.dia,
+    required this.libresHoy,
+    required this.libresManana,
+    required this.alCambiar,
+  });
+
+  final DiaCampana dia;
+  final int libresHoy;
+  final int libresManana;
+  final ValueChanged<DiaCampana> alCambiar;
+
+  static String _libres(int n) => switch (n) {
+    0 => 'Sin horas',
+    1 => '1 hora libre',
+    _ => '$n horas libres',
+  };
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final (i, d) in DiaCampana.values.indexed) ...[
+        if (i > 0) const SizedBox(width: 8),
+        Expanded(
+          child: _Opcion(
+            elegida: dia == d,
+            alTocar: () => alCambiar(d),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  d.etiqueta,
+                  style: TextStyle(
+                    color: context.colorTexto,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  _libres(d == DiaCampana.hoy ? libresHoy : libresManana),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.colorTextoSuave,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
 }
 
 // ------------------------------------------------------------ 5 · Horario
@@ -1030,7 +1283,9 @@ class _PasoHorario extends StatelessWidget {
     final franjas = borrador.franjas;
     final motivos = {for (final f in franjas) f.motivo}.toList();
     return _MarcoPaso(
-      titulo: 'Tus horas de hoy',
+      titulo: borrador.dia == DiaCampana.hoy
+          ? 'Tus horas de hoy'
+          : 'Tus horas de mañana',
       ayuda:
           'Smart Timing eligió las horas en que más gente busca '
           '${borrador.anunciado.trim().toLowerCase()}. No tienes que marcar '
@@ -1102,6 +1357,7 @@ class _PasoHorario extends StatelessWidget {
 class _PasoConfirmar extends StatelessWidget {
   const _PasoConfirmar({
     required this.borrador,
+    required this.manana,
     required this.nombre,
     required this.costo,
     required this.saldo,
@@ -1109,6 +1365,9 @@ class _PasoConfirmar extends StatelessWidget {
   });
 
   final BorradorCampana borrador;
+
+  /// El día de mañana, para escribirlo cuando se programa para mañana.
+  final DateTime manana;
   final TextEditingController nombre;
   final int costo;
   final int saldo;
@@ -1117,6 +1376,8 @@ class _PasoConfirmar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final franjas = borrador.franjas;
+    final esManana = borrador.dia == DiaCampana.manana;
+    final horasTexto = franjas.map((f) => franjaTexto(f.hora)).join(', ');
     return _MarcoPaso(
       titulo: 'Revisa y confirma',
       ayuda: 'Te avisaremos cuando empiece y cuando tenga resultados.',
@@ -1134,6 +1395,8 @@ class _PasoConfirmar extends StatelessWidget {
                 controller: nombre,
                 onChanged: (_) => alCambiarNombre(),
                 textCapitalization: TextCapitalization.sentences,
+                maxLength: 60,
+                buildCounter: _sinContador,
                 decoration: const InputDecoration(
                   labelText: 'Nombre del anuncio',
                 ),
@@ -1148,16 +1411,36 @@ class _PasoConfirmar extends StatelessWidget {
             children: [
               _Resumen('Anuncia', borrador.anunciado.trim()),
               _Resumen('Al tocarlo', borrador.destino.texto),
-              _Resumen('Horas', '${franjas.length} hoy'),
+              if (esManana)
+                _Resumen(
+                  'Día',
+                  'Mañana, ${diasLargos[manana.weekday - 1]} ${manana.day}',
+                ),
+              _Resumen(
+                'Horas',
+                '${franjas.length} ${esManana ? 'mañana' : 'hoy'}',
+              ),
               _Resumen(
                 'Circula',
-                franjas.map((f) => franjaTexto(f.hora)).join(', '),
+                esManana ? 'Mañana, $horasTexto' : horasTexto,
               ),
               _Resumen('Cuesta', '${formatoMiles(costo)} créditos'),
               _Resumen('Te quedan', '${formatoMiles(saldo - costo)} créditos'),
             ],
           ),
         ),
+        if (esManana) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Los créditos se cobran ahora, al programar, aunque el anuncio '
+            'empiece mañana.',
+            style: TextStyle(
+              color: context.colorTextoSuave,
+              fontSize: 13,
+              height: 1.35,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1197,9 +1480,12 @@ class _Resumen extends StatelessWidget {
 
 /// Campaña programada: un check que aparece y volver.
 class _Listo extends StatelessWidget {
-  const _Listo({required this.campana});
+  const _Listo({required this.campana, required this.esManana});
 
   final Campana campana;
+
+  /// Si la campaña es de mañana, se dice.
+  final bool esManana;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -1248,7 +1534,8 @@ class _Listo extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 '«${campana.nombre}» circula ${campana.horasContratadas} '
-                'horas. Te avisaremos antes de que empiece.',
+                'horas${esManana ? ' mañana' : ''}. Te avisaremos antes de que '
+                'empiece.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: context.colorTextoSuave, height: 1.4),
               ),

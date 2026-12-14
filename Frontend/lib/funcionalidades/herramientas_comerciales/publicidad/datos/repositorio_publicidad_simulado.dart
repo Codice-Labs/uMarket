@@ -159,6 +159,22 @@ class RepositorioPublicidadSimulado implements RepositorioPublicidad {
   // ------------------------------------------------------------ Horas
 
   @override
+  DateTime manana() {
+    final t = ahora();
+    return DateTime(t.year, t.month, t.day + 1);
+  }
+
+  /// Mañana vale todo el horario del local y del producto: la simulación no
+  /// tiene lugares llenos de mañana (el controlador resta lo ya contratado).
+  @override
+  List<int> horasLibresEn(DiaCampana dia, {ProductoInventario? producto}) {
+    if (dia == DiaCampana.hoy) return horasLibresHoy(producto: producto);
+    final desde = math.max(apertura, producto?.horaApertura ?? apertura);
+    final hasta = math.min(cierre, producto?.horaCierre ?? cierre);
+    return [for (var h = desde; h < hasta; h++) h];
+  }
+
+  @override
   List<int> horasLibresHoy({ProductoInventario? producto}) {
     final t = ahora();
     final desde = math.max(apertura, producto?.horaApertura ?? apertura);

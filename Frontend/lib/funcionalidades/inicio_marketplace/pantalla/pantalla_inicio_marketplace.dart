@@ -19,6 +19,10 @@ import '../../../elementos_compartidos/tarjetas_aplicacion/estilo_tarjeta_produc
 import '../../../elementos_compartidos/marca/marca_u_market.dart';
 import '../../../elementos_compartidos/sesion/sesion_usuario.dart';
 import '../../favoritos/logica/controlador_favoritos.dart';
+import '../../herramientas_comerciales/publicidad/anuncios_circulacion_compartido.dart';
+import '../../herramientas_comerciales/publicidad/datos/anuncios_en_circulacion.dart';
+import '../../herramientas_comerciales/publicidad/diseno/diapositiva_anuncio_local.dart';
+import '../../herramientas_comerciales/publicidad/logica/controlador_anuncios_circulacion.dart';
 import '../../instalacion_app/diseno/aviso_instalacion.dart';
 import '../../locales_universitarios/diseno/carrusel_locales_destacados.dart';
 import '../../locales_universitarios/pantalla/pantalla_detalle_local.dart';
@@ -48,9 +52,13 @@ class PantallaInicioMarketplace extends StatefulWidget {
     this.alAbrirPerfil,
     this.mostrarEncabezado = true,
     this.mostrarUbicacion = false,
+    this.anuncios,
     super.key,
   });
   final ControladorInicioMarketplace controlador;
+
+  /// Los anuncios de locales del banner principal. Sin él, los de la sesión.
+  final ControladorAnunciosCirculacion? anuncios;
   final VoidCallback? alVerLocalesDestacados;
 
   /// Lo que hace el avatar del encabezado. Ver `CampusCollapsingHeader`.
@@ -214,6 +222,7 @@ class _PantallaInicioMarketplaceState extends State<PantallaInicioMarketplace> {
                                 publicidad: controlador.publicidadDe(
                                   UbicacionPublicidad.bannerPrincipal,
                                 ),
+                                anuncios: widget.anuncios,
                               ),
                               const SizedBox(height: 18),
                               SizedBox(
@@ -741,6 +750,7 @@ class _AnuncioPrincipal extends StatefulWidget {
     required this.categoriasConContenido,
     required this.alSeleccionar,
     this.publicidad = const [],
+    this.anuncios,
   });
 
   final List<CategoriaMarketplace> categoriasConContenido;
@@ -751,11 +761,37 @@ class _AnuncioPrincipal extends StatefulWidget {
   /// cuando no hay campana activa o no hubo red.
   final List<Publicidad> publicidad;
 
+  /// Anuncios de locales, intercalados con lo anterior. Sin ellos (o sin
+  /// ninguno en circulacion) el banner es exactamente el de siempre.
+  final ControladorAnunciosCirculacion? anuncios;
+
   @override
   State<_AnuncioPrincipal> createState() => _AnuncioPrincipalState();
 }
 
-class _AnuncioPrincipalState extends State<_AnuncioPrincipal> {
+/// Una diapositiva del banner: un banner nuestro, un aviso del
+/// administrador o el anuncio de un local.
+sealed class _Diapositiva {
+  const _Diapositiva();
+}
+
+class _DeBanner extends _Diapositiva {
+  const _DeBanner(this.banner);
+  final BannerData banner;
+}
+
+class _DeAviso extends _Diapositiva {
+  const _DeAviso(this.aviso);
+  final Publicidad aviso;
+}
+
+class _DeAnuncio extends _Diapositiva {
+  const _DeAnuncio(this.anuncio);
+  final AnuncioEnCirculacion anuncio;
+}
+
+class _AnuncioPrincipalState extends State<_AnuncioPrincipal>
+    with WidgetsBindingObserver {
   // El banner exterior permanece fijo; solo se mueve su contenido interno.
   final PageController _controlador = PageController(viewportFraction: 1.0);
   Timer? _temporizador;
@@ -831,16 +867,105 @@ class _AnuncioPrincipalState extends State<_AnuncioPrincipal> {
     ];
   }
 
+  /// Los anuncios de locales: los de la sesión, salvo que la pantalla traiga
+  /// los suyos.
+  ControladorAnunciosCirculacion get _anuncios =>
+      widget.anuncios ?? AnunciosCirculacionCompartido.controlador;
+
+  /// Como mucho tantos anuncios de locales en el banner: es un banner, no un
+  /// listado, y los nuestros siguen siendo la mayoria.
+  static const _maximoAnuncios = 3;
+
+  /// Anuncios cuya foto no se pudo cargar: se descartan, como los avisos.
+  final Set<String> _anunciosRotos = {};
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _anuncios.addListener(_alCambiarAnuncios);
+    // Pide lo que circula ahora (una sola vez; no hay sondeo).
+    _anuncios.revisar();
     _iniciarAutoPlay();
+  }
+
+  void _alCambiarAnuncios() {
+    if (!mounted) return;
+    setState(() {});
+    _precargarAnuncios();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reportarVista());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    if (estado == AppLifecycleState.paused ||
+        estado == AppLifecycleState.inactive) {
+      unawaited(_anuncios.enviarVistas());
+    } else if (estado == AppLifecycleState.resumed) {
+      _anuncios.revisar();
+    }
+  }
+
+  List<AnuncioEnCirculacion> get _anunciosVisibles => [
+    for (final a in _anuncios.anuncios)
+      if (!_anunciosRotos.contains(a.id)) a,
+  ].take(_maximoAnuncios).toList(growable: false);
+
+  void _descartarAnuncio(AnuncioEnCirculacion a) {
+    if (!mounted || _anunciosRotos.contains(a.id)) return;
+    setState(() => _anunciosRotos.add(a.id));
+  }
+
+  /// Cuenta la vista del anuncio que se esta viendo, si es uno de locales y
+  /// el banner esta realmente a la vista (la app al frente y la pestaña de
+  /// Inicio activa). El servidor cuenta una por persona y hora.
+  void _reportarVista() {
+    if (!mounted || !_controlador.hasClients) return;
+    final estado = WidgetsBinding.instance.lifecycleState;
+    if (estado != null && estado != AppLifecycleState.resumed) return;
+    if (!TickerMode.getValuesNotifier(context).value.enabled) return;
+    final items = _diapositivas;
+    if (items.isEmpty) return;
+    final pagina = _paginaActual.clamp(0, items.length - 1);
+    if (items[pagina] case _DeAnuncio(:final anuncio)) {
+      _anuncios.vista(anuncio);
+    }
+  }
+
+  void _tocarAnuncio(AnuncioEnCirculacion anuncio) {
+    _anuncios.toque(anuncio);
+    unawaited(abrirDestinoAnuncio(context, anuncio));
+  }
+
+  /// Lo que se muestra: los avisos del administrador, o si no hay, nuestros
+  /// banners; con un anuncio de local despues de cada uno (los que sobren, al
+  /// final). Sin anuncios de locales, es solo lo primero.
+  List<_Diapositiva> get _diapositivas {
+    final avisos = _avisosVisibles;
+    final base = <_Diapositiva>[
+      if (avisos.isNotEmpty)
+        for (final a in avisos) _DeAviso(a)
+      else
+        for (final b in _banners) _DeBanner(b),
+    ];
+    final anuncios = _anunciosVisibles;
+    if (anuncios.isEmpty) return base;
+    final resultado = <_Diapositiva>[];
+    for (var i = 0; i < base.length; i++) {
+      resultado.add(base[i]);
+      if (i < anuncios.length) resultado.add(_DeAnuncio(anuncios[i]));
+    }
+    for (var i = base.length; i < anuncios.length; i++) {
+      resultado.add(_DeAnuncio(anuncios[i]));
+    }
+    return resultado;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _precargarAvisos();
+    _precargarAnuncios();
   }
 
   @override
@@ -870,10 +995,27 @@ class _AnuncioPrincipalState extends State<_AnuncioPrincipal> {
     }
   }
 
+  /// Baja la foto de los anuncios de locales antes de que les toque.
+  void _precargarAnuncios() {
+    final ancho = _anchoBanner;
+    for (final anuncio in _anunciosVisibles) {
+      if (_precargados.add('${anuncio.urlImagen}@$ancho')) {
+        precacheImage(
+          proveedorImagenAnuncio(context, anuncio, anchoVisible: ancho),
+          context,
+          onError: (_, _) {},
+        );
+      }
+    }
+  }
+
   /// Avanza periódicamente y vuelve al inicio después de la última página.
   void _iniciarAutoPlay() {
     _temporizador?.cancel();
     _temporizador = Timer.periodic(const Duration(seconds: 5), (_) {
+      // Barato: solo compara relojes. Decide si hay que volver a pedir los
+      // anuncios (cambio la hora, vencio uno) y manda las vistas viejas.
+      _anuncios.revisar();
       if (!_controlador.hasClients) return;
       final cantidad = _cantidadDiapositivas;
       // Un solo aviso no es un carrusel: animar hacia él mismo produce un
@@ -905,6 +1047,9 @@ class _AnuncioPrincipalState extends State<_AnuncioPrincipal> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _anuncios.removeListener(_alCambiarAnuncios);
+    unawaited(_anuncios.enviarVistas());
     _temporizador?.cancel();
     _temporizadorReanudacion?.cancel();
     _controlador.dispose();
@@ -930,18 +1075,14 @@ class _AnuncioPrincipalState extends State<_AnuncioPrincipal> {
   /// El autoplay lo consulta desde un temporizador, que puede dispararse
   /// mientras la publicidad todavía está cargando: si contara siempre los
   /// banners locales, saltaría a una página que ya no existe.
-  int get _cantidadDiapositivas =>
-      _avisosVisibles.isNotEmpty ? _avisosVisibles.length : _banners.length;
+  int get _cantidadDiapositivas => _diapositivas.length;
 
   @override
   Widget build(BuildContext context) {
     final oscuro = Theme.of(context).brightness == Brightness.dark;
-    final avisos = _avisosVisibles;
-    // Tambien hacen falta cuando hay avisos: son lo que se ve mientras baja
-    // cada uno.
-    final banners = _banners;
+    final diapositivas = _diapositivas;
     final anchoBanner = _anchoBanner;
-    final cantidad = _cantidadDiapositivas;
+    final cantidad = diapositivas.length;
     final paginaActual = _paginaActual.clamp(0, cantidad - 1);
     return AspectRatio(
       aspectRatio: UbicacionPublicidad.bannerPrincipal.proporcion,
@@ -962,19 +1103,33 @@ class _AnuncioPrincipalState extends State<_AnuncioPrincipal> {
                   parent: BouncingScrollPhysics(),
                 ),
                 itemCount: cantidad,
-                onPageChanged: (pagina) => setState(() {
-                  _paginaActual = pagina;
-                }),
-                itemBuilder: (context, indice) => avisos.isEmpty
-                    ? BannerSlide(data: banners[indice], oscuro: oscuro)
-                    : _DiapositivaPublicidad(
-                        aviso: avisos[indice],
+                onPageChanged: (pagina) {
+                  setState(() {
+                    _paginaActual = pagina;
+                  });
+                  _reportarVista();
+                },
+                itemBuilder: (context, indice) =>
+                    switch (diapositivas[indice]) {
+                      _DeBanner(:final banner) => BannerSlide(
+                        data: banner,
+                        oscuro: oscuro,
+                      ),
+                      _DeAviso(:final aviso) => _DiapositivaPublicidad(
+                        aviso: aviso,
                         anchoVisible: anchoBanner,
                         marcador: const EsqueletoCarga(
                           borderRadius: BorderRadius.zero,
                         ),
-                        alFallar: () => _descartar(avisos[indice]),
+                        alFallar: () => _descartar(aviso),
                       ),
+                      _DeAnuncio(:final anuncio) => DiapositivaAnuncioLocal(
+                        anuncio: anuncio,
+                        anchoVisible: anchoBanner,
+                        alTocar: () => _tocarAnuncio(anuncio),
+                        alFallar: () => _descartarAnuncio(anuncio),
+                      ),
+                    },
               ),
               // Los indicadores también permanecen dentro del banner fijo.
               Positioned(

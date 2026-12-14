@@ -26,7 +26,9 @@ class AccesosComercialesMiLocal extends StatelessWidget {
           icono: Icons.campaign_rounded,
           titulo: 'Publicidad',
           detalle: 'Tus campañas',
-          alTocar: () => Navigator.of(context).push(PantallaPublicidad.ruta()),
+          alTocar: () => Navigator.of(
+            context,
+          ).push(PantallaPublicidad.ruta(localId: localId)),
         ),
       ),
       const SizedBox(width: 10),

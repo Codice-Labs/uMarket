@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../comun/avisos_comerciales.dart';
+import '../datos/fuente_publicidad.dart';
 import '../datos/repositorio_publicidad.dart';
+import '../modelos/catalogo_publicidad.dart';
 import '../modelos/modelos_publicidad.dart';
+import 'errores_publicidad.dart';
 
 /// El estado de Publicidad: saldo, campañas y movimientos, en memoria.
 ///
 /// Los avisos (por empezar, empezó, resultados) salen por las
 /// notificaciones generales y llevan una sola clave por campaña: cada uno
 /// reemplaza al anterior, así nunca se acumulan repetidos.
-class ControladorPublicidad extends ChangeNotifier {
+class ControladorPublicidad extends ChangeNotifier implements FuentePublicidad {
   ControladorPublicidad(
     this.repositorio, {
     this.avisador = const AvisadorNotificaciones(),
@@ -23,17 +26,22 @@ class ControladorPublicidad extends ChangeNotifier {
     }
   }
 
+  @override
   final RepositorioPublicidad repositorio;
   final AvisadorComercial avisador;
 
   /// Abre el detalle de una campaña desde un aviso.
   final void Function(BuildContext context, String id)? abrirCampana;
 
+  @override
   bool cargando = true;
+  @override
   Object? error;
+  @override
   int saldo = 0;
 
   /// Se conservan aunque hoy no tengan pantalla propia.
+  @override
   List<MovimientoCredito> movimientos = [];
   List<Campana> _campanas = [];
   Timer? _revision;
@@ -45,8 +53,10 @@ class ControladorPublicidad extends ChangeNotifier {
   final _avisado = <String, String>{};
 
   /// Carga una sola vez aunque varias pantallas lo pidan.
+  @override
   Future<void> asegurarCarga() => _carga ??= cargar();
 
+  @override
   Future<void> cargar() async {
     cargando = true;
     _avisar();
@@ -72,6 +82,7 @@ class ControladorPublicidad extends ChangeNotifier {
 
   /// Pendientes y activas, juntas: primero lo que circula, después por la
   /// próxima hora.
+  @override
   List<Campana> misAnuncios([DateTime? ahora]) {
     final t = ahora ?? repositorio.ahora();
     int orden(Campana c) => switch (c.estadoEn(t)) {
@@ -80,17 +91,24 @@ class ControladorPublicidad extends ChangeNotifier {
       EstadoCampana.pausada => 2,
       EstadoCampana.finalizada => 3,
     };
+    // La próxima hora cuenta con su día: una de mañana va después de las de hoy.
+    DateTime proxima(Campana c) {
+      final h = c.proximaFranja(t);
+      return h == null ? DateTime(9999) : c.inicioDe(h);
+    }
+
     return [
       for (final c in _campanas)
         if (c.estadoEn(t) != EstadoCampana.finalizada) c,
     ]..sort((a, b) {
       final porEstado = orden(a).compareTo(orden(b));
       if (porEstado != 0) return porEstado;
-      return (a.proximaFranja(t) ?? 99).compareTo(b.proximaFranja(t) ?? 99);
+      return proxima(a).compareTo(proxima(b));
     });
   }
 
   /// Para Mis finanzas, donde se ven los resultados.
+  @override
   List<Campana> get finalizadas {
     final t = repositorio.ahora();
     return [
@@ -99,6 +117,7 @@ class ControladorPublicidad extends ChangeNotifier {
     ];
   }
 
+  @override
   Campana? campana(String id) {
     for (final c in _campanas) {
       if (c.id == id) return c;
@@ -108,7 +127,15 @@ class ControladorPublicidad extends ChangeNotifier {
 
   // ------------------------------------------------------------ Acciones
 
+  @override
+  bool get recargaEnApp => true;
+
+  /// En la simulación cada acción termina al instante: no hay nada en curso.
+  @override
+  bool accionEnCurso(String clave) => false;
+
   /// Recarga de mentira: suma los créditos sin cobrar nada.
+  @override
   void recargarSimulado(PaqueteCreditos paquete) {
     saldo += paquete.total;
     movimientos = [
@@ -122,14 +149,100 @@ class ControladorPublicidad extends ChangeNotifier {
     _avisar();
   }
 
+  // ------------------------------------------------ Regalo de MacIAs
+  //
+  // La simulación se porta igual que el servidor: 15 créditos, una vez al día
+  // y solo con menos de 30.
+
+  /// El día (sin hora) en que ya pidió el regalo.
+  DateTime? _pidioEl;
+
+  @override
+  int get regaloCreditos => ReglasRegalo.creditos;
+
+  @override
+  int get regaloSaldoMaximo => ReglasRegalo.saldoMaximo;
+
+  @override
+  DateTime? get proximoPedido {
+    final dia = _pidioEl;
+    if (dia == null) return null;
+    final medianoche = DateTime(dia.year, dia.month, dia.day + 1);
+    return repositorio.ahora().isBefore(medianoche) ? medianoche : null;
+  }
+
+  @override
+  bool get puedePedirCreditos =>
+      proximoPedido == null && saldo < regaloSaldoMaximo;
+
+  @override
+  ResultadoRegalo pedirCreditos() {
+    final proximo = proximoPedido;
+    if (proximo != null) {
+      throw FalloPublicidad(
+        ErrorPublicidad(ProblemaPublicidad.yaPedidoHoy, fecha: proximo),
+      );
+    }
+    if (saldo >= regaloSaldoMaximo) {
+      throw const FalloPublicidad(
+        ErrorPublicidad(ProblemaPublicidad.saldoSuficiente),
+      );
+    }
+    final t = repositorio.ahora();
+    saldo += regaloCreditos;
+    _pidioEl = DateTime(t.year, t.month, t.day);
+    movimientos = [
+      MovimientoCredito(
+        tipo: 'regalo',
+        concepto: 'Regalo de MacIAs',
+        cantidad: regaloCreditos,
+        fecha: t,
+      ),
+      ...movimientos,
+    ];
+    _avisar();
+    return ResultadoRegalo(
+      regalo: regaloCreditos,
+      saldo: saldo,
+      repetida: false,
+      proximoEn: DateTime(t.year, t.month, t.day + 1),
+    );
+  }
+
+  @override
   int costoDe(int horas) => TarifasPublicidad.costo(horas);
 
-  /// Cuántas horas se pueden contratar hoy para ese destino.
-  List<int> horasLibres(BorradorCampana b) =>
-      repositorio.horasLibresHoy(producto: b.destino.producto);
+  /// Las horas que se pueden contratar en el día del borrador para ese
+  /// destino. Mañana vale todo el horario, salvo lo que este local ya
+  /// contrató para mañana.
+  @override
+  List<int> horasLibres(BorradorCampana b) {
+    final libres = repositorio.horasLibresEn(
+      b.dia,
+      producto: b.destino.producto,
+    );
+    if (b.dia == DiaCampana.hoy) return libres;
+    final t = repositorio.ahora();
+    final propias = {
+      for (final c in _campanas)
+        if (c.diasDesde(t) == 1) ...c.franjas,
+    };
+    return [
+      for (final h in libres)
+        if (!propias.contains(h)) h,
+    ];
+  }
+
+  /// La simulación siempre deja programar para mañana.
+  @override
+  bool get permiteManana => true;
+
+  @override
+  DateTime get manana => repositorio.manana();
 
   /// Smart Timing: elige las horas del borrador. Si hoy no alcanzan, baja
   /// las horas a las que sí se pueden entregar: nunca se cobra de más.
+  @override
   void asignarHoras(BorradorCampana b) {
     final libres = horasLibres(b);
     if (b.horas > libres.length) b.horas = libres.length;
@@ -145,6 +258,7 @@ class ControladorPublicidad extends ChangeNotifier {
 
   /// Programa la campaña del borrador. Devuelve null si falta algo, si
   /// alguna hora ya no está libre o si no alcanza el saldo.
+  @override
   Campana? programar(BorradorCampana b, {required String nombre}) {
     final contenido = b.contenido;
     final clasificacion = b.clasificacion;
@@ -169,7 +283,9 @@ class ControladorPublicidad extends ChangeNotifier {
       anunciado: b.anunciado.trim(),
       clasificacion: clasificacion,
       destino: b.destino,
-      dia: DateTime(t.year, t.month, t.day),
+      dia: b.dia == DiaCampana.manana
+          ? repositorio.manana()
+          : DateTime(t.year, t.month, t.day),
       franjas: horas,
       costo: costo,
     );
@@ -189,14 +305,17 @@ class ControladorPublicidad extends ChangeNotifier {
       tipo: 'anuncio_proximo',
       titulo: 'Anuncio programado',
       cuerpo:
-          '«$nombre» empieza hoy a las '
+          '«$nombre» empieza '
+          '${b.dia == DiaCampana.manana ? 'mañana' : 'hoy'} a las '
           '${_hora(horas.first)}.',
     );
     _avisar();
     return campana;
   }
 
+  @override
   void pausar(String id) => _cambiarPausa(id, true);
+  @override
   void reanudar(String id) => _cambiarPausa(id, false);
 
   void _cambiarPausa(String id, bool pausada) {
