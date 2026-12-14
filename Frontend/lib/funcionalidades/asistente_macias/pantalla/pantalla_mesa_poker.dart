@@ -626,7 +626,15 @@ class _Mesa extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, area) {
-      final geo = GeometriaMesa(area.biggest, yo: estado.yo);
+      final geo = GeometriaMesa(
+        area.biggest,
+        yo: estado.yo,
+        ocupados: {
+          for (final a in estado.asientos) a.posicion,
+          for (final j in estado.jugadores) j.posicion,
+          ?estado.yo,
+        },
+      );
       final c = coreografia;
       final mano = estado.mano;
       final terminada = mano != null && !mano.enJuego;
@@ -1088,7 +1096,7 @@ class _MisJugadas extends StatelessWidget {
     final falta = estado.falta;
     final igualarEsTodo = falta >= estado.misFichas;
     final apostando = (estado.mano?.apuesta ?? 0) == 0;
-    final puedeSubirOTodo = estado.misFichas > falta;
+    final puedeSubirOTodo = estado.puedoAumentar;
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),

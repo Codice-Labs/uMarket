@@ -659,6 +659,7 @@ class _TarjetaJuego extends StatelessWidget {
     return Semantics(
       button: true,
       label: etiqueta,
+      onTap: alTocar,
       excludeSemantics: true,
       child: EscalaAlPresionar(
         escala: .97,

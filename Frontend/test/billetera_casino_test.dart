@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,7 @@ class _ServidorFalso implements ServidorBilletera {
   bool sinRed = false;
   int enMesa = 0;
   String? mesa;
+  Future<void> Function()? trasAplicar;
   final aplicados = <String>{};
   final llamadas = <({String lote, int delta, int? inicial})>[];
 
@@ -31,7 +34,9 @@ class _ServidorFalso implements ServidorBilletera {
       }
       migrada = true;
     }
-    return SaldoCasino(fichas: fichas, enMesa: enMesa, mesa: mesa);
+    final saldo = SaldoCasino(fichas: fichas, enMesa: enMesa, mesa: mesa);
+    await trasAplicar?.call();
+    return saldo;
   }
 }
 
@@ -122,6 +127,73 @@ void main() {
     await casino.guardarSonido(false);
     expect(await casino.juego('ruleta'), {'giros': 3});
     expect(await casino.conSonido(), isFalse);
+  });
+
+  test('guarda con red pendiente y recupera la cola al reabrir', () async {
+    SharedPreferences.setMockInitialValues({});
+    final mesa = almacen();
+    expect(await mesa.fichas(), 1000);
+    final recibida = Completer<void>(), respuesta = Completer<void>();
+    servidor.trasAplicar = () async {
+      servidor.trasAplicar = null;
+      recibida.complete();
+      await respuesta.future;
+    };
+    await mesa.guardarFichas(1100);
+    await recibida.future;
+    expect(servidor.fichas, 1100);
+    await Future.wait([
+      mesa.guardarFichas(1120),
+      mesa.guardarFichas(1150),
+    ]).timeout(const Duration(seconds: 1));
+    final reabierta = almacen();
+    try {
+      expect(await reabierta.fichas(), 1150);
+      expect(servidor.fichas, 1150);
+      final intentos = servidor.llamadas.where((l) => l.delta == 100);
+      expect(intentos.length, 2);
+      expect(intentos.map((l) => l.lote).toSet(), hasLength(1));
+    } finally {
+      respuesta.complete();
+    }
+    expect(await mesa.fichas(), 1150);
+  });
+
+  test('migra el lote anterior sin duplicar un envío ya recibido', () async {
+    const lote = '4aa55ffe-0022-4000-8000-555555555555';
+    SharedPreferences.setMockInitialValues({
+      'macias.u1.casino.fichas': 1180,
+      'macias.u1.casino.migrada': true,
+      'macias.u1.casino.pendiente': -20,
+      'macias.u1.casino.lote': jsonEncode({
+        'id': lote,
+        'delta': 200,
+        'inicial': null,
+      }),
+    });
+    servidor
+      ..migrada = true
+      ..fichas = 1200;
+    servidor.aplicados.add(lote);
+    expect(await almacen().fichas(), 1180);
+    expect(servidor.llamadas.first.lote, lote);
+    expect(servidor.llamadas.map((l) => l.delta), [200, -20]);
+    expect(await almacen().fichas(), 1180);
+    expect(servidor.fichas, 1180);
+  });
+
+  test('dos mesas de una cuenta guardan sus cambios sin pisarse', () async {
+    SharedPreferences.setMockInitialValues({});
+    final primera = almacen(), segunda = almacen();
+    expect(await primera.fichas(), 1000);
+    expect(await segunda.fichas(), 1000);
+    await Future.wait([
+      primera.guardarFichas(1060),
+      segunda.guardarFichas(1030),
+    ]);
+    expect(await primera.fichas(), 1090);
+    expect(await segunda.fichas(), 1090);
+    expect(servidor.fichas, 1090);
   });
 
   test('un lote es un uuid v4', () {

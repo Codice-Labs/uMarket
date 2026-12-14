@@ -1,6 +1,7 @@
 import '../modelos/mensaje_macias.dart';
 import 'conocimiento_macias.dart';
 import 'conversacion_macias.dart';
+import 'crisis_macias.dart';
 import 'lenguaje_macias.dart';
 import 'memoria_macias.dart';
 import 'utilidades_macias.dart';
@@ -31,62 +32,11 @@ class _Encontrada {
 /// estudiante: relajado, con humor, sin ofenderse y sin inventar.
 abstract final class CharlaMacias {
   // ================================================================ cuidado
-  static const _crisis = [
-    'me quiero morir',
-    'quiero morir',
-    'quiero morirme',
-    'no quiero vivir',
-    'no quiero seguir viviendo',
-    'ya no quiero vivir',
-    'me voy a matar',
-    'me quiero matar',
-    'quiero matarme',
-    'matarme',
-    'suicid',
-    'quitarme la vida',
-    'acabar con mi vida',
-    'quiero desaparecer',
-    'hacerme dano',
-    'lastimarme',
-    'cortarme',
-    'me corto',
-    'autolesion',
-    'mejor muerto',
-    'mejor muerta',
-    'no vale la pena vivir',
-  ];
-
-  static final _cortarAlgo = RegExp(
-    r'\bcort(?:arme|o|e) (?:el |la |las |los |mi |mis |un |una )?'
-    r'(?:pelo|cabello|unas|flequillo|fleco|barba|puntas|dedo)\b',
-  );
-  static final _exagerar = RegExp(
-    r'\b(?:morir|morirme) de (?:la )?(?:risa|verguenza|hambre|sueno|calor|'
-    r'frio|amor|ganas|aburrimiento|cansancio|nervios)\b',
-  );
-
-  /// Lo primero que se revisa, antes que cualquier tema o broma.
-  ///
-  /// No hay forma de saber si es en serio, asi que se toma en serio: sin
-  /// chistes, con a quien acudir. Los numeros son los de emergencia de
-  /// Bolivia.
+  /// Lo primero que se revisa, antes que cualquier tema o broma. Ver
+  /// [CrisisMacias]: se toma en serio, sin chistes, con a quien acudir.
   static String? cuidado(String limpio) {
-    final t = ' $limpio ';
-    if (!_crisis.any((frase) => t.contains(' $frase'))) return null;
-    // "Me corto el pelo", "me quiero morir de risa": se dicen todos los
-    // dias y no son una crisis. Ante la duda, igual se toma en serio.
-    if (_cortarAlgo.hasMatch(limpio) || _exagerar.hasMatch(limpio)) {
-      return null;
-    }
-    return 'Lamento mucho que te sientas así. No estás solo ni sola, y '
-        'hablarlo ayuda de verdad.\n'
-        '• Busca ahora a alguien de confianza: un amigo, tu familia, un '
-        'docente.\n'
-        '• Pregunta en tu universidad por el servicio de orientación o de '
-        'psicología.\n'
-        '• Si estás en peligro ahora mismo, llama al **110** (Policía) o al '
-        '**118** (emergencias médicas).\n\n'
-        'Si quieres seguir escribiendo, aquí estoy.';
+    final quien = CrisisMacias.detectar(limpio);
+    return quien == null ? null : CrisisMacias.respuesta(quien);
   }
 
   // ============================================================ groserias
@@ -235,6 +185,7 @@ abstract final class CharlaMacias {
     'medio',
     'mi',
     'mira',
+    'mmm',
     'mucho',
     'muchisimo',
     'muy',
@@ -728,6 +679,24 @@ abstract final class CharlaMacias {
         'que feo eres',
         'que fea eres',
         'eres horrible',
+        'bobo',
+        'boba',
+        'ridiculo',
+        'ridicula',
+        'fracaso',
+        'inservible',
+        'cerebro de mosquito',
+        'mas tonto del mundo',
+        'fracaso de programa',
+        'maquina inservible',
+        'peor que siri',
+        'peor que alexa',
+        'peor que google',
+        'peor que chatgpt',
+        'pudrete',
+        'ojala te borren',
+        'concha de tu madre',
+        'la concha de tu madre',
         // Una palabrota dirigida a MacIAs ("bot de mierda") es un insulto.
         ..._palabrotas,
       ],
@@ -740,6 +709,15 @@ abstract final class CharlaMacias {
             // "Jaja, qué tonto eres": va en broma.
             : e.otras.contains('risa')
             ? 'Jaja, a veces. Pero no tanto, eh.'
+            : e.frase.startsWith('peor que ')
+            ? 'Auch, ¿peor que ${e.frase.substring(9)}? Y eso que ni el clima te '
+                  'puedo decir. Ponme a prueba con la app, una materia o un '
+                  'chiste, y me lo compensas.'
+            : e.frase == 'pudrete' ||
+                  e.frase == 'ojala te borren' ||
+                  e.frase.contains('concha')
+            ? 'Uy, qué agresivo. Respira, que yo no me ofendo, pero tú sí '
+                  'parecías molesto. ¿Qué pasó? Cuéntame si quieres.'
             : c.alguna([
                 'Auch. ¿Qué hice? Dime qué buscabas y lo intento de nuevo.',
                 'Uy, eso dolió un poquito. Igual sigo aquí, eh.',
@@ -3310,9 +3288,11 @@ abstract final class CharlaMacias {
       'quien te diseno',
       'cdlj',
       'clj',
+      'codice labs',
+      'codice',
     ])) {
       return dicho(
-        'Me hizo **CDLJ Studio**, el equipo de estudiantes de la UPSA que hizo '
+        'Me hizo **Códice Labs**, el equipo de estudiantes de la UPSA que hizo '
         'U market. Sus nombres son secreto de estado.',
       );
     }
@@ -3548,8 +3528,8 @@ abstract final class CharlaMacias {
       'tu historia',
     ])) {
       return dicho(
-        'Nací en 2026, en el campus de la UPSA: me hizo el equipo de CDLJ '
-        'Studio. Vivo en tu teléfono y trabajo a cualquier hora resolviendo '
+        'Nací en 2026, en el campus de la UPSA: me hizo el equipo de Códice '
+        'Labs. Vivo en tu teléfono y trabajo a cualquier hora resolviendo '
         'dudas de la app, de álgebra, de cálculo y de C++; en mis ratos libres '
         'cuento chistes malos. ¿Y tú? Cuéntame algo de ti.',
       );
@@ -4577,6 +4557,9 @@ abstract final class CharlaMacias {
       'crees en dios',
       'eres creyente',
       'que religion',
+      'de la religion',
+      'sobre la religion',
+      'opinas de religion',
     ])) {
       return const RespuestaCharla(
         'Esa es una pregunta muy personal, y cada uno tiene su respuesta. Yo, '

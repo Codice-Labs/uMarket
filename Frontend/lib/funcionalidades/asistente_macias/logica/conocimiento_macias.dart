@@ -1,6 +1,7 @@
 import '../../../elementos_compartidos/marca/marca_u_market.dart';
 import '../modelos/mensaje_macias.dart';
 import 'conocimiento_estudio.dart';
+import 'conocimiento_negocio.dart';
 import 'memoria_macias.dart';
 
 const _app = MarcaUMarket.nombre;
@@ -65,9 +66,15 @@ class TemaMacias {
     this.acciones = const [],
     this.relacionados = const [],
     this.enMenu = true,
+    this.peso = 1,
   });
 
   final String id;
+
+  /// Cuanto pesa una coincidencia de este tema frente a los demas. Lo
+  /// distintivo (Partners, Pro, Publicidad) pesa mas que lo generico: sin
+  /// esto, "como acepto una invitacion" empataba con aceptar pedidos.
+  final double peso;
 
   /// Como aparece en los menus.
   final String pregunta;
@@ -182,6 +189,7 @@ abstract final class ConocimientoMacias {
         'editar_publicacion',
         'limite_publicaciones',
         'borrador',
+        'vencimiento',
       ],
       claves: ['publicar', 'publicaciones', 'vender', 'venta'],
     ),
@@ -195,6 +203,10 @@ abstract final class ConocimientoMacias {
         'ubicacion_local',
         'aceptar_pedidos',
         'ventas',
+        'finanzas_local',
+        'publicidad',
+        'partners',
+        'pro',
         'eliminar_local',
       ],
       claves: ['local', 'locales', 'mi local', 'tienda', 'negocio'],
@@ -203,7 +215,7 @@ abstract final class ConocimientoMacias {
       id: 'vender_mas',
       titulo: 'Vender más',
       intro: 'Para vender más, esto es lo que funciona:',
-      temas: ['tips_vender', 'ranking', 'visitas', 'ideas_vender'],
+      temas: ['tips_vender', 'ranking', 'destacar', 'visitas', 'ideas_vender'],
       claves: ['vender mas', 'consejos', 'tips'],
     ),
     SeccionMacias(
@@ -249,6 +261,7 @@ abstract final class ConocimientoMacias {
         'instalar_android',
         'notificaciones_avisos',
         'problemas_app',
+        'barra',
         'version',
       ],
       claves: ['instalar', 'app', 'aplicacion', 'notificaciones', 'avisos'],
@@ -323,6 +336,8 @@ abstract final class ConocimientoMacias {
   ];
 
   static final temas = <TemaMacias>[
+    // Primero lo de negocio: ante un empate gana lo mas especifico.
+    ...ConocimientoNegocio.temas,
     ..._temasDeLaApp,
     ...ConocimientoEstudio.temas,
     ..._temasDeMacias,
@@ -618,13 +633,15 @@ abstract final class ConocimientoMacias {
         'sin respuesta',
         'seguir whatsapp',
         'pasar whatsapp',
+        'pasar al whatsapp',
       ],
       respuesta: (c) =>
-          'Dale unos minutos. Si pasan **2 minutos** sin respuesta a tu '
-          'último mensaje, en el chat aparece la opción de seguir por '
-          '**WhatsApp**, solo entre ustedes dos y solo para ese pedido.\n\n'
-          'Así nadie se queda esperando, aunque la otra persona no tenga los '
-          'avisos activados.',
+          'Dale unos minutos: a quien vende le llega el aviso de tu '
+          'mensaje. Todo se coordina por el chat de la app, no hace falta '
+          'pasar a otro lado.\n\n'
+          'Si no te responde y todavía no aceptó el pedido, a los **15 '
+          'minutos** vence solo y puedes pedirle a otro local. Si ya lo '
+          'aceptó y desaparece, avísanos desde **Ayuda** y lo revisamos.',
       relacionados: ['chat_vendedor', 'notificaciones_avisos'],
     ),
 
@@ -795,13 +812,26 @@ abstract final class ConocimientoMacias {
         'que es un local',
         'vitrina',
         'marca',
+        'tener dos locales',
+        'tener varios locales',
+        'mas de un local',
+        'segundo local',
+        'nombre local',
+        'nombre de mi local',
+        'logo',
+        'portada local',
+        'portada de mi local',
+        'no aparece mi local',
+        'local no aparece',
       ],
       respuesta: (c) =>
           'Un local es tu **vitrina con marca**: nombre, logo y descripción '
           'propios, y aparece en la sección **Locales**. Los más visitados '
           'salen en **Los mejores del campus**.\n\n'
           'Además tienes tu inventario y tus ventas en un solo lugar. Lo que '
-          'publicas por tu cuenta sigue funcionando igual.',
+          'publicas por tu cuenta sigue funcionando igual.\n\n'
+          'Cada cuenta puede tener **un solo local**. El nombre, la '
+          'descripción y el logo los cambias con el lápiz de **Mi local**.',
       relacionados: ['crear_local', 'ventas'],
     ),
     TemaMacias(
@@ -816,6 +846,14 @@ abstract final class ConocimientoMacias {
         'abrir tienda',
         'abrir negocio',
         'emprendimiento',
+        'registrar negocio',
+        'registro negocio',
+        'registro mi negocio',
+        'aparezca local',
+        'como la subo',
+        'subir local',
+        'subir negocio',
+        'subir tienda',
       ],
       respuesta: (c) =>
           'Ve a **Locales** en la barra de abajo y toca **Crear mi local**. '
@@ -838,6 +876,10 @@ abstract final class ConocimientoMacias {
         'cambi* ubicacion',
         'te encuentran',
         'me movi',
+        'direccion local',
+        'direccion de mi local',
+        'zona local',
+        'otra zona',
       ],
       respuesta: (c) =>
           'En tu local toca donde dice **Te encuentran en…** (o **Sin '
@@ -858,6 +900,9 @@ abstract final class ConocimientoMacias {
         'me llego pedido',
         'recibi pedido',
         'atender',
+        'entra pedido',
+        'entra un pedido',
+        'llega pedido',
       ],
       respuesta: (c) =>
           'Te llega el aviso **Nuevo pedido**. Ábrelo desde **Mis pedidos** '
@@ -874,6 +919,7 @@ abstract final class ConocimientoMacias {
         'cuanto vendi',
         'cuanto gane',
         'mis ventas',
+        'ventas semana',
         'vendi',
         'ganancia*',
         'ingresos',
@@ -896,6 +942,9 @@ abstract final class ConocimientoMacias {
         'borrar local',
         'cerrar local',
         'quitar local',
+        'desactivar local',
+        'desactivo local',
+        'dar de baja local',
       ],
       respuesta: (c) =>
           'El local y sus publicaciones dejan de aparecer en el catálogo, y '
@@ -914,7 +963,6 @@ abstract final class ConocimientoMacias {
         'mas ventas',
         'promocionar',
         'promociono',
-        'hacer publicidad',
         'dar a conocer',
         'consejo*',
         'tips',
@@ -945,7 +993,6 @@ abstract final class ConocimientoMacias {
         'popular',
         'lo que todos quieren',
         'mejores del campus',
-        'destacado*',
         'salir arriba',
         'aparecer primero',
       ],
@@ -1043,7 +1090,6 @@ abstract final class ConocimientoMacias {
         'jatata',
         'pascana',
         'mozza',
-        'cafeteria',
         'bloque',
         'bloques',
         'bloque a',
@@ -1118,14 +1164,15 @@ abstract final class ConocimientoMacias {
         'pongo mi whatsapp',
         'poner mi whatsapp',
         'agreg* whatsapp',
+        'cambi* celular',
         'cambi* numero',
         'cambi* nombre',
         'descripcion perfil',
         'biografia',
       ],
       respuesta: (c) =>
-          'Desde **Editar perfil** cambias tu foto, tu carrera, tu WhatsApp '
-          'y una descripción corta (hasta 160 caracteres).\n\n'
+          'Desde **Editar perfil** cambias tu foto, tu carrera, tu número '
+          'de celular y una descripción corta (hasta 160 caracteres).\n\n'
           'Tu **nombre no se puede cambiar**: es con el que te buscan quienes '
           'te compran o te venden.',
       acciones: [AccionMacias('Editar mi perfil', DestinoMacias.editarPerfil)],
@@ -1144,10 +1191,10 @@ abstract final class ConocimientoMacias {
       ],
       respuesta: (c) =>
           'Para **publicar y pedir** necesitas tu nombre real, tu carrera y '
-          'tu WhatsApp: es lo que da confianza entre quienes compran y '
-          'venden.\n\n'
-          'Tu WhatsApp no es público: solo se comparte con la otra persona '
-          'de un pedido aceptado.',
+          'tu número de celular: es lo que da confianza entre quienes '
+          'compran y venden.\n\n'
+          'Tu número no es público ni se comparte con la otra persona: los '
+          'pedidos se coordinan por el chat de la app.',
       relacionados: ['editar_perfil', 'que_datos'],
     ),
     TemaMacias(
@@ -1217,7 +1264,7 @@ abstract final class ConocimientoMacias {
       respuesta: (c) =>
           'Solo lo necesario:\n'
           '• Tu correo institucional, para entrar.\n'
-          '• Tu carrera y tu WhatsApp, que escribes tú.\n'
+          '• Tu carrera y tu número de celular, que escribes tú.\n'
           '• Lo que publicas, tus pedidos, favoritos y notificaciones.\n\n'
           '$_app **no procesa pagos** ni guarda datos bancarios.',
       acciones: [AccionMacias('Abrir Privacidad', DestinoMacias.privacidad)],
@@ -1238,7 +1285,8 @@ abstract final class ConocimientoMacias {
           'Tu nombre, tu foto, tu carrera, tu descripción y lo que '
           'publicas.\n\n'
           'Tú decides si se ven tus **favoritos** y el número de **visitas**, '
-          'desde **Privacidad**. Tu WhatsApp nunca aparece en tu perfil.',
+          'desde **Privacidad**. Tu número de celular nunca aparece en tu '
+          'perfil.',
       acciones: [AccionMacias('Abrir Privacidad', DestinoMacias.privacidad)],
       relacionados: ['que_datos', 'visitas'],
     ),
@@ -1533,7 +1581,7 @@ abstract final class ConocimientoMacias {
       ],
       respuesta: (c) =>
           '¡Buenísimo! Las ideas de quienes usan la app son las que más '
-          'sirven. Mándasela al equipo por WhatsApp o por correo: la leen de '
+          'sirven. Mándasela al equipo con los botones de abajo: la leen de '
           'verdad.',
       acciones: [
         AccionMacias('Escribir por WhatsApp', DestinoMacias.whatsappSoporte),
@@ -1566,7 +1614,7 @@ abstract final class ConocimientoMacias {
       ],
       respuesta: (c) =>
           '¡Claro, ${c.nombre}! Te paso con el equipo de $_app (personas de '
-          'verdad). Escríbeles por WhatsApp o por correo y te responden lo '
+          'verdad). Escríbeles con los botones de abajo y te responden lo '
           'antes posible.',
       acciones: [
         AccionMacias('Escribir por WhatsApp', DestinoMacias.whatsappSoporte),
@@ -1650,6 +1698,8 @@ abstract final class ConocimientoMacias {
       claves: [
         'chiste*',
         'hazme reir',
+        'haz que me ria',
+        'quiero reirme',
         'algo gracioso',
         'broma',
         'otro chiste',
@@ -2017,10 +2067,11 @@ abstract final class ConocimientoMacias {
     ),
     TemaMacias(
       id: 'faq_whatsapp',
-      pregunta: '¿Quién ve mi número de WhatsApp?',
+      pregunta: '¿Quién ve mi número de celular?',
       enMenu: false,
       claves: [
         'quien ve mi numero',
+        'quien ve mi whatsapp',
         'mi numero',
         'mi whatsapp',
         'numero publico',
@@ -2028,10 +2079,9 @@ abstract final class ConocimientoMacias {
         'celular',
       ],
       respuesta: (c) =>
-          'Nadie ve tu número mientras navega la app. Solo si alguien deja '
-          'de responder en el chat de un pedido aceptado aparece la opción de '
-          'seguir por WhatsApp, y únicamente entre quien compra y quien vende '
-          'ese pedido.',
+          'Nadie. Los pedidos se coordinan por el chat de la app, en tiempo '
+          'real, entre quien compra y quien vende: tu número no se comparte '
+          'con nadie.',
       relacionados: ['perfil_publico', 'chat_sin_respuesta'],
     ),
     TemaMacias(
@@ -2160,7 +2210,7 @@ abstract final class ConocimientoMacias {
       respuesta: (c) =>
           'Casi siempre es una de estas:\n'
           '1. **Tu perfil está incompleto**: para publicar necesitas tu nombre '
-          'real, tu carrera y tu WhatsApp.\n'
+          'real, tu carrera y tu número de celular.\n'
           '2. **Llegaste al límite**: 20 publicaciones nuevas por hora y 40 por '
           'día.\n'
           '3. **El filtro**: si te sale **Revisa el texto: tiene palabras que '

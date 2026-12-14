@@ -19,6 +19,7 @@ enum MomentoRuleta {
   racha,
   quiebra,
   rescate,
+  pausa,
 }
 
 /// Cuando habla MacIAs en la pesca.
@@ -43,6 +44,7 @@ enum MomentoPesca {
   racha,
   quiebra,
   rescate,
+  pausa,
 }
 
 /// Cuando habla MacIAs en la entrada del casino.
@@ -65,14 +67,27 @@ class _Frases<T extends Enum> {
   final String nombre;
   final _recientes = Queue<String>();
 
+  /// Una que no dijo hace poco. Si ya dijo todas las de este momento,
+  /// vuelve a empezar, pero sin repetir la ultima.
+  String _elegir(List<String> todas, List<String> nuevas) {
+    var opciones = nuevas;
+    if (opciones.isEmpty) {
+      final ultima = _recientes.lastWhere(todas.contains);
+      opciones = [
+        for (final frase in todas)
+          if (frase != ultima || todas.length == 1) frase,
+      ];
+    }
+    return opciones[_azar.nextInt(opciones.length)];
+  }
+
   String decir(T momento) {
     final todas = _todas[momento]!;
     final nuevas = [
       for (final frase in todas)
         if (!_recientes.contains(frase)) frase,
     ];
-    final opciones = nuevas.isEmpty ? todas : nuevas;
-    final elegida = opciones[_azar.nextInt(opciones.length)];
+    final elegida = _elegir(todas, nuevas);
     _recientes.addLast(elegida);
     while (_recientes.length > 15) {
       _recientes.removeFirst();
@@ -147,9 +162,9 @@ class FrasesRuleta extends _Frases<MomentoRuleta> {
     ],
     MomentoRuleta.perdiste: [
       'Esta vez gana la casa.',
-      'Casi, {n}. La próxima.',
+      'Esta vuelta no fue, {n}.',
       'La bola tenía otros planes.',
-      'Se fue para el otro lado. Otra vuelta.',
+      'Se fue para el otro lado.',
       'Nada esta vez. La ruleta da y quita.',
     ],
     MomentoRuleta.cero: [
@@ -167,12 +182,17 @@ class FrasesRuleta extends _Frases<MomentoRuleta> {
       '{n} está imparable.',
     ],
     MomentoRuleta.quiebra: [
-      'Sin fichas... Tranquilo, te presto.',
-      'Se acabaron las fichas. Acá estoy yo.',
+      'Te quedaste sin fichas, {n}. Podemos dejarlo acá.',
+      'Se acabaron las fichas. Si quieres te presto; si no, otro día.',
     ],
     MomentoRuleta.rescate: [
       'Ahí van 1.000 fichas. Esta va por mi cuenta.',
       'Te presto 1.000. Sin intereses, palabra.',
+    ],
+    MomentoRuleta.pausa: [
+      'Ya llevamos un buen rato, {n}. ¿Hacemos una pausa?',
+      'Un respiro no le hace mal a nadie. Tus fichas quedan acá.',
+      'Pausa sugerida por tu crupier: agua, estirarse y volvemos cuando quieras.',
     ],
   };
 }
@@ -262,9 +282,9 @@ class FrasesPesca extends _Frases<MomentoPesca> {
     ],
     MomentoPesca.perdiste: [
       'Esta vez gana la casa.',
-      'Casi, {n}. La próxima.',
+      'Esta vuelta no fue, {n}.',
       'El hielo tenía otros planes.',
-      'Se fue para el otro lado. Otra vuelta.',
+      'Los peces se fueron para otro lado.',
     ],
     MomentoPesca.racha: [
       'Racha, {n}. ¿Le hablas a los peces?',
@@ -272,12 +292,17 @@ class FrasesPesca extends _Frases<MomentoPesca> {
       '{n} está imparable.',
     ],
     MomentoPesca.quiebra: [
-      'Sin fichas... Tranquilo, te presto.',
-      'Se acabaron las fichas. Acá estoy yo.',
+      'Te quedaste sin fichas, {n}. Podemos dejarlo acá.',
+      'Se acabaron las fichas. Si quieres te presto; si no, otro día.',
     ],
     MomentoPesca.rescate: [
       'Ahí van 1.000 fichas. Esta va por mi cuenta.',
       'Te presto 1.000. Sin intereses, palabra.',
+    ],
+    MomentoPesca.pausa: [
+      'Ya llevamos un buen rato, {n}. ¿Hacemos una pausa?',
+      'Un respiro no le hace mal a nadie. Tus fichas quedan acá.',
+      'Pausa sugerida por tu crupier: agua, estirarse y volvemos cuando quieras.',
     ],
   };
 }
@@ -299,14 +324,14 @@ class FrasesLobby extends _Frases<MomentoLobby> {
       'Te guardé las fichas, {n}. Elige mesa.',
     ],
     MomentoLobby.ganoAlgo: [
-      'Saliste ganando, {n}. ¿Otra mesa?',
-      'Ganancia limpia. ¿Seguimos?',
+      'Saliste ganando, {n}. Bien jugado.',
+      'Ganancia limpia. Buen momento para un respiro.',
       'Te vas con más fichas de las que trajiste. Bien ahí.',
     ],
     MomentoLobby.perdioAlgo: [
-      'Hoy la casa ganó un poco. ¿Revancha?',
-      'No pasa nada, {n}. Hay otra mesa esperando.',
-      'Así es el juego. ¿Probamos en otra mesa?',
+      'Hoy la casa ganó un poco. Mañana es otro día.',
+      'No pasa nada, {n}. Son fichas de juego.',
+      'Así es el juego. Tú decides si seguimos o lo dejamos acá.',
     ],
     MomentoLobby.poker: [
       'Póker con otros de la U: siéntate en una mesa o arma la tuya.',

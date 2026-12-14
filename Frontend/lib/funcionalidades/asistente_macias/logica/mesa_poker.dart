@@ -102,6 +102,7 @@ class JugadorPoker {
     this.aportado = 0,
     this.retirado = false,
     this.todo = false,
+    this.actuo = false,
     this.ultimaAccion,
     this.cartasVistas,
     this.valor,
@@ -114,6 +115,7 @@ class JugadorPoker {
     aportado: (fila['aportado'] as num?)?.toInt() ?? 0,
     retirado: (fila['retirado'] as bool?) ?? false,
     todo: (fila['todo'] as bool?) ?? false,
+    actuo: (fila['actuo'] as bool?) ?? false,
     ultimaAccion: fila['ultima_accion'] as String?,
     cartasVistas: (fila['cartas_vistas'] as List?)?.cast<String>(),
     valor: (fila['valor'] as num?)?.toInt(),
@@ -127,6 +129,7 @@ class JugadorPoker {
 
   /// Fue con todo: no apuesta mas en esta mano.
   final bool todo;
+  final bool actuo;
   final String? ultimaAccion;
 
   /// Sus cartas, solo si la mano llego a mostrarse.
@@ -337,8 +340,14 @@ class EstadoMesaPoker {
 
   int get maximoTotal => (miJugador?.apuestaRonda ?? 0) + misFichas;
 
+  /// Un todo corto exige responder, pero no siempre reabre la subida.
+  bool get puedoAumentar =>
+      esMiTurno &&
+      misFichas > falta &&
+      (!(miJugador?.actuo ?? false) || falta >= mano!.subidaMinima);
+
   /// Puedo subir algo mas que el minimo sin ir con todo.
-  bool get puedoSubir => esMiTurno && maximoTotal > subidaMinimaTotal;
+  bool get puedoSubir => puedoAumentar && maximoTotal > subidaMinimaTotal;
 
   /// Cuanto queda del turno, con la hora del servidor.
   Duration restante([DateTime? ahora]) {

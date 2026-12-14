@@ -24,6 +24,8 @@ class TableroPesca extends StatelessWidget {
   /// Lo que hay apostado en cada casilla.
   final Map<Casilla, int> montos;
 
+  static const double alto = 2 * kMinInteractiveDimension + 8;
+
   /// Para saber donde esta cada casilla (las fichas vuelan hacia ahi).
   final Map<Casilla, GlobalKey> llaves;
   final ValueChanged<Casilla> alTocar;
@@ -38,7 +40,7 @@ class TableroPesca extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 92,
+    height: alto,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -84,7 +86,7 @@ class TableroPesca extends StatelessWidget {
           const SizedBox(width: 5),
         ],
         SizedBox(
-          width: 44,
+          width: kMinInteractiveDimension,
           child: _Todos(alTocar: habilitado ? alTocarTodos : null),
         ),
       ],
@@ -120,6 +122,7 @@ class _Casilla extends StatelessWidget {
       button: true,
       enabled: alTocar != null,
       label: etiqueta,
+      onTap: alTocar,
       excludeSemantics: true,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 260),

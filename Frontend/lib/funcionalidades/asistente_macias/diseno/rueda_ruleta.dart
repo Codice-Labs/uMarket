@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -581,12 +582,29 @@ class _PintorBola extends CustomPainter {
         );
     final h = posicion.altura;
     final radio = r * RadiosRueda.bola * (1 + .35 * h);
+    // La sombra, difusa como un desenfoque pero hecha con un degradado: la
+    // bola se mueve en cada cuadro del giro y un desenfoque se recalcula
+    // entero cada vez.
+    final sombra =
+        centro + Offset(radio * (.35 + 1.4 * h), radio * (.45 + 1.8 * h));
+    final alto = radio * (1 + .2 * h);
+    final difuso = radio * (.5 + h);
+    final afuera = alto + 2 * difuso;
+    final oscuro = .45 - .25 * h;
     canvas.drawCircle(
-      centro + Offset(radio * (.35 + 1.4 * h), radio * (.45 + 1.8 * h)),
-      radio * (1 + .2 * h),
+      sombra,
+      afuera,
       Paint()
-        ..color = Color.fromRGBO(0, 0, 0, .45 - .25 * h)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, radio * (.5 + h)),
+        ..shader = ui.Gradient.radial(
+          sombra,
+          afuera,
+          [
+            Color.fromRGBO(0, 0, 0, oscuro),
+            Color.fromRGBO(0, 0, 0, oscuro * .5),
+            const Color(0x00000000),
+          ],
+          [math.max(0, alto - difuso) / afuera, alto / afuera, 1],
+        ),
     );
     canvas.drawCircle(
       centro,

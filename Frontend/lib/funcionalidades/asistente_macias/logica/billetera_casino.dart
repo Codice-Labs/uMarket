@@ -83,111 +83,129 @@ class AlmacenCasinoServidor implements AlmacenCasino {
   /// entrada al casino no se queda colgada.
   final Duration espera;
 
-  String get _clavePendiente => 'macias.$cuenta.casino.pendiente';
-  String get _claveLote => 'macias.$cuenta.casino.lote';
-  String get _claveMigrada => 'macias.$cuenta.casino.migrada';
+  String get _prefijo => 'macias.$cuenta.casino';
 
-  /// Lo ultimo que vio la mesa que esta jugando: lo que guarde se compara
-  /// con esto.
+  // Pueden existir dos mesas de la misma cuenta durante un cambio de ruta.
+  // Esta cola sólo protege lecturas y escrituras locales; jamás espera a la red.
+  static Future<void> _colaLocal = Future.value();
   int? _visto;
-  Future<void> _cola = Future.value();
+  Future<void>? _envio;
+  bool _solicitado = false;
   ({int fichas, String? mesa}) _enPoker = (fichas: 0, mesa: null);
 
   @override
   ({int fichas, String? mesa}) get enPoker => _enPoker;
 
+  Future<T> _enLocal<T>(Future<T> Function(_EstadoBilletera) operar) {
+    final trabajo = _colaLocal.then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      final texto = prefs.getString('$_prefijo.estado.v1');
+      final estado = texto != null
+          ? _EstadoBilletera.desdeJson(
+              jsonDecode(texto) as Map<String, dynamic>,
+            )
+          : _EstadoBilletera(
+              fichas: await _local.fichas(),
+              pendiente: prefs.getInt('$_prefijo.pendiente') ?? 0,
+              migrada: prefs.getBool('$_prefijo.migrada') ?? false,
+              lote: _loteAnterior(prefs),
+            );
+      return operar(estado);
+    });
+    _colaLocal = trabajo.then<void>((_) {}, onError: (Object _) {});
+    return trabajo;
+  }
+
+  _Lote? _loteAnterior(SharedPreferences prefs) {
+    final texto = prefs.getString('$_prefijo.lote');
+    if (texto == null) return null;
+    return _Lote.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
+  }
+
+  Future<void> _persistir(_EstadoBilletera estado) async {
+    final prefs = await SharedPreferences.getInstance();
+    // Saldo, movimientos pendientes y recibo de envío cambian juntos.
+    // El lote del formato anterior conserva exactamente su UUID.
+    try {
+      final ok = await prefs.setString(
+        '$_prefijo.estado.v1',
+        jsonEncode(estado),
+      );
+      if (!ok) throw StateError('No se pudo guardar la billetera.');
+    } catch (_) {
+      // SharedPreferences actualiza su caché antes de escribir en disco.
+      await prefs.reload();
+      rethrow;
+    }
+  }
+
   @override
   Future<int?> fichas() async {
-    try {
-      await _sincronizar().timeout(espera);
-    } on TimeoutException {
-      // Sigue con la copia; el lote sale igual cuando el servidor conteste.
-    }
-    final fichas = await _local.fichas();
-    _visto = fichas ?? Casino.fichasIniciales;
-    return fichas;
+    await _solicitarEnvio().timeout(espera, onTimeout: () {});
+    return _enLocal((estado) async {
+      _visto = estado.fichas ?? Casino.fichasIniciales;
+      return estado.fichas;
+    });
   }
 
   @override
-  Future<void> guardarFichas(int fichas) {
-    final visto = _visto;
-    _visto = fichas;
-    final guardado = _encolar(() async {
-      final copia = await _local.fichas() ?? Casino.fichasIniciales;
-      final delta = fichas - (visto ?? copia);
-      if (delta == 0) return;
-      final prefs = await SharedPreferences.getInstance();
-      await _local.guardarFichas(math.max(0, copia + delta));
-      await prefs.setInt(
-        _clavePendiente,
-        (prefs.getInt(_clavePendiente) ?? 0) + delta,
-      );
-    });
-    // La mesa no espera a la red: guarda en el telefono y sigue.
-    unawaited(_sincronizar());
-    return guardado;
-  }
-
-  /// Manda lo que haya pendiente, de a un lote, y trae lo que hay.
-  Future<void> _sincronizar() => _encolar(() async {
-    final prefs = await SharedPreferences.getInstance();
-    // Un lote que no llego se manda igual, con su mismo nombre; despues,
-    // lo que se haya juntado mientras tanto.
-    for (var vuelta = 0; vuelta < 3; vuelta++) {
-      var lote = _leerLote(prefs);
-      if (lote == null) {
-        final pendiente = prefs.getInt(_clavePendiente) ?? 0;
-        final migrada = prefs.getBool(_claveMigrada) ?? false;
-        if (vuelta > 0 && pendiente == 0) return;
-        lote = (
-          id: nuevoLote(),
-          delta: pendiente,
-          inicial: migrada ? null : await _local.fichas(),
-        );
-        await prefs.setString(
-          _claveLote,
-          jsonEncode({
-            'id': lote.id,
-            'delta': lote.delta,
-            'inicial': lote.inicial,
-          }),
-        );
-        await prefs.setInt(_clavePendiente, 0);
+  Future<void> guardarFichas(int fichas) async {
+    await _enLocal((estado) async {
+      final copia = estado.fichas ?? Casino.fichasIniciales;
+      final delta = fichas - (_visto ?? copia);
+      if (delta != 0) {
+        estado.fichas = math.max(0, copia + delta);
+        estado.pendiente += delta;
+        await _persistir(estado);
       }
-      final saldo = await servidor.sincronizar(
-        lote: lote.id,
-        delta: lote.delta,
-        inicial: lote.inicial,
-      );
-      final pendiente = prefs.getInt(_clavePendiente) ?? 0;
-      await _local.guardarFichas(math.max(0, saldo.fichas + pendiente));
-      await prefs.setBool(_claveMigrada, true);
-      await prefs.remove(_claveLote);
-      _enPoker = (fichas: saldo.enMesa, mesa: saldo.mesa);
-    }
-  });
-
-  ({String id, int delta, int? inicial})? _leerLote(SharedPreferences prefs) {
-    final guardado = prefs.getString(_claveLote);
-    if (guardado == null) return null;
-    try {
-      final json = jsonDecode(guardado) as Map<String, dynamic>;
-      return (
-        id: json['id'] as String,
-        delta: (json['delta'] as num).toInt(),
-        inicial: (json['inicial'] as num?)?.toInt(),
-      );
-    } catch (_) {
-      return null;
-    }
+      _visto = fichas;
+    });
+    unawaited(_solicitarEnvio());
   }
 
-  /// Una cosa a la vez: dos lotes que salen juntos se pisarian la cuenta.
-  /// Lo que falla (sin red) no frena a lo que sigue.
-  Future<void> _encolar(Future<void> Function() tarea) {
-    final hecha = _cola.then((_) => tarea()).catchError((Object _) {});
-    _cola = hecha;
-    return hecha;
+  Future<void> _solicitarEnvio() {
+    _solicitado = true;
+    return _envio ??= _enviar().whenComplete(() => _envio = null);
+  }
+
+  Future<void> _enviar() async {
+    while (_solicitado) {
+      _solicitado = false;
+      try {
+        final lote = await _enLocal((estado) async {
+          if (estado.lote case final anterior?) return anterior;
+          final nuevo = _Lote(
+            nuevoLote(),
+            estado.pendiente,
+            estado.migrada ? null : estado.fichas,
+          );
+          estado.lote = nuevo;
+          estado.pendiente = 0;
+          await _persistir(estado);
+          return nuevo;
+        });
+        final saldo = await servidor
+            .sincronizar(
+              lote: lote.id,
+              delta: lote.delta,
+              inicial: lote.inicial,
+            )
+            .timeout(espera);
+        await _enLocal((estado) async {
+          // Otra instancia puede haber confirmado el mismo lote mientras
+          // esperábamos. Una respuesta vieja no debe reemplazar un saldo nuevo.
+          if (estado.lote?.id != lote.id) return;
+          estado.fichas = math.max(0, saldo.fichas + estado.pendiente);
+          estado.migrada = true;
+          estado.lote = null;
+          await _persistir(estado);
+          _enPoker = (fichas: saldo.enMesa, mesa: saldo.mesa);
+          if (estado.pendiente != 0) _solicitado = true;
+        });
+      } catch (_) {
+        // Conserva el lote para un reintento, incluso si el servidor lo aplicó.
+      }
+    }
   }
 
   @override
@@ -202,6 +220,54 @@ class AlmacenCasinoServidor implements AlmacenCasino {
 
   @override
   Future<void> guardarSonido(bool activo) => _local.guardarSonido(activo);
+}
+
+class _Lote {
+  const _Lote(this.id, this.delta, this.inicial);
+  factory _Lote.desdeJson(Map<String, dynamic> json) => _Lote(
+    json['id'] as String,
+    json['delta'] as int,
+    json['inicial'] as int?,
+  );
+
+  final String id;
+  final int delta;
+  final int? inicial;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'delta': delta,
+    'inicial': inicial,
+  };
+}
+
+class _EstadoBilletera {
+  _EstadoBilletera({
+    this.fichas,
+    required this.pendiente,
+    required this.migrada,
+    this.lote,
+  });
+  factory _EstadoBilletera.desdeJson(Map<String, dynamic> json) =>
+      _EstadoBilletera(
+        fichas: json['fichas'] as int?,
+        pendiente: json['pendiente'] as int,
+        migrada: json['migrada'] as bool,
+        lote: json['lote'] == null
+            ? null
+            : _Lote.desdeJson(json['lote'] as Map<String, dynamic>),
+      );
+  int? fichas;
+  int pendiente;
+  bool migrada;
+  _Lote? lote;
+
+  Map<String, dynamic> toJson() => {
+    'fichas': fichas,
+    'pendiente': pendiente,
+    'migrada': migrada,
+    'lote': lote,
+  };
 }
 
 final _azar = math.Random.secure();

@@ -576,6 +576,26 @@ void main() {
       expect(estado.miMano, isNull, reason: 'sin flop no hay mano que nombrar');
     });
 
+    test(
+      'una subida corta reabre solo a quien enfrenta una subida completa',
+      () {
+        EstadoMesaPoker turno(int ultima, {bool actuo = true}) =>
+            EstadoMesaPoker.desdeMapa(
+              _estado(
+                mano: _mano(apuesta: 60),
+                jugadores: [
+                  {..._jugador(0, ronda: ultima), 'actuo': actuo},
+                  _jugador(1, ronda: 60),
+                ],
+              ),
+            );
+        expect(turno(50).puedoAumentar, isFalse);
+        expect(turno(50).paraIgualar, 10);
+        expect(turno(40).puedoAumentar, isTrue);
+        expect(turno(50, actuo: false).puedoAumentar, isTrue);
+      },
+    );
+
     test('cuenta el reloj con la hora del servidor', () {
       final llego = DateTime(2030, 1, 1, 12);
       final estado = EstadoMesaPoker.desdeMapa(

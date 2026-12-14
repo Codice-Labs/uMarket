@@ -13,6 +13,7 @@ import '../diseno/fichas_blackjack.dart';
 import '../diseno/pano_blackjack.dart';
 import '../diseno/mesa_casino.dart';
 import '../logica/almacen_casino.dart';
+import '../logica/casino.dart';
 import '../logica/estrategia_blackjack.dart';
 import '../logica/frases_crupier.dart';
 import '../logica/mesa_blackjack.dart';
@@ -542,8 +543,16 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
     final base = mesa.fase == FaseMesa.apostando
         ? mesa.fichas - mesa.apuesta
         : mesa.fichas;
-    return base - _porLlegar;
+    // El motor ya liquidó incluso mientras el crupier revela su carta.
+    final pendiente = mesa.fase == FaseMesa.resultado && !_pagando
+        ? _premioDeLaRonda
+        : _porLlegar;
+    return base - pendiente;
   }
+
+  int get _premioDeLaRonda =>
+      _mesa.resultados.fold<int>(0, (suma, r) => suma + r.pago) +
+      _mesa.pagoSeguro;
 
   /// Todo lo que se hace con la mesa pasa por aca: mientras dura, los botones
   /// no responden, y si algo falla igual se liberan.
@@ -916,6 +925,7 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
     final mesa = _mesa;
     final g = _g!;
     final k = mesa.manos.length;
+    unawaited(_guardar());
     // Que se vea la carta tapada antes de pagar.
     await _esperar(mesa.crupier.cartas.length > 2 ? 380 : 560);
     if (!mounted) return;
@@ -929,8 +939,7 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
         for (final (i, resultado) in resultados.indexed) i: resultado.apuesta,
       };
       _pilaSeguroPago = seguroEnMesa ? mesa.seguro : 0;
-      _porLlegar =
-          resultados.fold(0, (suma, r) => suma + r.pago) + mesa.pagoSeguro;
+      _porLlegar = _premioDeLaRonda;
     });
     // El sonido del resultado entra junto con los carteles.
     _sonar(cierre.sonido);
@@ -1065,7 +1074,6 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
     await _esperar(900);
     if (!mounted) return;
     setState(() => _porLlegar = 0);
-    unawaited(_guardar());
   }
 
   // ============================================================ nueva mano
@@ -1120,6 +1128,7 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
       _momento(MomentoCrupier.quiebra);
       return;
     }
+    if (SesionCasino.tocaPausa()) _momento(MomentoCrupier.pausa);
     if (repetir && _mesa.puedeRepetir) {
       _ajustarApuesta(_mesa.repetir);
       await _esperar(460);
@@ -1158,7 +1167,12 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
                   setState(() => _conSonido = valor);
                   actualizar(() {});
                   unawaited(_almacen.guardarSonido(valor));
-                  _sonar(SonidoMesa.ficha);
+                  if (valor) {
+                    _sonar(SonidoMesa.ficha);
+                  } else {
+                    // Lo que ya sonaba (la bola, el helicoptero) se apaga ya.
+                    _sonidos.silenciar();
+                  }
                 },
               ),
               OpcionMenuMesa(
@@ -1845,7 +1859,6 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             else ...[
               BotonMesa(
                 texto: 'Borrar',
-                icono: Icons.delete_outline_rounded,
                 chico: true,
                 alPresionar: libre
                     ? () => _ajustarApuesta(mesa.borrarApuesta)
@@ -1863,7 +1876,6 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             const SizedBox(width: 8),
             BotonMesa(
               texto: 'Todo',
-              icono: Icons.all_inclusive_rounded,
               chico: true,
               alPresionar: libre && mesa.puedeIrConTodo
                   ? () => _ajustarApuesta(mesa.irConTodo)
@@ -1873,7 +1885,6 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             Expanded(
               child: BotonMesa(
                 texto: 'Repartir',
-                icono: Icons.style_rounded,
                 estilo: EstiloBoton.principal,
                 alPresionar: libre && mesa.puedeRepartir ? _repartir : null,
               ),
@@ -2008,9 +2019,9 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
         Row(
           children: [
             Expanded(
+              flex: 5,
               child: BotonMesa(
                 texto: 'Doblar',
-                icono: Icons.keyboard_double_arrow_up_rounded,
                 chico: true,
                 resaltado: sugerida == Jugada.doblar,
                 alPresionar: si(Jugada.doblar),
@@ -2018,9 +2029,9 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             ),
             const SizedBox(width: 7),
             Expanded(
+              flex: 5,
               child: BotonMesa(
                 texto: 'Dividir',
-                icono: Icons.call_split_rounded,
                 chico: true,
                 resaltado: sugerida == Jugada.dividir,
                 alPresionar: si(Jugada.dividir),
@@ -2028,9 +2039,9 @@ class _PantallaBlackjackState extends State<PantallaBlackjack> {
             ),
             const SizedBox(width: 7),
             Expanded(
+              flex: 6,
               child: BotonMesa(
                 texto: 'Rendirse',
-                icono: Icons.flag_rounded,
                 chico: true,
                 resaltado: sugerida == Jugada.rendirse,
                 alPresionar: si(Jugada.rendirse),

@@ -195,7 +195,7 @@ void main() {
       }
     });
 
-    test('el estudio ahora es CDLJ Studio', () {
+    test('el estudio ahora es Códice Labs', () {
       for (final pregunta in [
         'quien te hizo',
         'qué es CDLJ Studio?',
@@ -203,7 +203,8 @@ void main() {
         'que es clj studio',
       ]) {
         final respuesta = _todo(_cerebro().escribir(pregunta));
-        expect(respuesta, contains('CDLJ Studio'), reason: pregunta);
+        expect(respuesta, contains('Códice Labs'), reason: pregunta);
+        expect(respuesta, isNot(contains('CDLJ')), reason: pregunta);
         expect(respuesta, isNot(contains('CLJ Studio')), reason: pregunta);
       }
     });
@@ -630,7 +631,9 @@ void main() {
         notas: ['algo'],
         favoritos: {'color': 'azul'},
       );
-      _cerebro(memoria: memoria).escribir('olvida todo');
+      final cerebro = _cerebro(memoria: memoria)..escribir('olvida todo');
+      expect(memoria.vacia, isFalse, reason: 'primero pide confirmar');
+      cerebro.escribir('sí');
       expect(memoria.vacia, isTrue);
     });
 

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:js_interop';
-import 'dart:math';
 import 'dart:ui_web' as ui_web;
 
 import 'package:web/web.dart' as web;
@@ -16,7 +15,7 @@ class _SonidosWeb implements SonidosMesa {
   _SonidosWeb(this._cuales);
 
   final Set<SonidoMesa> _cuales;
-  final _azar = Random();
+  final _variantes = VariantesSonido();
   final _limite = LimitadorDeSonidos();
   final _sonidos = <String, web.AudioBuffer>{};
 
@@ -89,7 +88,7 @@ class _SonidosWeb implements SonidosMesa {
     // juntos, apenas despierte: mejor perder ese y no oir un golpe de
     // sonidos viejos.
     if (contexto.state != 'running') return;
-    final archivo = sonido.archivos[_azar.nextInt(sonido.archivos.length)];
+    final archivo = _variantes.elegir(sonido);
     final buffer = _sonidos[archivo];
     if (buffer == null) return;
     try {
@@ -98,11 +97,15 @@ class _SonidosWeb implements SonidosMesa {
       ganancia.gain.value = volumen.clamp(0.0, 1.0);
       fuente.connect(ganancia);
       ganancia.connect(contexto.destination);
-      fuente.start();
       final lista = _sonando[sonido] ??= [];
-      lista.add((fuente, ganancia));
-      // Solo se recuerdan los ultimos: los viejos ya terminaron.
-      if (lista.length > 6) lista.removeAt(0);
+      final pista = (fuente, ganancia);
+      lista.add(pista);
+      fuente.onended = ((web.Event _) {
+        lista.remove(pista);
+        fuente.disconnect();
+        ganancia.disconnect();
+      }).toJS;
+      fuente.start();
     } catch (_) {}
   }
 

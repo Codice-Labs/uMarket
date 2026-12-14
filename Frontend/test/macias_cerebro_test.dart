@@ -365,11 +365,41 @@ void main() {
     test('olvida cuando se le pide', () {
       final memoria = MemoriaMacias(nombre: 'Ana', carrera: 'Derecho');
       final cerebro = _cerebro(memoria: memoria);
-      expect(
-        _todo(cerebro.escribir('olvida lo que sabes de mi')),
-        contains('olvidé'),
-      );
+      // Borrar todo se confirma antes: no se puede deshacer.
+      final pregunta = cerebro.escribir('olvida lo que sabes de mi');
+      expect(pregunta.intencion, 'memoria:confirmar');
+      expect(memoria.vacia, isFalse);
+      expect(_todo(cerebro.escribir('sí')), contains('olvidé'));
       expect(memoria.vacia, isTrue);
+    });
+
+    test('si dice que no, no borra nada', () {
+      final memoria = MemoriaMacias(nombre: 'Ana', carrera: 'Derecho');
+      final cerebro = _cerebro(memoria: memoria);
+      cerebro.escribir('olvida todo');
+      expect(cerebro.escribir('no').intencion, 'memoria:conservar');
+      expect(memoria.nombre, 'Ana');
+    });
+
+    test('"olvida todo lo que dije de física" no borra todo', () {
+      final memoria = MemoriaMacias(nombre: 'Ana');
+      final cerebro = _cerebro(memoria: memoria);
+      expect(
+        cerebro.escribir('olvida todo lo que dije de física').intencion,
+        isNot('memoria:confirmar'),
+      );
+      expect(memoria.nombre, 'Ana');
+    });
+
+    test('"olvida que me gusta X" borra solo eso', () {
+      final memoria = MemoriaMacias(
+        nombre: 'Ana',
+        gustos: ['el fútbol', 'la pizza'],
+      );
+      final cerebro = _cerebro(memoria: memoria);
+      cerebro.escribir('olvida que me gusta el fútbol');
+      expect(memoria.gustos, ['la pizza']);
+      expect(memoria.nombre, 'Ana');
     });
 
     test('"¿qué sabes de mí?" cuenta lo que sabe', () {

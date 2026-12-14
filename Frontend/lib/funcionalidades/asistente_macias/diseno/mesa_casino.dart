@@ -241,7 +241,15 @@ class BotonMesa extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final habilitado = alPresionar != null;
-    final altura = alto ?? (chico ? 40.0 : 46.0);
+    final altura = (alto ?? kMinInteractiveDimension).clamp(
+      kMinInteractiveDimension,
+      double.infinity,
+    );
+    void activar() {
+      RetroalimentacionHaptica.accion();
+      alPresionar!();
+    }
+
     final color = switch (estilo) {
       EstiloBoton.principal => const Color(0xFF2B1E05),
       EstiloBoton.secundario => const Color(0xFF2E2A26),
@@ -278,15 +286,13 @@ class BotonMesa extends StatelessWidget {
             type: MaterialType.transparency,
             child: InkWell(
               borderRadius: radio,
-              onTap: habilitado
-                  ? () {
-                      RetroalimentacionHaptica.accion();
-                      alPresionar!();
-                    }
-                  : null,
+              onTap: habilitado ? activar : null,
               onHighlightChanged: alResaltar,
-              child: SizedBox(
-                height: altura,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: kMinInteractiveDimension,
+                  minHeight: altura,
+                ),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: chico ? 11 : 16),
                   child: Row(
@@ -297,16 +303,20 @@ class BotonMesa extends StatelessWidget {
                         Icon(icono, size: chico ? 16 : 19, color: color),
                       if (icono != null && texto.isNotEmpty)
                         SizedBox(width: chico ? 4 : 7),
+                      // Si no entra (360 de ancho, letra grande), la palabra
+                      // se achica entera en vez de cortarse en "Giran...".
                       if (texto.isNotEmpty)
                         Flexible(
-                          child: Text(
-                            texto,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: color,
-                              fontWeight: FontWeight.w900,
-                              fontSize: chico ? 13 : 15,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              texto,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: color,
+                                fontWeight: FontWeight.w900,
+                                fontSize: chico ? 13 : 15,
+                              ),
                             ),
                           ),
                         ),
@@ -326,6 +336,7 @@ class BotonMesa extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: habilitado,
+      onTap: habilitado ? activar : null,
       label: resaltado ? '$nombre (lo que haría MacIAs)' : nombre,
       excludeSemantics: true,
       child: boton,

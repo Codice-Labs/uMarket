@@ -220,7 +220,7 @@ class _Disposicion {
   }
 
   static const altoBarra = 58.0;
-  static const altoTablero = 92.0;
+  static const altoTablero = TableroPesca.alto;
   late final double controles;
   late final double cabecera;
   late final double avatar;
@@ -1236,6 +1236,9 @@ class _PantallaPescaState extends State<PantallaPesca>
     if (_mesa.enQuiebra) {
       await _esperar(1600);
       if (mounted && _mesa.enQuiebra) _momento(MomentoPesca.quiebra);
+    } else if (SesionCasino.tocaPausa()) {
+      await _esperar(1600);
+      if (mounted) _momento(MomentoPesca.pausa);
     }
   }
 
@@ -1311,7 +1314,12 @@ class _PantallaPescaState extends State<PantallaPesca>
                   setState(() => _conSonido = valor);
                   actualizar(() {});
                   unawaited(_almacen.guardarSonido(valor));
-                  _sonar(SonidoMesa.ficha);
+                  if (valor) {
+                    _sonar(SonidoMesa.ficha);
+                  } else {
+                    // Lo que ya sonaba (la bola, el helicoptero) se apaga ya.
+                    _sonidos.silenciar();
+                  }
                 },
               ),
               SwitchListTile(

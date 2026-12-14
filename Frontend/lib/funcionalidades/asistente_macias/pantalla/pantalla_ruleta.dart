@@ -14,6 +14,7 @@ import '../diseno/fichas_blackjack.dart';
 import '../diseno/mesa_casino.dart';
 import '../diseno/pano_ruleta.dart';
 import '../diseno/rueda_ruleta.dart';
+import '../diseno/selector_apuestas_ruleta.dart';
 import '../logica/almacen_casino.dart';
 import '../logica/casino.dart';
 import '../logica/frases_casino.dart';
@@ -554,6 +555,23 @@ class _PantallaRuletaState extends State<PantallaRuleta>
     _poner(apuesta, todo ? _mesa.todo : _ficha, todo: todo);
   }
 
+  /// Con lector de pantalla no se puede apuntar a una linea del paño: las
+  /// mismas apuestas salen en una lista, y la ficha vuela igual que al soltar.
+  Future<void> _elegirDeLista() async {
+    if (!_libre) return;
+    final todo = _todo && _mesa.puedeIrConTodo;
+    final valor = todo ? _mesa.todo : _ficha;
+    _sonar(SonidoMesa.boton, volumen: .7);
+    final apuesta = await showModalBottomSheet<Apuesta>(
+      context: context,
+      backgroundColor: const Color(0xFF1A1614),
+      isScrollControlled: true,
+      builder: (hoja) => SelectorApuestasRuleta(fichas: valor),
+    );
+    if (apuesta == null || !mounted || !_libre) return;
+    _poner(apuesta, valor, todo: todo);
+  }
+
   /// Pone [valor] fichas en [apuesta]. Sin tope: con [todo] van todas las
   /// que te quedan, sean las que sean.
   void _poner(Apuesta apuesta, int valor, {bool todo = false}) {
@@ -869,6 +887,9 @@ class _PantallaRuletaState extends State<PantallaRuleta>
     if (_mesa.enQuiebra) {
       await _esperar(1600);
       if (mounted && _mesa.enQuiebra) _momento(MomentoRuleta.quiebra);
+    } else if (SesionCasino.tocaPausa()) {
+      await _esperar(1600);
+      if (mounted) _momento(MomentoRuleta.pausa);
     }
   }
 
@@ -934,7 +955,12 @@ class _PantallaRuletaState extends State<PantallaRuleta>
                   setState(() => _conSonido = valor);
                   actualizar(() {});
                   unawaited(_almacen.guardarSonido(valor));
-                  _sonar(SonidoMesa.ficha);
+                  if (valor) {
+                    _sonar(SonidoMesa.ficha);
+                  } else {
+                    // Lo que ya sonaba (la bola, el helicoptero) se apaga ya.
+                    _sonidos.silenciar();
+                  }
                 },
               ),
               SwitchListTile(
@@ -1215,6 +1241,9 @@ class _PantallaRuletaState extends State<PantallaRuleta>
           rect: d.pano,
           child: Semantics(
             label: 'El paño de la ruleta',
+            hint: 'Elegir la apuesta de una lista',
+            button: true,
+            onTap: _libre ? _elegirDeLista : null,
             child: Listener(
               behavior: HitTestBehavior.opaque,
               onPointerDown: (e) => _alApoyar(e.localPosition + d.pano.topLeft),

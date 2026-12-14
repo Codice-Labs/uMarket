@@ -31,6 +31,14 @@ abstract final class TriviaMacias {
     'preguntas de cultura general',
     'una pregunta de cultura general',
     'cultura general',
+    'hagamos una trivia',
+    'hagamos trivia',
+    'quiero una trivia',
+    'dame una trivia',
+    'dame un reto',
+    'un reto',
+    'ponme un reto',
+    'verdad o reto',
   ];
 
   /// Si pidieron trivia. Null si no.
