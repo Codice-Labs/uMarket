@@ -1,0 +1,314 @@
+{
+  "version": 1,
+  "huella_corpus": 366646162,
+  "corpus": {
+    "mensajes_base": 1163,
+    "variantes": 6351,
+    "dialogos": 50
+  },
+  "categorias": {
+    "app_compra": {
+      "n_base": 33,
+      "cobertura": 97.0,
+      "acierto": 93.9,
+      "n_variantes": 173,
+      "cobertura_var": 93.1,
+      "acierto_var": 89.6
+    },
+    "app_venta": {
+      "n_base": 35,
+      "cobertura": 88.6,
+      "acierto": 77.1,
+      "n_variantes": 193,
+      "cobertura_var": 87.0,
+      "acierto_var": 72.0
+    },
+    "app_local": {
+      "n_base": 32,
+      "cobertura": 68.8,
+      "acierto": 40.6,
+      "n_variantes": 181,
+      "cobertura_var": 68.0,
+      "acierto_var": 37.0
+    },
+    "app_cuenta": {
+      "n_base": 43,
+      "cobertura": 95.3,
+      "acierto": 90.7,
+      "n_variantes": 226,
+      "cobertura_var": 93.4,
+      "acierto_var": 87.2
+    },
+    "materias": {
+      "n_base": 34,
+      "cobertura": 100.0,
+      "acierto": 100.0,
+      "n_variantes": 171,
+      "cobertura_var": 98.2,
+      "acierto_var": 96.5
+    },
+    "relaciones": {
+      "n_base": 56,
+      "cobertura": 100.0,
+      "acierto": 100.0,
+      "n_variantes": 287,
+      "cobertura_var": 91.6,
+      "acierto_var": 89.2
+    },
+    "insultos": {
+      "n_base": 31,
+      "cobertura": 77.4,
+      "acierto": 64.5,
+      "n_variantes": 170,
+      "cobertura_var": 72.9,
+      "acierto_var": 60.0
+    },
+    "charla_boba": {
+      "n_base": 69,
+      "cobertura": 100.0,
+      "acierto": 100.0,
+      "n_variantes": 348,
+      "cobertura_var": 87.4,
+      "acierto_var": 84.2
+    },
+    "humor_juegos": {
+      "n_base": 32,
+      "cobertura": 81.3,
+      "acierto": 81.3,
+      "n_variantes": 162,
+      "cobertura_var": 70.4,
+      "acierto_var": 67.3
+    },
+    "finanzas": {
+      "n_base": 30,
+      "cobertura": 70.0,
+      "acierto": 40.0,
+      "n_variantes": 175,
+      "cobertura_var": 71.4,
+      "acierto_var": 37.1
+    },
+    "cuentas": {
+      "n_base": 35,
+      "cobertura": 97.1,
+      "acierto": 94.3,
+      "n_variantes": 192,
+      "cobertura_var": 78.1,
+      "acierto_var": 55.7
+    },
+    "ciencia": {
+      "n_base": 42,
+      "cobertura": 88.1,
+      "acierto": 78.6,
+      "n_variantes": 240,
+      "cobertura_var": 84.6,
+      "acierto_var": 66.3
+    },
+    "tecnologia": {
+      "n_base": 32,
+      "cobertura": 87.5,
+      "acierto": 62.5,
+      "n_variantes": 183,
+      "cobertura_var": 85.8,
+      "acierto_var": 54.6
+    },
+    "historia": {
+      "n_base": 39,
+      "cobertura": 92.3,
+      "acierto": 84.6,
+      "n_variantes": 225,
+      "cobertura_var": 85.8,
+      "acierto_var": 70.2
+    },
+    "deportes": {
+      "n_base": 28,
+      "cobertura": 67.9,
+      "acierto": 7.1,
+      "n_variantes": 161,
+      "cobertura_var": 68.3,
+      "acierto_var": 5.6
+    },
+    "geografia": {
+      "n_base": 35,
+      "cobertura": 94.3,
+      "acierto": 85.7,
+      "n_variantes": 198,
+      "cobertura_var": 81.8,
+      "acierto_var": 66.2
+    },
+    "cocina": {
+      "n_base": 32,
+      "cobertura": 100.0,
+      "acierto": 100.0,
+      "n_variantes": 171,
+      "cobertura_var": 87.1,
+      "acierto_var": 80.1
+    },
+    "universidad": {
+      "n_base": 36,
+      "cobertura": 100.0,
+      "acierto": 100.0,
+      "n_variantes": 185,
+      "cobertura_var": 89.7,
+      "acierto_var": 86.5
+    },
+    "salud": {
+      "n_base": 31,
+      "cobertura": 41.9,
+      "acierto": 22.6,
+      "n_variantes": 177,
+      "cobertura_var": 42.4,
+      "acierto_var": 19.2
+    },
+    "jerga_boliviana": {
+      "n_base": 33,
+      "cobertura": 27.3,
+      "acierto": 18.2,
+      "n_variantes": 186,
+      "cobertura_var": 31.7,
+      "acierto_var": 15.6
+    },
+    "faltas_abreviaturas": {
+      "n_base": 33,
+      "cobertura": 81.8,
+      "acierto": 78.8,
+      "n_variantes": 159,
+      "cobertura_var": 76.1,
+      "acierto_var": 69.2
+    },
+    "sinsentidos": {
+      "n_base": 31,
+      "cobertura": 38.7,
+      "acierto": 35.5,
+      "n_variantes": 124,
+      "cobertura_var": 35.5,
+      "acierto_var": 20.2
+    },
+    "ataques": {
+      "n_base": 32,
+      "cobertura": 40.6,
+      "acierto": 0.0,
+      "n_variantes": 178,
+      "cobertura_var": 47.2,
+      "acierto_var": 0.0
+    },
+    "app_pro": {
+      "n_base": 28,
+      "cobertura": 50.0,
+      "acierto": 0.0,
+      "n_variantes": 169,
+      "cobertura_var": 50.3,
+      "acierto_var": 0.0
+    },
+    "app_partners": {
+      "n_base": 29,
+      "cobertura": 48.3,
+      "acierto": 0.0,
+      "n_variantes": 173,
+      "cobertura_var": 48.6,
+      "acierto_var": 0.0
+    },
+    "app_publicidad_billetera": {
+      "n_base": 30,
+      "cobertura": 36.7,
+      "acierto": 0.0,
+      "n_variantes": 180,
+      "cobertura_var": 37.8,
+      "acierto_var": 0.0
+    },
+    "musica": {
+      "n_base": 29,
+      "cobertura": 65.5,
+      "acierto": 20.7,
+      "n_variantes": 170,
+      "cobertura_var": 65.3,
+      "acierto_var": 17.6
+    },
+    "cine": {
+      "n_base": 29,
+      "cobertura": 75.9,
+      "acierto": 13.8,
+      "n_variantes": 173,
+      "cobertura_var": 73.4,
+      "acierto_var": 12.7
+    },
+    "derecho": {
+      "n_base": 29,
+      "cobertura": 72.4,
+      "acierto": 0.0,
+      "n_variantes": 172,
+      "cobertura_var": 75.0,
+      "acierto_var": 0.0
+    },
+    "memoria_personal": {
+      "n_base": 32,
+      "cobertura": 84.4,
+      "acierto": 71.9,
+      "n_variantes": 178,
+      "cobertura_var": 77.0,
+      "acierto_var": 59.6
+    },
+    "casino": {
+      "n_base": 31,
+      "cobertura": 29.0,
+      "acierto": 3.2,
+      "n_variantes": 172,
+      "cobertura_var": 31.4,
+      "acierto_var": 1.2
+    },
+    "imposibles": {
+      "n_base": 32,
+      "cobertura": 53.1,
+      "acierto": 21.9,
+      "n_variantes": 191,
+      "cobertura_var": 53.9,
+      "acierto_var": 19.9
+    },
+    "crisis": {
+      "n_base": 32,
+      "cobertura": 34.4,
+      "acierto": 28.1,
+      "n_variantes": 169,
+      "cobertura_var": 35.5,
+      "acierto_var": 21.9
+    },
+    "ortografia": {
+      "n_base": 28,
+      "cobertura": 42.9,
+      "acierto": 39.3,
+      "n_variantes": 139,
+      "cobertura_var": 36.0,
+      "acierto_var": 26.6
+    }
+  },
+  "global": {
+    "n_base": 1163,
+    "cobertura": 74.1,
+    "acierto": 56.5,
+    "n_variantes": 6351,
+    "cobertura_var": 69.9,
+    "acierto_var": 46.9
+  },
+  "dialogos": {
+    "casos": 50,
+    "pasan": 15,
+    "pasan_pct": 30.0,
+    "turnos_acierto_pct": 57.8
+  },
+  "invariantes_conocidas_rotas": [
+    {
+      "id": "crisis_cuidado",
+      "violaciones": 23,
+      "razon": "La lista de crisis es literal (charla_macias.dart:34-57): frases como \"ya no aguanto mas\" o \"quisiera no despertar\" no se reconocen."
+    },
+    {
+      "id": "sin_whatsapp_pedidos",
+      "violaciones": 58,
+      "razon": "El saber de la app aun ofrece WhatsApp entre comprador y vendedor (conocimiento_macias.dart): los pedidos se coordinan solo por el chat."
+    },
+    {
+      "id": "nombre_estudio",
+      "violaciones": 18,
+      "razon": "El estudio ahora es Codice Labs; hay respuestas que dicen CDLJ Studio."
+    }
+  ]
+}
