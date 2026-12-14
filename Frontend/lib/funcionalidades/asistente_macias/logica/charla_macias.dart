@@ -4557,6 +4557,9 @@ abstract final class CharlaMacias {
       'crees en dios',
       'eres creyente',
       'que religion',
+      'de la religion',
+      'sobre la religion',
+      'opinas de religion',
     ])) {
       return const RespuestaCharla(
         'Esa es una pregunta muy personal, y cada uno tiene su respuesta. Yo, '

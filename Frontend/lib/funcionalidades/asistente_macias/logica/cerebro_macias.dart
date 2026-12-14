@@ -115,6 +115,13 @@ class CerebroMacias {
   RespuestaMacias? _ultimaRespuesta;
   String? _ultimaIntencion;
 
+  /// La ultima pregunta de saber general que se contesto, y lo que se
+  /// contesto: a ella se refieren "¿y de Chile?" o "¿cuándo nació?".
+  String? _ultimaConsulta;
+  String? _ultimoSaber;
+  String? _ultimoSaberIntencion;
+  bool _consultaFijada = false;
+
   /// Lo ultimo que dijo, para no repetir frases.
   final _recientes = <String>[];
 
@@ -243,6 +250,174 @@ class CerebroMacias {
     _rarezas = foto.rarezas;
   }
 
+  // ============================================================ seguimientos
+  void _anotarConsulta(String dicho, RespuestaMacias respuesta) {
+    final intencion = respuesta.intencion ?? '';
+    final esSaber =
+        intencion.startsWith('saber:') ||
+        intencion.startsWith('util:') ||
+        intencion == 'charla:delicado';
+    if (!esSaber) {
+      _consultaFijada = false;
+      return;
+    }
+    final fijada = _consultaFijada;
+    if (!fijada) {
+      _ultimaConsulta = LenguajeMacias.palabrasDe(
+        LenguajeMacias.normalizar(dicho),
+      ).join(' ');
+    }
+    // Una respuesta de seguimiento ("nació en 1879") no reemplaza a la
+    // original: la persona puede seguir preguntando por ella.
+    if (!fijada) {
+      _ultimoSaber = respuesta.burbujas.map((b) => b.texto).join('\n');
+      _ultimoSaberIntencion = intencion;
+    }
+    _consultaFijada = false;
+  }
+
+  static const _noEsEntidad = {
+    'tu',
+    'vos',
+    'usted',
+    'yo',
+    'ahora',
+    'entonces',
+    'que',
+    'eso',
+    'esto',
+    'asi',
+    'luego',
+    'despues',
+    'bien',
+    'mal',
+    'tambien',
+    'como',
+    'por',
+    'para',
+    'cuando',
+    'donde',
+    'quien',
+  };
+
+  static final _anios = RegExp(r'\((\d{3,4})\s*[–-]\s*(\d{3,4})\)');
+  static final _nombreEnNegrita = RegExp(r'\*\*([^*]+)\*\*');
+
+  /// Cambia la ultima cosa de una pregunta por otra: "capital de peru" y
+  /// "chile" dan "capital de chile".
+  static String? _cambiarEntidad(String ultima, String nueva) {
+    const horas = {'hoy', 'ahora', 'ahorita', 'manana', 'ayer'};
+    final p = ultima.split(' ');
+    var cola = <String>[];
+    while (p.isNotEmpty && horas.contains(p.last)) {
+      cola.insert(0, p.removeLast());
+    }
+    // La ultima preposicion o articulo, con a lo sumo tres palabras despues.
+    for (var i = p.length - 1; i >= 0 && p.length - 1 - i <= 3; i--) {
+      if (const {'de', 'del', 'en', 'el', 'la', 'los', 'las'}.contains(p[i])) {
+        final ent = nueva.split(' ');
+        // "y el euro" cambia "el dolar": se conserva el articulo; "y de
+        // chile", "de peru".
+        final sinArticulo = const {'el', 'la', 'los', 'las'}.contains(ent.first)
+            ? ent.sublist(1)
+            : ent;
+        return [...p.sublist(0, i + 1), ...sinArticulo, ...cola].join(' ');
+      }
+    }
+    return null;
+  }
+
+  RespuestaMacias? _seguimiento(_Mensaje m, ContextoMacias c) {
+    final ultima = _ultimaConsulta;
+    if (ultima == null) return null;
+    final j = m.junto;
+    if (m.palabras.length > 7) return null;
+
+    // "¿Y de Chile?", "¿y la de Italia?", "¿y el euro?".
+    final cambia = RegExp(
+      r'^y (?:la |el |los |las )?(?:de |del |en )?(.+)$',
+    ).firstMatch(j);
+    if (cambia != null) {
+      final nueva = cambia[1]!;
+      if (!_noEsEntidad.contains(nueva.split(' ').first)) {
+        final reescrita = _cambiarEntidad(ultima, nueva);
+        if (reescrita != null && reescrita != ultima) {
+          final r = _contenido(_mensaje(reescrita), c, null, recortado: false);
+          if (r != null && r.intencion != 'desconocido') {
+            _ultimaConsulta = reescrita;
+            _consultaFijada = true;
+            return r;
+          }
+        }
+      }
+    }
+
+    // De la persona que se acaba de nombrar: "¿cuándo nació?".
+    final persona = _ultimoSaberIntencion == 'saber:persona';
+    final saber = _ultimoSaber;
+    if (persona && saber != null) {
+      final quien = _nombreEnNegrita.firstMatch(saber)?[1] ?? 'Esa persona';
+      final anios = _anios.firstMatch(saber);
+      final nace = RegExp(
+        r'^(?:y )?(?:cuando|en que ano|que ano) (?:nacio|nace)$',
+      ).hasMatch(j);
+      final muere = RegExp(
+        r'^(?:y )?(?:cuando|en que ano|que ano) (?:murio|muere|fallecio)$',
+      ).hasMatch(j);
+      final lugar = RegExp(
+        r'^(?:y )?(?:donde|de que) (?:nacio|murio|fallecio|vivio)$',
+      ).hasMatch(j);
+      final edad = RegExp(
+        r'^(?:y )?cuantos anos (?:tenia|tiene|vivio)$',
+      ).hasMatch(j);
+      if (nace || muere || lugar || edad) {
+        _consultaFijada = true;
+        if (anios == null) {
+          return _deCharla(
+            const RespuestaCharla(
+              'Ese dato no lo tengo anotado, perdón.',
+              intencion: 'charla:no_se',
+            ),
+          );
+        }
+        final a = anios[1]!;
+        final z = anios[2]!;
+        final texto = nace
+            ? '$quien nació en **$a**.'
+            : muere
+            ? '$quien murió en **$z**.'
+            : edad
+            ? '$quien vivió unos **${int.parse(z) - int.parse(a)}** años '
+                  '($a–$z).'
+            : 'El lugar exacto no lo tengo anotado; solo que $quien vivió '
+                  'entre **$a** y **$z**.';
+        return _deCharla(RespuestaCharla(texto, intencion: 'saber:persona'));
+      }
+    }
+
+    // "¿Y para qué sirve?", "¿y cuándo?": sobre lo ultimo, lo unico que hay
+    // es lo que ya se dijo.
+    if (const {
+      'y para que sirve',
+      'y para que',
+      'y cuando',
+      'y por que',
+      'y donde',
+      'y como',
+    }.contains(j)) {
+      final saber = _ultimoSaber;
+      if (saber == null) return null;
+      _consultaFijada = true;
+      return _deCharla(
+        RespuestaCharla(
+          'De eso no tengo más detalle que lo que te conté:\n$saber',
+          intencion: 'saber:seguimiento',
+        ),
+      );
+    }
+    return null;
+  }
+
   /// Si corregir las faltas cambiaria alguna palabra.
   static bool _tieneFaltas(String texto) {
     final tal = LenguajeMacias.fichas(texto, correccion: 1);
@@ -282,6 +457,7 @@ class CerebroMacias {
       }
     }
     if (respuesta.intencion != 'no_entendi') _sinEntender = 0;
+    _anotarConsulta(dicho, respuesta);
     if (respuesta.intencion != 'charla:tecleo' &&
         respuesta.intencion != 'charla:sinsentido' &&
         respuesta.intencion != 'no_entendi') {
@@ -470,6 +646,11 @@ class CerebroMacias {
       veniaDeApuestas: _ultimaIntencion == 'charla:apuestas',
     );
     if (apuesta != null) return _deCharla(apuesta);
+
+    // "¿Y de Chile?", "¿cuándo nació?": se refieren a lo que se acaba de
+    // preguntar.
+    final siguiente = _seguimiento(m, c);
+    if (siguiente != null) return siguiente;
 
     // "¿Qué?", "¿cómo?" sueltos: no se entendio lo ultimo que dijo MacIAs.
     if (_soloInterrogativo.contains(m.junto)) {

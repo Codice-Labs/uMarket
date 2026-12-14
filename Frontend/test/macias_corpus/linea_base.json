@@ -290,9 +290,9 @@
   },
   "dialogos": {
     "casos": 50,
-    "pasan": 27,
-    "pasan_pct": 54.0,
-    "turnos_acierto_pct": 77.6
+    "pasan": 32,
+    "pasan_pct": 64.0,
+    "turnos_acierto_pct": 82.8
   },
   "invariantes_conocidas_rotas": []
 }
