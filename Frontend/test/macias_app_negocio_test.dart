@@ -65,9 +65,10 @@ void main() {
       expect(t, contains('no tienen nada que ver'));
     });
 
-    test('Publicidad dice que hoy es vista previa y no cobra', () {
+    test('Publicidad se paga con creditos que MacIAs regala', () {
       final t = _texto(_r('cómo pongo publicidad de mi local'));
-      expect(t, contains('vista previa'));
+      expect(t, contains('Pedir créditos'));
+      expect(t, isNot(contains('vista previa')));
     });
 
     test('Partners no se lleva "tengo un local" de la carrera', () {

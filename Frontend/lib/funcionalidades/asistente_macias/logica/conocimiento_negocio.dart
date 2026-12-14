@@ -258,8 +258,8 @@ abstract final class ConocimientoNegocio {
       ],
       respuesta: (c) =>
           'En **Mi local > Publicidad** compras **horas de anuncio**: tu foto '
-          'o video sale en el inicio de la app durante las horas que '
-          'contrates (solo del mismo día).\n\n'
+          'sale en el inicio de la app durante las horas que contrates, '
+          'para hoy o para mañana.\n\n'
           'Eliges la foto, escribes qué anuncias, decides a dónde lleva '
           '(tu local, un producto o un enlace https) y cuántas horas. La '
           'función **Smart Timing** escoge las horas en que más gente busca '
@@ -268,8 +268,8 @@ abstract final class ConocimientoNegocio {
           '**En pausa** o **Finalizada**, y al terminar ves cuántas veces se '
           'mostró y cuántos toques y pedidos trajo. Puedes pausarla desde su '
           'detalle.\n\n'
-          'Ojo: por ahora es una vista previa, con precios de prueba. No se '
-          'cobra nada de verdad.',
+          'Se paga con **créditos de anuncios**, que no son dinero. Si te '
+          'quedas con pocos, toca **Pedir créditos** y yo te regalo.',
       relacionados: ['que_es_local', 'tips_vender'],
     ),
 
@@ -346,9 +346,9 @@ abstract final class ConocimientoNegocio {
           'Los **créditos** son el saldo con el que pagas los anuncios de '
           '**Publicidad**: más horas contratadas, más créditos (y cada hora '
           'sale un poco más barata si compras varias). Los ves arriba de la '
-          'pantalla de Publicidad, junto al botón **Recargar**.\n\n'
-          'Por ahora es una vista previa: recargar suma créditos de prueba y '
-          'no se cobra nada. No son dinero ni se pueden retirar, y **no '
+          'pantalla de Publicidad, junto al botón **Pedir créditos**.\n\n'
+          'No se compran: yo te regalo **15 créditos una vez al día** si te '
+          'quedan menos de 30. No son dinero ni se pueden retirar, y **no '
           'tienen nada que ver con las fichas del casino** de MacIAs, que '
           'son solo virtuales. La app no muestra ninguna fecha de '
           'vencimiento para los créditos.',
