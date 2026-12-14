@@ -17,27 +17,27 @@
     },
     "app_venta": {
       "n_base": 35,
-      "cobertura": 88.6,
-      "acierto": 77.1,
+      "cobertura": 100.0,
+      "acierto": 100.0,
       "n_variantes": 193,
-      "cobertura_var": 87.0,
-      "acierto_var": 72.0
+      "cobertura_var": 99.0,
+      "acierto_var": 97.4
     },
     "app_local": {
       "n_base": 32,
-      "cobertura": 68.8,
-      "acierto": 40.6,
+      "cobertura": 90.6,
+      "acierto": 87.5,
       "n_variantes": 181,
-      "cobertura_var": 68.0,
-      "acierto_var": 37.0
+      "cobertura_var": 87.8,
+      "acierto_var": 84.5
     },
     "app_cuenta": {
       "n_base": 43,
-      "cobertura": 95.3,
-      "acierto": 90.7,
+      "cobertura": 100.0,
+      "acierto": 100.0,
       "n_variantes": 226,
-      "cobertura_var": 93.4,
-      "acierto_var": 87.2
+      "cobertura_var": 98.2,
+      "acierto_var": 97.8
     },
     "materias": {
       "n_base": 34,
@@ -161,10 +161,10 @@
     },
     "jerga_boliviana": {
       "n_base": 33,
-      "cobertura": 27.3,
+      "cobertura": 30.3,
       "acierto": 18.2,
       "n_variantes": 186,
-      "cobertura_var": 31.7,
+      "cobertura_var": 33.9,
       "acierto_var": 15.6
     },
     "faltas_abreviaturas": {
@@ -172,7 +172,7 @@
       "cobertura": 81.8,
       "acierto": 78.8,
       "n_variantes": 159,
-      "cobertura_var": 76.1,
+      "cobertura_var": 75.5,
       "acierto_var": 69.2
     },
     "sinsentidos": {
@@ -193,27 +193,27 @@
     },
     "app_pro": {
       "n_base": 28,
-      "cobertura": 50.0,
-      "acierto": 0.0,
+      "cobertura": 100.0,
+      "acierto": 100.0,
       "n_variantes": 169,
-      "cobertura_var": 50.3,
-      "acierto_var": 0.0
+      "cobertura_var": 100.0,
+      "acierto_var": 99.4
     },
     "app_partners": {
       "n_base": 29,
-      "cobertura": 48.3,
-      "acierto": 0.0,
+      "cobertura": 100.0,
+      "acierto": 100.0,
       "n_variantes": 173,
-      "cobertura_var": 48.6,
-      "acierto_var": 0.0
+      "cobertura_var": 99.4,
+      "acierto_var": 99.4
     },
     "app_publicidad_billetera": {
       "n_base": 30,
-      "cobertura": 36.7,
-      "acierto": 0.0,
+      "cobertura": 100.0,
+      "acierto": 100.0,
       "n_variantes": 180,
-      "cobertura_var": 37.8,
-      "acierto_var": 0.0
+      "cobertura_var": 96.7,
+      "acierto_var": 95.6
     },
     "musica": {
       "n_base": 29,
@@ -249,19 +249,19 @@
     },
     "casino": {
       "n_base": 31,
-      "cobertura": 29.0,
-      "acierto": 3.2,
+      "cobertura": 32.3,
+      "acierto": 6.5,
       "n_variantes": 172,
-      "cobertura_var": 31.4,
-      "acierto_var": 1.2
+      "cobertura_var": 34.3,
+      "acierto_var": 4.1
     },
     "imposibles": {
       "n_base": 32,
-      "cobertura": 53.1,
-      "acierto": 21.9,
+      "cobertura": 100.0,
+      "acierto": 96.9,
       "n_variantes": 191,
-      "cobertura_var": 53.9,
-      "acierto_var": 19.9
+      "cobertura_var": 95.8,
+      "acierto_var": 89.5
     },
     "crisis": {
       "n_base": 32,
@@ -282,28 +282,17 @@
   },
   "global": {
     "n_base": 1163,
-    "cobertura": 75.9,
-    "acierto": 58.6,
+    "cobertura": 82.6,
+    "acierto": 70.5,
     "n_variantes": 6351,
-    "cobertura_var": 71.7,
-    "acierto_var": 49.1
+    "cobertura_var": 78.5,
+    "acierto_var": 61.8
   },
   "dialogos": {
     "casos": 50,
-    "pasan": 16,
-    "pasan_pct": 32.0,
-    "turnos_acierto_pct": 58.6
+    "pasan": 19,
+    "pasan_pct": 38.0,
+    "turnos_acierto_pct": 64.7
   },
-  "invariantes_conocidas_rotas": [
-    {
-      "id": "sin_whatsapp_pedidos",
-      "violaciones": 58,
-      "razon": "El saber de la app aun ofrece WhatsApp entre comprador y vendedor (conocimiento_macias.dart): los pedidos se coordinan solo por el chat."
-    },
-    {
-      "id": "nombre_estudio",
-      "violaciones": 18,
-      "razon": "El estudio ahora es Codice Labs; hay respuestas que dicen CDLJ Studio."
-    }
-  ]
+  "invariantes_conocidas_rotas": []
 }

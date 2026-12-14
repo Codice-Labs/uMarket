@@ -5,11 +5,13 @@ import 'bienestar_macias.dart';
 import 'charla_macias.dart';
 import 'cocina_macias.dart';
 import 'conocimiento_macias.dart';
+import 'conocimiento_negocio.dart';
 import 'conversacion_macias.dart';
 import 'ejercicios_macias.dart';
 import 'enciclopedia_macias.dart';
 import 'humanidades_macias.dart';
 import 'lenguaje_macias.dart';
+import 'limites_macias.dart';
 import 'matematica_macias.dart';
 import 'memoria_macias.dart';
 import 'ortografia_macias.dart';
@@ -424,6 +426,18 @@ class CerebroMacias {
       final animo = CharlaMacias.animoEnFrase(m.palabras, c);
       return _deCharla(animo ?? CharlaMacias.desahogo(c));
     }
+
+    // Lo que cambia a diario o es de otra persona: no se sabe, y se dice.
+    final limite =
+        LimitesMacias.datosDeOtros(m.palabras, c) ??
+        LimitesMacias.sinRed(m.palabras, c);
+    if (limite != null) return _deCharla(limite);
+
+    // Partners, Pro, Publicidad...: palabras de la app que otras partes del
+    // cerebro se llevarian por otro lado ("trabajar con un local" parece de
+    // la carrera). Solo cuando el mensaje habla claro de ellas.
+    final negocio = _porTemas(m.palabras, soloNegocio: true);
+    if (negocio != null) return negocio;
 
     final util =
         FechasMacias.responder(junto, c) ??
@@ -2464,6 +2478,10 @@ class CerebroMacias {
   /// Menos que esto no alcanza para decidir: una sola palabra parecida.
   static const _umbral = 0.7;
 
+  /// Para adelantarse a lo demas, lo de negocio tiene que decir mas que una
+  /// palabra suelta.
+  static const _umbralNegocio = 1.5;
+
   /// Que tan cerca tiene que estar el segundo para preguntar en vez de
   /// adivinar.
   static const _empate = .85;
@@ -2483,8 +2501,13 @@ class CerebroMacias {
       for (final clave in seccion.claves) ...clave.split(' '),
   };
 
-  RespuestaMacias? _porTemas(List<String> palabras) {
-    final temas = ConocimientoMacias.temas;
+  RespuestaMacias? _porTemas(
+    List<String> palabras, {
+    bool soloNegocio = false,
+  }) {
+    final temas = soloNegocio
+        ? ConocimientoNegocio.temas
+        : ConocimientoMacias.temas;
     final seccionActual = _seccionActual == null
         ? null
         : ConocimientoMacias.seccion(_seccionActual!);
@@ -2493,11 +2516,13 @@ class CerebroMacias {
         (
           tema,
           () {
-            final base = LenguajeMacias.puntaje(
-              tema.claves,
-              palabras,
-              conocidas: _conocidas,
-            );
+            final base =
+                LenguajeMacias.puntaje(
+                  tema.claves,
+                  palabras,
+                  conocidas: _conocidas,
+                ) *
+                tema.peso;
             final enContexto =
                 base > 0 && (seccionActual?.temas.contains(tema.id) ?? false);
             return enContexto ? base + _contexto : base;
@@ -2514,7 +2539,10 @@ class CerebroMacias {
     });
 
     final (mejor, puntos) = puntajes.first;
-    if (puntos < _umbral) return null;
+    if (puntos < (soloNegocio ? _umbralNegocio : _umbral)) return null;
+    if (soloNegocio && puntajes.skip(1).any((p) => p.$2 >= puntos * _empate)) {
+      return null;
+    }
 
     final parecidos = [
       for (final (tema, otros) in puntajes.skip(1).take(2))

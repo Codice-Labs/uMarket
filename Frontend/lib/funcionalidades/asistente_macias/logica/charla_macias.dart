@@ -3260,9 +3260,11 @@ abstract final class CharlaMacias {
       'quien te diseno',
       'cdlj',
       'clj',
+      'codice labs',
+      'codice',
     ])) {
       return dicho(
-        'Me hizo **CDLJ Studio**, el equipo de estudiantes de la UPSA que hizo '
+        'Me hizo **Códice Labs**, el equipo de estudiantes de la UPSA que hizo '
         'U market. Sus nombres son secreto de estado.',
       );
     }
@@ -3498,8 +3500,8 @@ abstract final class CharlaMacias {
       'tu historia',
     ])) {
       return dicho(
-        'Nací en 2026, en el campus de la UPSA: me hizo el equipo de CDLJ '
-        'Studio. Vivo en tu teléfono y trabajo a cualquier hora resolviendo '
+        'Nací en 2026, en el campus de la UPSA: me hizo el equipo de Códice '
+        'Labs. Vivo en tu teléfono y trabajo a cualquier hora resolviendo '
         'dudas de la app, de álgebra, de cálculo y de C++; en mis ratos libres '
         'cuento chistes malos. ¿Y tú? Cuéntame algo de ti.',
       );
