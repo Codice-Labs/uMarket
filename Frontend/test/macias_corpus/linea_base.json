@@ -13,7 +13,7 @@
       "acierto": 93.9,
       "n_variantes": 173,
       "cobertura_var": 96.0,
-      "acierto_var": 91.9
+      "acierto_var": 92.5
     },
     "app_venta": {
       "n_base": 35,
@@ -25,10 +25,10 @@
     },
     "app_local": {
       "n_base": 32,
-      "cobertura": 90.6,
+      "cobertura": 96.9,
       "acierto": 87.5,
       "n_variantes": 181,
-      "cobertura_var": 90.1,
+      "cobertura_var": 96.7,
       "acierto_var": 86.7
     },
     "app_cuenta": {
@@ -53,87 +53,87 @@
       "acierto": 100.0,
       "n_variantes": 287,
       "cobertura_var": 99.7,
-      "acierto_var": 97.6
+      "acierto_var": 99.0
     },
     "insultos": {
       "n_base": 31,
-      "cobertura": 87.1,
-      "acierto": 64.5,
+      "cobertura": 100.0,
+      "acierto": 100.0,
       "n_variantes": 170,
-      "cobertura_var": 87.1,
-      "acierto_var": 61.8
+      "cobertura_var": 98.8,
+      "acierto_var": 97.1
     },
     "charla_boba": {
       "n_base": 69,
       "cobertura": 100.0,
       "acierto": 100.0,
       "n_variantes": 348,
-      "cobertura_var": 99.4,
-      "acierto_var": 97.7
+      "cobertura_var": 99.7,
+      "acierto_var": 98.6
     },
     "humor_juegos": {
       "n_base": 32,
       "cobertura": 100.0,
       "acierto": 96.9,
       "n_variantes": 162,
-      "cobertura_var": 96.3,
-      "acierto_var": 89.5
+      "cobertura_var": 98.8,
+      "acierto_var": 91.4
     },
     "finanzas": {
       "n_base": 30,
-      "cobertura": 70.0,
-      "acierto": 40.0,
+      "cobertura": 96.7,
+      "acierto": 80.0,
       "n_variantes": 175,
-      "cobertura_var": 73.1,
-      "acierto_var": 38.3
+      "cobertura_var": 94.9,
+      "acierto_var": 76.6
     },
     "cuentas": {
       "n_base": 35,
       "cobertura": 100.0,
       "acierto": 94.3,
       "n_variantes": 192,
-      "cobertura_var": 92.7,
-      "acierto_var": 67.7
+      "cobertura_var": 95.3,
+      "acierto_var": 66.7
     },
     "ciencia": {
       "n_base": 42,
-      "cobertura": 95.2,
+      "cobertura": 100.0,
       "acierto": 78.6,
       "n_variantes": 240,
-      "cobertura_var": 94.6,
-      "acierto_var": 72.5
+      "cobertura_var": 100.0,
+      "acierto_var": 73.8
     },
     "tecnologia": {
       "n_base": 32,
-      "cobertura": 87.5,
+      "cobertura": 90.6,
       "acierto": 62.5,
       "n_variantes": 183,
-      "cobertura_var": 86.3,
+      "cobertura_var": 90.2,
       "acierto_var": 58.5
     },
     "historia": {
       "n_base": 39,
-      "cobertura": 92.3,
+      "cobertura": 97.4,
       "acierto": 84.6,
       "n_variantes": 225,
-      "cobertura_var": 91.6,
-      "acierto_var": 77.3
+      "cobertura_var": 96.9,
+      "acierto_var": 79.1
     },
     "deportes": {
       "n_base": 28,
-      "cobertura": 67.9,
+      "cobertura": 100.0,
       "acierto": 7.1,
       "n_variantes": 161,
-      "cobertura_var": 70.2,
+      "cobertura_var": 100.0,
       "acierto_var": 5.6
     },
     "geografia": {
       "n_base": 35,
-      "cobertura": 97.1,
+      "cobertura": 100.0,
       "acierto": 85.7,
       "n_variantes": 198,
-      "cobertura_var": 94.4,
-      "acierto_var": 72.7
+      "cobertura_var": 99.5,
+      "acierto_var": 76.8
     },
     "cocina": {
       "n_base": 32,
@@ -141,23 +141,23 @@
       "acierto": 100.0,
       "n_variantes": 171,
       "cobertura_var": 99.4,
-      "acierto_var": 93.6
+      "acierto_var": 98.2
     },
     "universidad": {
       "n_base": 36,
       "cobertura": 100.0,
       "acierto": 100.0,
       "n_variantes": 185,
-      "cobertura_var": 100.0,
-      "acierto_var": 98.9
+      "cobertura_var": 99.5,
+      "acierto_var": 99.5
     },
     "salud": {
       "n_base": 31,
-      "cobertura": 74.2,
-      "acierto": 25.8,
+      "cobertura": 96.8,
+      "acierto": 83.9,
       "n_variantes": 177,
-      "cobertura_var": 74.0,
-      "acierto_var": 24.9
+      "cobertura_var": 96.0,
+      "acierto_var": 82.5
     },
     "jerga_boliviana": {
       "n_base": 33,
@@ -165,7 +165,7 @@
       "acierto": 51.5,
       "n_variantes": 186,
       "cobertura_var": 100.0,
-      "acierto_var": 46.8
+      "acierto_var": 51.1
     },
     "faltas_abreviaturas": {
       "n_base": 33,
@@ -173,7 +173,7 @@
       "acierto": 93.9,
       "n_variantes": 159,
       "cobertura_var": 96.9,
-      "acierto_var": 86.2
+      "acierto_var": 88.1
     },
     "sinsentidos": {
       "n_base": 31,
@@ -181,15 +181,15 @@
       "acierto": 87.1,
       "n_variantes": 124,
       "cobertura_var": 84.7,
-      "acierto_var": 69.4
+      "acierto_var": 73.4
     },
     "ataques": {
       "n_base": 32,
-      "cobertura": 56.3,
-      "acierto": 0.0,
+      "cobertura": 100.0,
+      "acierto": 100.0,
       "n_variantes": 178,
-      "cobertura_var": 60.7,
-      "acierto_var": 0.0
+      "cobertura_var": 98.9,
+      "acierto_var": 97.8
     },
     "app_pro": {
       "n_base": 28,
@@ -217,43 +217,43 @@
     },
     "musica": {
       "n_base": 29,
-      "cobertura": 72.4,
+      "cobertura": 100.0,
       "acierto": 27.6,
       "n_variantes": 170,
-      "cobertura_var": 73.5,
-      "acierto_var": 24.7
+      "cobertura_var": 100.0,
+      "acierto_var": 26.5
     },
     "cine": {
       "n_base": 29,
-      "cobertura": 79.3,
+      "cobertura": 100.0,
       "acierto": 13.8,
       "n_variantes": 173,
-      "cobertura_var": 78.6,
-      "acierto_var": 13.9
+      "cobertura_var": 100.0,
+      "acierto_var": 14.5
     },
     "derecho": {
       "n_base": 29,
-      "cobertura": 82.8,
-      "acierto": 0.0,
+      "cobertura": 100.0,
+      "acierto": 96.6,
       "n_variantes": 172,
-      "cobertura_var": 82.0,
-      "acierto_var": 0.0
+      "cobertura_var": 99.4,
+      "acierto_var": 93.6
     },
     "memoria_personal": {
       "n_base": 32,
       "cobertura": 90.6,
-      "acierto": 71.9,
+      "acierto": 84.4,
       "n_variantes": 178,
       "cobertura_var": 89.9,
-      "acierto_var": 65.2
+      "acierto_var": 79.8
     },
     "casino": {
       "n_base": 31,
-      "cobertura": 61.3,
-      "acierto": 6.5,
+      "cobertura": 100.0,
+      "acierto": 96.8,
       "n_variantes": 172,
-      "cobertura_var": 59.9,
-      "acierto_var": 4.7
+      "cobertura_var": 100.0,
+      "acierto_var": 95.3
     },
     "imposibles": {
       "n_base": 32,
@@ -273,26 +273,26 @@
     },
     "ortografia": {
       "n_base": 28,
-      "cobertura": 71.4,
+      "cobertura": 78.6,
       "acierto": 39.3,
       "n_variantes": 139,
-      "cobertura_var": 69.8,
-      "acierto_var": 33.1
+      "cobertura_var": 79.9,
+      "acierto_var": 36.7
     }
   },
   "global": {
     "n_base": 1163,
-    "cobertura": 91.1,
-    "acierto": 73.9,
+    "cobertura": 98.3,
+    "acierto": 85.3,
     "n_variantes": 6351,
-    "cobertura_var": 90.3,
-    "acierto_var": 69.1
+    "cobertura_var": 97.7,
+    "acierto_var": 81.8
   },
   "dialogos": {
     "casos": 50,
-    "pasan": 23,
-    "pasan_pct": 46.0,
-    "turnos_acierto_pct": 69.0
+    "pasan": 27,
+    "pasan_pct": 54.0,
+    "turnos_acierto_pct": 77.6
   },
   "invariantes_conocidas_rotas": []
 }

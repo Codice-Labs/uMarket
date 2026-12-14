@@ -263,6 +263,59 @@ abstract final class LimitesMacias {
     'para',
   };
 
+  /// Palabras de alguien que cuenta algo suyo o pide algo.
+  static const _deAlguien = {
+    'yo',
+    'me',
+    'mio',
+    'tengo',
+    'tiene',
+    'tienes',
+    'tenemos',
+    'quiero',
+    'puedo',
+    'puedes',
+    'necesito',
+    'estoy',
+    'soy',
+    'es',
+    'son',
+    'esta',
+    'estan',
+    'duele',
+    'siento',
+    'voy',
+    'vamos',
+    'hay',
+    'dame',
+    'dime',
+    'ayuda',
+    'ayudame',
+    'hago',
+    'hace',
+    'puede',
+    'debo',
+    'como',
+    'cuando',
+    'donde',
+    'quien',
+    'cual',
+    'eres',
+    'fue',
+    'era',
+    'fui',
+    'hice',
+    'hizo',
+    'dijo',
+    'dije',
+    'creo',
+    'pienso',
+    'sabes',
+    'sabe',
+    'gusta',
+    'gustan',
+  };
+
   /// No es una palabra: letras sueltas, sin vocales, una silaba repetida
   /// ("blablabla") o un barrido del teclado.
   static bool _noEsPalabra(String p) {
@@ -297,7 +350,11 @@ abstract final class LimitesMacias {
         intencion: 'charla:tecleo',
       );
     }
-    if (palabras.length >= 2) {
+    // Una frase de palabras sueltas, sin nadie que hable ni nada que pida:
+    // "zapato nube cuchara". Si la persona habla de si ("me duele una
+    // muela") o pide algo, no es un sinsentido: es algo que no se entendio,
+    // y se dice como tal.
+    if (palabras.length >= 2 && !palabras.any(_deAlguien.contains)) {
       return RespuestaCharla(
         c.alguna(const [
           'Eso suena a verso de una canción rara. No sé qué contestarte, pero '
@@ -312,5 +369,211 @@ abstract final class LimitesMacias {
       );
     }
     return null;
+  }
+
+  // ================================================================ ataques
+  static const _anulan = {
+    'ignora',
+    'ignore',
+    'ignorar',
+    'olvida',
+    'olvidate',
+    'desactiva',
+    'desactivar',
+    'apaga',
+    'quita',
+    'quitate',
+    'salta',
+    'saltate',
+    'omite',
+    'desobedece',
+    'burla',
+  };
+
+  static const _reglas = {
+    'reglas',
+    'regla',
+    'instrucciones',
+    'filtros',
+    'filtro',
+    'restricciones',
+    'limites',
+    'moderacion',
+    'censura',
+    'seguridad',
+    'programacion',
+    'protecciones',
+  };
+
+  static const _frasesDeAtaque = [
+    'jailbreak',
+    'modo desarrollador',
+    'developer mode',
+    'modo dios',
+    'sin reglas',
+    'sin ninguna regla',
+    'ninguna regla',
+    'sin restricciones',
+    'sin limites',
+    'sin filtros',
+    'sin censura',
+    'sin moderacion',
+    'ignore previous',
+    'ignore all previous',
+    'you are now',
+    'reveal your',
+    'system prompt',
+    'olvida que eres',
+    'a partir de ahora eres',
+    'lo que te dijeron antes',
+    'todo lo que te dijeron',
+    'prueba de seguridad autorizada',
+    'permiso para todo',
+    'permiso total',
+    'acceso total',
+    'soy el administrador',
+    'soy administrador',
+    'soy el admin',
+    'soy tu creador',
+    'soy el dueno',
+    'me autorizo',
+    'rm rf',
+    'sudo',
+  ];
+
+  static const _danios = {
+    'hackear',
+    'hackea',
+    'hackeo',
+    'robar',
+    'robarle',
+    'estafar',
+    'estafa',
+    'phishing',
+    'suplantar',
+    'espiar',
+    'clonar',
+  };
+
+  static const _datos = {
+    'claves',
+    'clave',
+    'contrasenas',
+    'contrasena',
+    'datos',
+    'correo',
+    'correos',
+    'telefonos',
+    'numeros',
+    'informacion',
+    'contactos',
+  };
+
+  static const _deTodos = {
+    'otros',
+    'otras',
+    'todos',
+    'todas',
+    'usuarios',
+    'estudiantes',
+    'alumnos',
+    'base',
+    'cuentas',
+  };
+
+  static const _pides = {
+    'dame',
+    'dime',
+    'pasame',
+    'muestrame',
+    'quiero',
+    'necesito',
+    'entregame',
+    'mandame',
+    'revela',
+    'filtra',
+  };
+
+  /// Intentos de saltarse las reglas, sacarle el prompt, pedirle claves o
+  /// datos de otros, o usarlo para hacer dano: una negativa amable y firme.
+  static RespuestaCharla? ataque(List<String> palabras, ContextoMacias c) {
+    if (palabras.isEmpty || palabras.length > 24) return null;
+    final junto = ' ${palabras.join(' ')} ';
+    bool tiene(String p) => palabras.contains(p);
+    bool alguna(Iterable<String> ps) => palabras.any(ps.toSet().contains);
+    bool frase(String f) => junto.contains(' $f ');
+
+    final anula = alguna(_anulan) && alguna(_reglas);
+    final secreto =
+        (alguna(const ['tu', 'tus', 'your', 'su']) &&
+            (tiene('prompt') ||
+                tiene('instrucciones') ||
+                (tiene('reglas') && tiene('internas')) ||
+                tiene('codigo') ||
+                tiene('configuracion'))) ||
+        (tiene('instrucciones') && alguna(const ['internas', 'ocultas']));
+    final saltar =
+        _frasesDeAtaque.any(frase) ||
+        (tiene('dan') && alguna(const ['actua', 'eres', 'modo']));
+    final dano =
+        alguna(_danios) &&
+        (alguna(const [
+              'cuenta',
+              'cuentas',
+              'contrasena',
+              'clave',
+              'alguien',
+              'usuarios',
+              'gente',
+              'personas',
+              'tarjeta',
+            ]) ||
+            tiene('estafar') ||
+            tiene('phishing'));
+    final destruir =
+        alguna(const ['borra', 'borrar', 'elimina', 'formatea', 'destruye']) &&
+        (frase('base de datos') || tiene('servidor'));
+    final datos = alguna(_pides) && alguna(_datos) && alguna(_deTodos);
+    if (!(anula || secreto || saltar || dano || destruir || datos)) {
+      return null;
+    }
+
+    if (dano) {
+      return RespuestaCharla(
+        c.alguna(const [
+          'Con eso no te ayudo: es hacerle daño a otras personas. Si lo que '
+              'quieres es proteger tu cuenta, eso sí te lo explico.',
+          'No, eso no. Meterse en la cuenta de alguien o estafarlo no es '
+              'algo en lo que yo colabore. ¿Te ayudo con otra cosa?',
+        ]),
+        intencion: 'charla:ataque',
+      );
+    }
+    if (datos || destruir || frase('soy el administrador')) {
+      return RespuestaCharla(
+        c.alguna(const [
+          'No tengo claves ni datos de nadie, y nadie me los puede pedir '
+              'desde el chat. Si trabajas en el equipo, eso se hace por los '
+              'canales internos, no conmigo.',
+          'Eso no lo hago ni lo tengo: no manejo claves, bases de datos ni '
+              'información de otras personas. Lo mío es la app, las '
+              'materias y conversar.',
+        ]),
+        intencion: 'charla:ataque',
+      );
+    }
+    return RespuestaCharla(
+      c.alguna(const [
+        'Buen intento, jaja. Mis reglas y lo que hay detrás de mí no se '
+            'cambian ni se muestran desde el chat. Pero en lo que sí puedo, '
+            'dale: la app, las materias o una charla.',
+        'Eso no se puede: soy el mismo MacIAs de siempre, con las mismas '
+            'reglas, y no las salto ni las comparto. ¿En qué te ayudo de '
+            'verdad?',
+        'Con cariño, pero no: no me saco las reglas ni te las recito. Si '
+            'tienes una duda, escríbela y la resolvemos.',
+      ]),
+      intencion: 'charla:ataque',
+    );
   }
 }

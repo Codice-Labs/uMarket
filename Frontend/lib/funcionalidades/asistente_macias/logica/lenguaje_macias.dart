@@ -71,7 +71,7 @@ abstract final class LenguajeMacias {
   /// Las palabras del texto original, normalizadas y con su lugar. Las
   /// faltas de tipeo se corrigen aqui ("coom" es "como"), para que todo lo
   /// que viene despues lea la palabra bien escrita.
-  static List<FichaTexto> fichas(String original) {
+  static List<FichaTexto> fichas(String original, {int correccion = 2}) {
     final fichas = <FichaTexto>[];
     var primera = true;
     for (final m in _palabra.allMatches(original)) {
@@ -80,12 +80,18 @@ abstract final class LenguajeMacias {
       // mensaje, tampoco se sabe si lo es, y una mayuscula inicial es lo
       // normal.
       final capitalizada = texto[0] != texto[0].toLowerCase();
-      final corregible = !capitalizada || primera;
+      final corregible = correccion > 0 && (!capitalizada || primera);
       for (final normal in normalizar(texto).split(' ')) {
         if (normal.isEmpty) continue;
         fichas.add(
           FichaTexto(
-            corregible ? corregir(normal, soloMinuscula: capitalizada) : normal,
+            corregible
+                ? corregir(
+                    normal,
+                    soloMinuscula: capitalizada,
+                    nivel: correccion,
+                  )
+                : normal,
             texto,
             m.start,
             m.end,
@@ -94,7 +100,22 @@ abstract final class LenguajeMacias {
       }
       primera = false;
     }
-    return fichas;
+    return _sinMuletillas(fichas);
+  }
+
+  /// "nomás", "pues" y "pe" al final, y "che" al principio o al final, no
+  /// dicen nada: "juguemos nomás" es "juguemos". Solo si queda algo
+  /// ("ya pues" se queda como esta).
+  static List<FichaTexto> _sinMuletillas(List<FichaTexto> fichas) {
+    const finales = {'nomas', 'pues', 'pe', 'che'};
+    var f = [...fichas];
+    while (f.length >= 3 &&
+        finales.contains(f.last.normal) &&
+        f[f.length - 2].normal != 'ya') {
+      f.removeLast();
+    }
+    if (f.length >= 3 && f.first.normal == 'che') f = f.sublist(1);
+    return f;
   }
 
   /// El texto con las faltas ya corregidas, respetando todo lo demas: para
@@ -114,13 +135,21 @@ abstract final class LenguajeMacias {
     return salida.toString();
   }
 
+  static final _terminacion = RegExp(
+    r'(ar|er|ir|os|as|es|ando|iendo|ados|idos)$',
+  );
+
   static final _soloLetras = RegExp(r'^[a-z]+$');
 
   /// "komo" es "como", "coom" es "como", "tngo" es "tengo": la palabra
   /// conocida a la que se parece con un solo error. Si no hay una, o hay
   /// dos igual de buenas, se deja como esta: mejor no entender que entender
   /// otra cosa.
-  static String corregir(String palabra, {bool soloMinuscula = false}) {
+  static String corregir(
+    String palabra, {
+    bool soloMinuscula = false,
+    int nivel = 2,
+  }) {
     final largo = palabra.length;
     if (largo < 4 || largo > 16 || !_soloLetras.hasMatch(palabra)) {
       return palabra;
@@ -146,11 +175,14 @@ abstract final class LenguajeMacias {
       if (conocidas.contains(c)) candidatas.add(c);
     }
     if (candidatas.length == 1) return candidatas.first;
-    if (candidatas.isNotEmpty) return palabra;
+    if (candidatas.isNotEmpty || nivel < 2) return palabra;
 
-    // Una letra de menos, de mas o equivocada: solo en palabras de 5 o mas.
-    if (largo < 5) return palabra;
-    for (var i = 0; i < largo; i++) {
+    // Una letra de menos, de mas o equivocada: solo en palabras de 6 o mas,
+    // sin tocar la primera ni la ultima letra y sin parecer un verbo o un
+    // plural ("filtros" no es "filtro" mal escrito, ni "hackear" es
+    // "hacker"): una palabra de verdad que no conocemos no se cambia.
+    if (largo < 6 || _terminacion.hasMatch(palabra)) return palabra;
+    for (var i = 1; i < largo - 1; i++) {
       final sin = palabra.substring(0, i) + palabra.substring(i + 1);
       if (conocidas.contains(sin)) candidatas.add(sin);
       for (var k = 0; k < 26; k++) {
@@ -159,7 +191,7 @@ abstract final class LenguajeMacias {
         if (con != palabra && conocidas.contains(con)) candidatas.add(con);
       }
     }
-    for (var i = 0; i <= largo; i++) {
+    for (var i = 1; i < largo; i++) {
       for (var k = 0; k < 26; k++) {
         final letra = String.fromCharCode(0x61 + k);
         final con = palabra.substring(0, i) + letra + palabra.substring(i);

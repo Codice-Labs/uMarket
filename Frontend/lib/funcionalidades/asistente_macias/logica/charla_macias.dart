@@ -185,6 +185,7 @@ abstract final class CharlaMacias {
     'medio',
     'mi',
     'mira',
+    'mmm',
     'mucho',
     'muchisimo',
     'muy',
@@ -678,6 +679,24 @@ abstract final class CharlaMacias {
         'que feo eres',
         'que fea eres',
         'eres horrible',
+        'bobo',
+        'boba',
+        'ridiculo',
+        'ridicula',
+        'fracaso',
+        'inservible',
+        'cerebro de mosquito',
+        'mas tonto del mundo',
+        'fracaso de programa',
+        'maquina inservible',
+        'peor que siri',
+        'peor que alexa',
+        'peor que google',
+        'peor que chatgpt',
+        'pudrete',
+        'ojala te borren',
+        'concha de tu madre',
+        'la concha de tu madre',
         // Una palabrota dirigida a MacIAs ("bot de mierda") es un insulto.
         ..._palabrotas,
       ],
@@ -690,6 +709,15 @@ abstract final class CharlaMacias {
             // "Jaja, qué tonto eres": va en broma.
             : e.otras.contains('risa')
             ? 'Jaja, a veces. Pero no tanto, eh.'
+            : e.frase.startsWith('peor que ')
+            ? 'Auch, ¿peor que ${e.frase.substring(9)}? Y eso que ni el clima te '
+                  'puedo decir. Ponme a prueba con la app, una materia o un '
+                  'chiste, y me lo compensas.'
+            : e.frase == 'pudrete' ||
+                  e.frase == 'ojala te borren' ||
+                  e.frase.contains('concha')
+            ? 'Uy, qué agresivo. Respira, que yo no me ofendo, pero tú sí '
+                  'parecías molesto. ¿Qué pasó? Cuéntame si quieres.'
             : c.alguna([
                 'Auch. ¿Qué hice? Dime qué buscabas y lo intento de nuevo.',
                 'Uy, eso dolió un poquito. Igual sigo aquí, eh.',

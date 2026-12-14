@@ -18,6 +18,12 @@ abstract final class UniversidadMacias {
 
   /// Lo que se contesta, o null si no es de la U.
   static RespuestaCharla? responder(String limpio, ContextoMacias c) {
+    // "¿Qué es el wifi?" pregunta una definicion, no por el de la U: eso
+    // lo contesta el saber general, o dice que no sabe.
+    if (RegExp(r'^que (es|son|significa) ').hasMatch(limpio) &&
+        !RegExp(r'\b(upsa|universidad|campus|u)\b').hasMatch(limpio)) {
+      return null;
+    }
     final t = ' $limpio ';
     return _campus(t) ??
         _tarde(t) ??

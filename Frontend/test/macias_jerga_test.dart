@@ -94,7 +94,7 @@ void main() {
       'ewrt vbn kjhgf',
       'lalalalalala',
       'zapato nube cuchara',
-      'mi tostadora canta en la lavadora',
+      'la tostadora canta en la lavadora',
       'el pingüino lava la luna',
     ];
     for (final frase in rarezas) {

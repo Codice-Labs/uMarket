@@ -631,7 +631,9 @@ void main() {
         notas: ['algo'],
         favoritos: {'color': 'azul'},
       );
-      _cerebro(memoria: memoria).escribir('olvida todo');
+      final cerebro = _cerebro(memoria: memoria)..escribir('olvida todo');
+      expect(memoria.vacia, isFalse, reason: 'primero pide confirmar');
+      cerebro.escribir('sí');
       expect(memoria.vacia, isTrue);
     });
 

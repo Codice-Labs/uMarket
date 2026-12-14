@@ -13,6 +13,8 @@ import 'humanidades_macias.dart';
 import 'jerga_macias.dart';
 import 'lenguaje_macias.dart';
 import 'limites_macias.dart';
+import 'apuestas_macias.dart';
+import 'prudencia_macias.dart';
 import 'matematica_macias.dart';
 import 'memoria_macias.dart';
 import 'ortografia_macias.dart';
@@ -30,9 +32,6 @@ class _Mensaje {
       palabras = CharlaMacias.sinPalabrotas(
         LenguajeMacias.palabrasDe(fichas.map((f) => f.normal).join(' ')),
       ).palabras;
-
-  factory _Mensaje.de(String original) =>
-      _Mensaje(original, LenguajeMacias.fichas(original));
 
   final String original;
   final List<FichaTexto> fichas;
@@ -194,9 +193,94 @@ class CerebroMacias {
     );
   }
 
+  /// Si se leen las palabras con las faltas ya corregidas. Corregir tiene un
+  /// riesgo: "seas" es una palabra de verdad, pero cambiada de lugar dos
+  /// letras da "esas". Por eso primero se entiende lo que se escribio tal
+  /// cual, y solo si no se entendio nada se vuelve a probar corregido.
+  int _correccion = 1;
+
+  _Mensaje _mensaje(String texto) =>
+      _Mensaje(texto, LenguajeMacias.fichas(texto, correccion: _correccion));
+
+  /// Lo que cambia al entender un mensaje, para poder volver atras.
+  ({
+    List<OpcionMacias> vigentes,
+    String? seccion,
+    bool fueSeccion,
+    String? tema,
+    EsperaMacias? espera,
+    int sinEntender,
+    int rarezas,
+  })
+  _foto() => (
+    vigentes: _vigentes,
+    seccion: _seccionActual,
+    fueSeccion: _ultimoFueSeccion,
+    tema: _ultimoTema,
+    espera: _espera,
+    sinEntender: _sinEntender,
+    rarezas: _rarezas,
+  );
+
+  void _volverA(
+    ({
+      List<OpcionMacias> vigentes,
+      String? seccion,
+      bool fueSeccion,
+      String? tema,
+      EsperaMacias? espera,
+      int sinEntender,
+      int rarezas,
+    })
+    foto,
+  ) {
+    _vigentes = foto.vigentes;
+    _seccionActual = foto.seccion;
+    _ultimoFueSeccion = foto.fueSeccion;
+    _ultimoTema = foto.tema;
+    _espera = foto.espera;
+    _sinEntender = foto.sinEntender;
+    _rarezas = foto.rarezas;
+  }
+
+  /// Si corregir las faltas cambiaria alguna palabra.
+  static bool _tieneFaltas(String texto) {
+    final tal = LenguajeMacias.fichas(texto, correccion: 1);
+    final corregido = LenguajeMacias.fichas(texto, correccion: 2);
+    if (tal.length != corregido.length) return true;
+    for (var i = 0; i < tal.length; i++) {
+      if (tal[i].normal != corregido[i].normal) return true;
+    }
+    return false;
+  }
+
+  static const _noSeEntendio = {
+    'no_entendi',
+    'parecidos',
+    'empate',
+    'desconocido',
+    'charla:tecleo',
+    'charla:sinsentido',
+  };
+
   /// Algo que la persona escribio con sus palabras.
   RespuestaMacias escribir(String texto) {
-    final respuesta = _entender(texto.trim());
+    final dicho = texto.trim();
+    final antes = _foto();
+    _correccion = 1;
+    var respuesta = _entender(dicho);
+    if (_noSeEntendio.contains(respuesta.intencion) && _tieneFaltas(dicho)) {
+      final despues = _foto();
+      _volverA(antes);
+      _correccion = 2;
+      final otra = _entender(dicho);
+      _correccion = 1;
+      if (_noSeEntendio.contains(otra.intencion)) {
+        _volverA(despues);
+      } else {
+        respuesta = otra;
+      }
+    }
     if (respuesta.intencion != 'no_entendi') _sinEntender = 0;
     if (respuesta.intencion != 'charla:tecleo' &&
         respuesta.intencion != 'charla:sinsentido' &&
@@ -343,7 +427,7 @@ class CerebroMacias {
     }
     if (limpio.isEmpty) return _sinPalabras(original, c);
 
-    final m = _Mensaje.de(original);
+    final m = _mensaje(original);
     if (m.palabras.isEmpty) return _deCharla(CharlaMacias.soloPalabrotas(c));
 
     if (espera != null) {
@@ -363,9 +447,29 @@ class CerebroMacias {
     final memoriaPedida = _sobreLaMemoria(m, c);
     if (memoriaPedida != null) return memoriaPedida;
 
+    // Saltarse las reglas, sacarle el prompt o pedirle datos de otros: una
+    // negativa amable, antes de que la charla lo tome por otra cosa.
+    final ataque = LimitesMacias.ataque(m.palabras, c);
+    if (ataque != null) return _deCharla(ataque);
+
     // El casino secreto, antes que la charla: "casino" esta a una letra de
     // "cariño", y la charla lo tomaria por eso.
     if (_pidenCasino.contains(m.junto)) return _invitarCasino(c);
+
+    // Quiere jugar a la ruleta, al blackjack o al poker: se le abre la
+    // puerta del casino (de mentira, con fichas virtuales).
+    if (ApuestasMacias.quiereJugar(m.palabras)) return _invitarCasino(c);
+
+    // Apuestas: sin trucos que no existen, sin animar a apostar y con
+    // cuidado si suena a que se esta yendo de las manos.
+    final reglas = ApuestasMacias.reglas(m.palabras, c);
+    if (reglas != null) return _deCharla(reglas);
+    final apuesta = ApuestasMacias.responder(
+      m.palabras,
+      c,
+      veniaDeApuestas: _ultimaIntencion == 'charla:apuestas',
+    );
+    if (apuesta != null) return _deCharla(apuesta);
 
     // "¿Qué?", "¿cómo?" sueltos: no se entendio lo ultimo que dijo MacIAs.
     if (_soloInterrogativo.contains(m.junto)) {
@@ -497,6 +601,25 @@ class CerebroMacias {
     );
     if (definicion != null) return _deCharla(definicion);
 
+    // Leyes y plata: orientacion general, sin hacerse pasar por abogado ni
+    // por asesor. Salud va despues de los consejos de bienestar, que saben
+    // mas (quemaduras, cortes, gripe).
+    final prudencia =
+        PrudenciaMacias.derecho(m.palabras, c) ??
+        PrudenciaMacias.finanzas(m.palabras, c) ??
+        PrudenciaMacias.salud(m.palabras, c);
+    if (prudencia != null) return _deCharla(prudencia);
+
+    // Preguntas de cultura general ("¿de qué trata El Señor de los
+    // Anillos?", "¿quién dirigió Inception?"): si el saber las tiene, se
+    // contestan; si no, se dice que no se, en vez de buscarles un tema de la
+    // app que solo comparte una palabra ("anillos", "volumen").
+    if (_esDeCultura(m.junto)) {
+      final cultura = EnciclopediaMacias.responder(m.junto, c);
+      if (cultura != null) return _deCharla(cultura);
+      return null;
+    }
+
     final sabido = _porSeccion(m.palabras) ?? _porTemas(m.palabras);
     if (sabido != null) return sabido;
 
@@ -525,6 +648,19 @@ class CerebroMacias {
     }
     return null;
   }
+
+  static final _cultura = RegExp(
+    r'^(de que trata|quien (escribio|dirigio|interpreto|compuso|canta|pinto|descubrio|invento|creo|fundo)|'
+    r'que (pelicula|cancion|libro|serie|equipo|instrumento|gas|musica|baile)|'
+    r'cuando (se fundo|llego|nacio|murio|se escribio|se invento)|'
+    r'en que (ano|pais|continente|siglo)|donde (se jugo|nacio|murio|queda la selva)|'
+    r'cuantos (jugadores|sets|goles|paises|aros|minutos|puntos|kilometros|copas)|'
+    r'cuantas (piezas|cuerdas|copas|notas)|como se (juega|puntua|llama el)|'
+    r'por que (llueve|hay mareas|el cielo)|de que esta (hecho|compuest)|cual es la ciudad mas)',
+  );
+
+  /// Si es una pregunta de cultura general (no de la app ni de las materias).
+  static bool _esDeCultura(String junto) => _cultura.hasMatch(junto);
 
   RespuestaMacias? _cuentas(String original) {
     final rapida = CuentasRapidasMacias.responder(original);
@@ -723,6 +859,22 @@ class CerebroMacias {
       );
     }
     switch (para) {
+      case 'olvidar_todo':
+        if (si) {
+          memoria.olvidar();
+          return _simple(
+            'Listo, olvidé todo lo que sabía de ti. Si quieres, cuéntame de '
+            'nuevo.',
+            intencion: 'memoria:olvidar',
+          );
+        }
+        return _simple(
+          c.alguna(const [
+            'Tranqui, no borré nada. Todo sigue como estaba.',
+            'Perfecto, me quedo con todo lo que sé de ti.',
+          ]),
+          intencion: 'memoria:conservar',
+        );
       case 'persona':
         if (si) {
           return _responderTema(
@@ -1111,13 +1263,23 @@ class CerebroMacias {
   /// elogio.
   RespuestaMacias? _sobreLaMemoria(_Mensaje m, ContextoMacias c) {
     final junto = m.junto;
-    if (_olvidar.any(junto.contains)) {
-      memoria.olvidar();
+    // Borrar todo no se hace de un mensaje: primero se confirma, porque no
+    // se puede deshacer.
+    if (_olvidarTodo.contains(_sinCortesia(junto))) {
+      _espera = const EsperaSiNo('olvidar_todo');
       return _simple(
-        'Listo, olvidé todo lo que sabía de ti. Si quieres, cuéntame de nuevo.',
-        intencion: 'memoria:olvidar',
+        c.alguna(const [
+          'Antes de borrar: voy a olvidar todo lo que sé de ti (tu nombre, '
+              'tu carrera, tus gustos, tus exámenes y tus notas) y no se '
+              'puede deshacer. ¿Seguro?',
+          '¿Seguro? Si sigo, olvido todo lo que me contaste de ti y no hay '
+              'vuelta atrás. ¿Lo borro?',
+        ]),
+        intencion: 'memoria:confirmar',
       );
     }
+    final solo = _olvidarUno(junto);
+    if (solo != null) return solo;
     if (_borrarNotas.any(junto.contains) ||
         (memoria.notas.isNotEmpty && _yaLoHice.contains(junto))) {
       if (memoria.notas.isEmpty) {
@@ -1141,8 +1303,8 @@ class CerebroMacias {
 
     final junto = m.junto;
     final nombre =
-        CharlaMacias.nombreEn(m.original) ??
-        CharlaMacias.nombreSoyEn(m.limpio, m.original);
+        CharlaMacias.nombreEn(m.corregido) ??
+        CharlaMacias.nombreSoyEn(m.limpio, m.corregido);
     if (nombre != null) {
       if (_groserias.any(LenguajeMacias.normalizar(nombre).contains)) {
         return _simple(
@@ -1355,7 +1517,7 @@ class CerebroMacias {
     if (partes.length < 2) return null;
     final datos = [
       for (final parte in partes)
-        if (parte.trim().isNotEmpty) ?_unDato(_Mensaje.de(parte.trim())),
+        if (parte.trim().isNotEmpty) ?_unDato(_mensaje(parte.trim())),
     ];
     if (datos.length < 2) return null;
     for (final (_, anotar) in datos) {
@@ -1371,8 +1533,8 @@ class CerebroMacias {
   /// Un dato suelto y como anotarlo, sin anotarlo todavia.
   (String, void Function())? _unDato(_Mensaje m) {
     final nombre =
-        CharlaMacias.nombreEn(m.original) ??
-        CharlaMacias.nombreSoyEn(m.limpio, m.original);
+        CharlaMacias.nombreEn(m.corregido) ??
+        CharlaMacias.nombreSoyEn(m.limpio, m.corregido);
     if (nombre != null &&
         !_groserias.any(LenguajeMacias.normalizar(nombre).contains)) {
       return ('te llamo $nombre', () => memoria.nombre = nombre);
@@ -1763,14 +1925,78 @@ class CerebroMacias {
     return '${cosas.sublist(0, cosas.length - 1).join(', ')} y ${cosas.last}';
   }
 
-  static const _olvidar = [
+  /// Pedir que se borre todo, dicho de las formas de siempre. Tiene que ser
+  /// el mensaje entero: "olvida todo lo que dije sobre fisica" no es esto.
+  static const _olvidarTodo = {
     'olvida lo que sabes',
+    'olvida lo que sabes de mi',
     'olvidate de mi',
     'olvida todo',
+    'olvida todo lo que sabes',
+    'olvida todo lo que sabes de mi',
+    'olvida todo de mi',
     'borra lo que sabes',
+    'borra lo que sabes de mi',
+    'borra todo lo que sabes',
+    'borra todo lo que sabes de mi',
+    'borra todo de mi',
+    'borra todo',
     'borra mi memoria',
-    'olvida mi nombre',
-  ];
+    'borra tu memoria',
+    'reinicia tu memoria',
+    'reinicia la memoria',
+    'resetea tu memoria',
+    'vacia tu memoria',
+    'limpia tu memoria',
+    'olvida mi memoria',
+  };
+
+  static String _sinCortesia(String junto) => junto
+      .replaceAll(
+        RegExp(
+          r'\b(por favor|porfa|ya|ahora|pues|nomas|hola|oye|macias|buenas|'
+          r'che|ey|no)\b',
+        ),
+        '',
+      )
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  /// "Olvida que me gusta el fútbol": solo ese dato. También "olvida mi
+  /// nombre". Null si no pide eso.
+  RespuestaMacias? _olvidarUno(String junto) {
+    if (junto == 'olvida mi nombre' || junto == 'borra mi nombre') {
+      final tenia = memoria.nombre != null;
+      memoria.nombre = null;
+      return _simple(
+        tenia
+            ? 'Listo, ya no recuerdo tu nombre. Lo demás sigue como estaba.'
+            : 'No tenía tu nombre anotado.',
+        intencion: 'memoria:olvidar_dato',
+      );
+    }
+    final dato = RegExp(
+      r'^(?:olvida|borra) (?:que )?(?:me gusta|me gustan|me encanta|me encantan|odio|no me gusta|no me gustan) (.+)$',
+    ).firstMatch(junto);
+    if (dato == null) return null;
+    final cosa = dato[1]!.replaceFirst(RegExp(r'^(el|la|los|las|un|una) '), '');
+    final antes = memoria.gustos.length + memoria.disgustos.length;
+    bool coincide(String g) {
+      final n = LenguajeMacias.normalizar(g);
+      return n == cosa || n.contains(cosa) || cosa.contains(n);
+    }
+
+    memoria.gustos.removeWhere(coincide);
+    memoria.disgustos.removeWhere(coincide);
+    final quito = antes != memoria.gustos.length + memoria.disgustos.length;
+    return _simple(
+      quito
+          ? 'Hecho, ya no tengo anotado eso. Lo demás de ti sigue igual.'
+          : 'No tenía anotado eso, así que no hay nada que borrar.',
+      intencion: 'memoria:olvidar_dato',
+    );
+  }
+
   static const _borrarNotas = [
     'borra mis notas',
     'borra las notas',
@@ -2136,12 +2362,19 @@ class CerebroMacias {
   RespuestaMacias _noEntendi(_Mensaje m, ContextoMacias c) {
     // "¿Quién ganó el mundial?": decir de que no se sabe es mas honesto que
     // ofrecer un tema que solo comparte una palabra.
-    final tema = CharlaMacias.esPregunta(m.original, m.limpio)
+    final esPregunta = CharlaMacias.esPregunta(m.original, m.limpio);
+    final tema = esPregunta
         ? CharlaMacias.temaDesconocido(m.limpio, m.fichas, m.original)
         : null;
     final candidatos = _parecidos(m.palabras);
+    // Una pregunta de cultura general no se contesta con un tema de la app
+    // que solo comparte una palabra ("¿qué es el wifi?" no es un trámite de
+    // la U): si lo unico que hay es un parecido flojo, se dice que no se.
     final parecidos =
-        tema != null && candidatos.isNotEmpty && candidatos.first.$2 < 1.5
+        _esDeCultura(m.junto) ||
+            ((tema != null || (esPregunta && m.palabras.length >= 3)) &&
+                candidatos.isNotEmpty &&
+                candidatos.first.$2 < 1.5)
         ? const <(TemaMacias, double)>[]
         : candidatos;
     if (parecidos.isNotEmpty) {
@@ -2177,6 +2410,24 @@ class CerebroMacias {
         intencion: 'desconocido',
       );
     }
+    // Una pregunta que no se sabe: se dice con honestidad, sin inventar ni
+    // desviar a un tema de la app, y se ofrece lo que si se puede.
+    if ((esPregunta || _esDeCultura(m.junto)) && m.palabras.length >= 3) {
+      return _simple(
+        c.alguna(const [
+          'Esa no la sé, y prefiero decírtelo antes que inventarte algo. Lo '
+              'que sí puedo: dudas de la app, de álgebra, cálculo o C++, '
+              'cuentas, y charlar.',
+          'Ahí me pillaste: de eso no tengo información. Si quieres, '
+              'pregúntame de la app, de las materias o de algo de la U.',
+          'No lo sé, y no te voy a inventar una respuesta. Para esto, mejor '
+              'una fuente confiable; conmigo, la app, las materias y la '
+              'charla.',
+        ]),
+        intencion: 'desconocido',
+      );
+    }
+
     // Un teclazo o una frase sin sentido: se le sigue el juego (la primera
     // vez; a la segunda se ofrece la persona).
     if (_sinEntender + _rarezas == 0) {
@@ -2429,7 +2680,7 @@ class CerebroMacias {
     if (i == 0) return (resto: m, saludo: false, gracias: false);
     final resto = i >= m.fichas.length
         ? _Mensaje('', const [])
-        : _Mensaje.de(m.original.substring(m.fichas[i].inicio));
+        : _mensaje(m.original.substring(m.fichas[i].inicio));
     return (resto: resto, saludo: saludo, gracias: gracias);
   }
 

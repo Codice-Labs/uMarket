@@ -1698,6 +1698,8 @@ abstract final class ConocimientoMacias {
       claves: [
         'chiste*',
         'hazme reir',
+        'haz que me ria',
+        'quiero reirme',
         'algo gracioso',
         'broma',
         'otro chiste',
