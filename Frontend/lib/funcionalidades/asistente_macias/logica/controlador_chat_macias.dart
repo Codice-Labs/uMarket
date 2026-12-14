@@ -36,11 +36,13 @@ class ControladorChatMacias extends ChangeNotifier {
     required this.cerebro,
     required this.almacen,
     this.ritmo = const RitmoMacias(),
+    this.saludoDeEntrada,
   });
 
   final CerebroMacias cerebro;
   final AlmacenMacias almacen;
   final RitmoMacias ritmo;
+  final String? saludoDeEntrada;
 
   final List<MensajeMacias> _mensajes = [];
   List<MensajeMacias> get mensajes => List.unmodifiable(_mensajes);
@@ -76,7 +78,11 @@ class ControladorChatMacias extends ChangeNotifier {
 
     cargando = false;
     if (guardado.mensajes.isEmpty) {
-      _encolar(cerebro.bienvenida());
+      _encolar(
+        saludoDeEntrada == null
+            ? cerebro.bienvenida()
+            : RespuestaMacias([BurbujaMacias(saludoDeEntrada!)]),
+      );
       return;
     }
     _mensajes.addAll(guardado.mensajes);
@@ -91,6 +97,10 @@ class ControladorChatMacias extends ChangeNotifier {
         )
         .opciones;
     cerebro.retomar(ultimaLista);
+    if (saludoDeEntrada != null) {
+      _encolar(RespuestaMacias([BurbujaMacias(saludoDeEntrada!)]));
+      return;
+    }
     // Si hay algo que decir (un examen, un cumpleaños, un recordatorio),
     // MacIAs lo dice apenas se vuelve.
     final novedad = cerebro.alVolver();

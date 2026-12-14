@@ -6,15 +6,10 @@ import '../../../elementos_compartidos/sesion/sesion_usuario.dart';
 import '../../directorio_proveedores/datos/repositorio_directorio.dart';
 import '../../directorio_proveedores/diseno/opcion_directorio_proveedores.dart';
 import '../../directorio_proveedores/diseno/opcion_solicitudes_egresado.dart';
-import '../../instalacion_app/diseno/opcion_instalar_app.dart';
-import '../../instalacion_app/logica/controlador_instalacion.dart';
-import '../diseno/opcion_chats.dart';
 import '../diseno/opcion_administrar_publicidad.dart';
-import '../diseno/opcion_mis_publicaciones.dart';
 import '../diseno/boton_cerrar_sesion.dart';
 import '../diseno/opcion_acerca_de.dart';
 import '../diseno/opcion_ayuda.dart';
-import '../diseno/opcion_cuenta_institucional.dart';
 import '../diseno/opcion_egresado.dart';
 import '../diseno/opcion_notificaciones.dart';
 import '../diseno/opcion_privacidad.dart';
@@ -47,95 +42,79 @@ class _PantallaConfiguracionUsuarioState
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: ControladorInstalacion.instancia,
-    builder: (context, _) {
-      return ColoredBox(
-        color: _colores(context).fondo,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 20, 18, 126),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                children: [
-                  // Las opciones que no son para todos se ponen o no aqui,
-                  // en vez de esconderse solas: el grupo traza una linea
-                  // entre cada una, y una escondida dejaba dos seguidas.
-                  ListenableBuilder(
-                    listenable: SesionUsuario.instancia,
-                    builder: (context, _) {
-                      final perfil = SesionUsuario.instancia.perfil;
-                      return _GrupoAjustes(
-                        titulo: 'Cuenta',
-                        opciones: [
-                          const OpcionCuentaInstitucional(),
-                          if (perfil != null &&
-                              perfil.estadoEgresado != null &&
-                              !perfil.esCuentaUpsa)
-                            const OpcionEgresado(),
-                          const OpcionPrivacidad(),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 22),
-                  // Lo de la UPSA: el directorio para su personal y los
-                  // admins, y las solicitudes de egresados para los admins.
-                  FutureBuilder(
-                    future: _permisos,
-                    builder: (context, resultado) {
-                      final permisos = resultado.data;
-                      final opciones = [
-                        if (permisos?.directorio ?? false)
-                          const OpcionDirectorioProveedores(),
-                        if (permisos?.admin ?? false)
-                          const OpcionSolicitudesEgresado(),
-                      ];
-                      if (opciones.isEmpty) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 22),
-                        child: _GrupoAjustes(
-                          titulo: 'UPSA',
-                          opciones: opciones,
-                        ),
-                      );
-                    },
-                  ),
-                  _GrupoAjustes(
-                    titulo: 'Preferencias',
+  Widget build(BuildContext context) => ColoredBox(
+    color: _colores(context).fondo,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 126),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            children: [
+              // Las opciones que no son para todos se ponen o no aqui,
+              // en vez de esconderse solas: el grupo traza una linea
+              // entre cada una, y una escondida dejaba dos seguidas.
+              ListenableBuilder(
+                listenable: SesionUsuario.instancia,
+                builder: (context, _) {
+                  final perfil = SesionUsuario.instancia.perfil;
+                  return _GrupoAjustes(
+                    titulo: 'Cuenta',
                     opciones: [
-                      // Volvio al menu: la pantalla existia pero se quedo
-                      // sin acceso, asi que la unica forma de ver lo propio
-                      // era el perfil.
-                      const OpcionMisPublicaciones(),
-                      const OpcionAdministrarPublicidad(),
-                      const OpcionChats(),
-                      const OpcionNotificaciones(),
-                      if (ControladorInstalacion.instancia.disponible)
-                        const OpcionInstalarApp(),
-                      const OpcionTemaAplicacion(),
-                      const OpcionAyuda(),
-                      const OpcionAcercaDe(),
+                      if (perfil != null &&
+                          perfil.estadoEgresado != null &&
+                          !perfil.esCuentaUpsa)
+                        const OpcionEgresado(),
+                      const OpcionPrivacidad(),
                     ],
-                  ),
-                  const SizedBox(height: 24),
-                  BotonCerrarSesion(
-                    alPresionar: () {
-                      if (widget.alCerrarSesion != null) {
-                        widget.alCerrarSesion?.call();
-                        return;
-                      }
-                      Supabase.instance.client.auth.signOut();
-                    },
-                  ),
+                  );
+                },
+              ),
+              const SizedBox(height: 22),
+              // Lo de la UPSA: el directorio para su personal y los
+              // admins, y las solicitudes de egresados para los admins.
+              FutureBuilder(
+                future: _permisos,
+                builder: (context, resultado) {
+                  final permisos = resultado.data;
+                  final opciones = [
+                    if (permisos?.directorio ?? false)
+                      const OpcionDirectorioProveedores(),
+                    if (permisos?.admin ?? false)
+                      const OpcionSolicitudesEgresado(),
+                  ];
+                  if (opciones.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 22),
+                    child: _GrupoAjustes(titulo: 'UPSA', opciones: opciones),
+                  );
+                },
+              ),
+              _GrupoAjustes(
+                titulo: 'Preferencias',
+                opciones: [
+                  const OpcionAdministrarPublicidad(),
+                  const OpcionNotificaciones(),
+                  const OpcionTemaAplicacion(),
+                  const OpcionAyuda(),
+                  const OpcionAcercaDe(),
                 ],
               ),
-            ),
+              const SizedBox(height: 24),
+              BotonCerrarSesion(
+                alPresionar: () {
+                  if (widget.alCerrarSesion != null) {
+                    widget.alCerrarSesion?.call();
+                    return;
+                  }
+                  Supabase.instance.client.auth.signOut();
+                },
+              ),
+            ],
           ),
         ),
-      );
-    },
+      ),
+    ),
   );
 }
 

@@ -23,6 +23,7 @@ class PantallaLocalesUniversitarios extends StatefulWidget {
     this.controladorExterno,
     this.mostrarEncabezado = true,
     this.mostrarUbicacion = false,
+    this.bordeCurvoInferior = false,
     this.alAbrirPerfil,
     super.key,
   });
@@ -32,6 +33,9 @@ class PantallaLocalesUniversitarios extends StatefulWidget {
   final ControladorLocales? controladorExterno;
   final bool mostrarEncabezado;
   final bool mostrarUbicacion;
+
+  /// Encabezado con el borde inferior curvo, como el del inicio.
+  final bool bordeCurvoInferior;
 
   /// Lo que hace el avatar del encabezado. Ver `CampusCollapsingHeader`.
   final VoidCallback? alAbrirPerfil;
@@ -81,6 +85,7 @@ class _PantallaLocalesUniversitariosState
                   alAbrirPerfil: widget.alAbrirPerfil,
                   mostrarCategorias: false,
                   mostrarUbicacion: widget.mostrarUbicacion,
+                  bordeCurvoInferior: widget.bordeCurvoInferior,
                   categorias: controlador.categorias,
                   categoriaId: controlador.categoriaId,
                   alBuscar: controlador.buscar,
@@ -131,8 +136,15 @@ class _PantallaLocalesUniversitariosState
                             ],
                           ),
                           const SizedBox(height: 10),
-                        ] else
+                        ] else ...[
                           const SizedBox(height: 20),
+                          Text(
+                            'Todos los locales',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         if (controlador.cargando)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 60),

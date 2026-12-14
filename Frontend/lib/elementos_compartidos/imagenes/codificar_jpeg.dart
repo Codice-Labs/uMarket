@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as codificador;
 
 /// Calidad de guardado de las fotos del catalogo.
@@ -22,14 +23,31 @@ const calidadJpeg = 82;
 ///
 /// Se parte de los pixeles en crudo y no de un PNG intermedio: codificar a
 /// PNG para volver a decodificarlo seria hacer dos veces el trabajo caro.
+///
+/// La codificacion corre en otro isolate (`compute`): `encodeJpg` es Dart
+/// puro y una portada de 1200 x 900 tarda cientos de milisegundos en un
+/// telefono modesto. En el hilo de la interfaz eso congelaba la animacion
+/// del recorte justo al tocar "Listo". Sacar los pixeles (`toByteData`)
+/// tiene que quedarse aqui, porque `dart:ui` solo existe en este isolate. En
+/// la web `compute` corre en el mismo hilo, como antes.
 Future<Uint8List> comoJpeg(ui.Image imagen) async {
   final crudo = await imagen.toByteData(format: ui.ImageByteFormat.rawRgba);
   if (crudo == null) throw StateError('Imagen sin datos');
 
+  return compute(_codificarJpeg, (
+    ancho: imagen.width,
+    alto: imagen.height,
+    pixeles: crudo.buffer.asUint8List(crudo.offsetInBytes, crudo.lengthInBytes),
+  ));
+}
+
+/// Lo que corre del otro lado: pixeles RGBA en crudo a JPEG.
+Uint8List _codificarJpeg(({int ancho, int alto, Uint8List pixeles}) datos) {
   final mapa = codificador.Image.fromBytes(
-    width: imagen.width,
-    height: imagen.height,
-    bytes: crudo.buffer,
+    width: datos.ancho,
+    height: datos.alto,
+    bytes: datos.pixeles.buffer,
+    bytesOffset: datos.pixeles.offsetInBytes,
     numChannels: 4,
   );
 

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
 import '../logica/evaluador_poker.dart';
@@ -686,10 +688,16 @@ class _Foto extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: url == null
           ? inicial
-          : Image.network(
-              url,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => inicial,
+          : FotoRed(
+              url: url,
+              anchoVisible: anchoVisibleCubriendo(
+                AsientoPokerVista.diametro,
+                AsientoPokerVista.diametro,
+              ),
+              marcador: const SizedBox.shrink(),
+              alFallar: inicial,
+              fundido: false,
+              calidadFiltro: FilterQuality.medium,
             ),
     );
   }

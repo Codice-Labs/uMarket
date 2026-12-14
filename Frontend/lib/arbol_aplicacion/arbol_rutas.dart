@@ -8,9 +8,43 @@ import '../funcionalidades/navegacion_principal/arbol/arbol_navegacion_principal
 /// Centraliza la navegación para poder migrar luego a rutas del backend o web.
 abstract final class ArbolRutas {
   static Route<void> generarRuta(RouteSettings configuracion) {
+    if (configuracion.name == ConfiguracionRutas.carrito) {
+      return PageRouteBuilder<void>(
+        settings: configuracion,
+        opaque: false,
+        barrierDismissible: true,
+        barrierColor: const Color(0x88000000),
+        barrierLabel: 'Cerrar carrito',
+        transitionDuration: const Duration(milliseconds: 360),
+        reverseTransitionDuration: const Duration(milliseconds: 290),
+        pageBuilder: (context, _, _) => Align(
+          alignment: Alignment.topCenter,
+          child: FractionallySizedBox(
+            widthFactor: 1,
+            heightFactor: .82,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(42),
+              ),
+              child: const ArbolCarritoCompras(),
+            ),
+          ),
+        ),
+        transitionsBuilder: (context, animation, _, child) => SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, -1), end: Offset.zero)
+              .animate(
+                CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                  reverseCurve: Curves.easeInCubic,
+                ),
+              ),
+          child: child,
+        ),
+      );
+    }
     final Widget pagina = switch (configuracion.name) {
       ConfiguracionRutas.principal => const ArbolNavegacionPrincipal(),
-      ConfiguracionRutas.carrito => const ArbolCarritoCompras(),
       _ => const ArbolAccesoUpsa(),
     };
     return _RutaSinDeslizamiento<void>(

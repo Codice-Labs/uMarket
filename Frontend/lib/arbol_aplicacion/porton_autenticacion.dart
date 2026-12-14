@@ -8,6 +8,7 @@ import '../elementos_compartidos/sesion/sesion_usuario.dart';
 import '../funcionalidades/acceso_upsa/arbol/arbol_acceso_upsa.dart';
 import '../funcionalidades/carrito_compras/logica/controlador_carrito_compras.dart';
 import '../funcionalidades/favoritos/logica/controlador_favoritos.dart';
+import '../funcionalidades/herramientas_comerciales/partners/partners_compartido.dart';
 import '../funcionalidades/inicio_marketplace/logica/ubicacion_comprador.dart';
 import '../funcionalidades/inicio_marketplace/pantalla/pantalla_esqueleto_inicio_marketplace.dart';
 import '../funcionalidades/notificaciones/datos/servicio_push.dart';
@@ -48,9 +49,32 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
   StreamSubscription<AuthState>? _suscripcion;
   bool _solicitudPushProgramada = false;
 
+  /// La consulta del perfil del usuario actual, hecha una sola vez.
+  ///
+  /// Antes se lanzaba otra en cada evento de sesion (la renovacion del token
+  /// llega sola cada hora y al volver a la app): una consulta repetida, y si
+  /// esa fallaba por la red, la pantalla de error reemplazaba a la app ya
+  /// abierta, que al reintentar arrancaba de nuevo desde el esqueleto. Se
+  /// rehace solo si cambia el usuario, al reintentar o tras el onboarding.
+  Future<_EstadoPerfil>? _estadoPerfil;
+  String? _estadoPerfilDe;
+
+  Future<_EstadoPerfil> _estadoPerfilPara(String userId) {
+    if (_estadoPerfilDe != userId || _estadoPerfil == null) {
+      _estadoPerfilDe = userId;
+      _estadoPerfil = _leerEstadoPerfil(userId);
+    }
+    return _estadoPerfil!;
+  }
+
   @override
   void initState() {
     super.initState();
+    // La cuenta con la que arranca (el primer evento de sesión puede haber
+    // salido antes de escuchar).
+    PartnersCompartido.alCambiarSesion(
+      Supabase.instance.client.auth.currentUser?.id,
+    );
     _suscripcion = Supabase.instance.client.auth.onAuthStateChange.listen((
       evento,
     ) {
@@ -61,6 +85,11 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
         ControladorFavoritos.instancia.limpiar();
         ControladorCarritoCompras.instancia.vaciar();
         ControladorNotificaciones.instancia.limpiar();
+        PartnersCompartido.alCerrarSesion();
+        _estadoPerfil = null;
+      } else {
+        // Entró otra cuenta sin cerrar la anterior: sus datos no se quedan.
+        PartnersCompartido.alCambiarSesion(evento.session?.user.id);
       }
       setState(() {});
     });
@@ -172,14 +201,14 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
     return FutureBuilder<_EstadoPerfil>(
       // La key reinicia el Future si cambia el usuario (p. ej. tras logout+login).
       key: ValueKey(usuario.id),
-      future: _leerEstadoPerfil(usuario.id),
+      future: _estadoPerfilPara(usuario.id),
       builder: (context, snapshot) {
         // Un fallo aqui (red caida, permisos) dejaba la pantalla en blanco
         // para siempre. Ahora se explica y se ofrece salida.
         if (snapshot.hasError) {
           return _PantallaErrorSesion(
             detalle: snapshot.error.toString(),
-            alReintentar: () => setState(() {}),
+            alReintentar: () => setState(() => _estadoPerfil = null),
           );
         }
         if (!snapshot.hasData) {
@@ -226,7 +255,7 @@ class _PortonAutenticacionState extends State<PortonAutenticacion> {
           alCompletar: () {
             // El onboarding acaba de escribir el perfil: se refresca.
             SesionUsuario.instancia.cargar(forzar: true);
-            setState(() {});
+            setState(() => _estadoPerfil = null);
           },
         );
       },

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../datos/cuentas_recordadas.dart';
 
 /// Cuentas que ya entraron en este dispositivo.
@@ -81,12 +83,15 @@ class _CuentaCircular extends StatelessWidget {
                     builder: (context, foto) {
                       final avatarUrl = foto.data;
                       if (avatarUrl != null && avatarUrl.isNotEmpty) {
-                        return Image.network(
-                          avatarUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _AvatarSinFoto(
+                        return FotoRed(
+                          url: avatarUrl,
+                          anchoVisible: anchoVisibleCubriendo(72, 72),
+                          marcador: const SizedBox.shrink(),
+                          alFallar: _AvatarSinFoto(
                             inicial: _registro.substring(0, 1).toUpperCase(),
                           ),
+                          fundido: false,
+                          calidadFiltro: FilterQuality.medium,
                         );
                       }
                       return _AvatarSinFoto(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../herramientas_comerciales/partners/diseno/insignia_partners.dart';
 
 import '../../../elementos_compartidos/imagenes/foto_producto.dart';
 import '../../../elementos_compartidos/tarjetas_aplicacion/estilo_tarjeta_producto.dart';
@@ -160,6 +161,14 @@ class _TarjetaProductoState extends State<_TarjetaProducto> {
                     // chicas, asi que esto sobra en todos los tamanos.
                     anchoVisible: 220,
                     alFallar: _FondoEmoji(emoji: widget.producto.emoji),
+                  ),
+                  Positioned(
+                    top: 7,
+                    left: 7,
+                    child: InsigniaPartners(
+                      localId: _local?.id,
+                      sobreFoto: true,
+                    ),
                   ),
                   Positioned(
                     top: 7,

@@ -1,6 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:animations/animations.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_producto.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../../../elementos_compartidos/insignias/insignia_pro.dart';
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
@@ -220,10 +225,13 @@ class _PantallaPerfilVendedorState extends State<PantallaPerfilVendedor> {
                 child: seccion == 1 && !widget.controlador.tieneLocal
                     ? _PerfilSinLocal(alCrear: _crearLocal)
                     : _PerfilSinPublicaciones(
+                        titulo: seccion == 2
+                            ? 'Sin favoritos'
+                            : 'Sin publicaciones',
                         mensaje: switch (seccion) {
-                          0 => 'Tus publicaciones personales aparecerán aquí.',
-                          1 => 'Las publicaciones de tu local aparecerán aquí.',
-                          _ => 'Los productos que te gusten aparecerán aquí.',
+                          0 => 'Tus publicaciones aparecerán aquí.',
+                          1 => 'Las de tu local aparecerán aquí.',
+                          _ => 'Tus favoritos aparecerán aquí.',
                         },
                       ),
               )
@@ -804,12 +812,17 @@ class _AvatarPerfil extends StatelessWidget {
             ],
           ),
           child: switch (perfil?.avatarUrl) {
-            final String url => Image.network(
-              url,
+            final String url => SizedBox(
               width: 122,
               height: 122,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _InicialPerfil(perfil: perfil),
+              child: FotoRed(
+                url: url,
+                anchoVisible: anchoVisibleCubriendo(122, 122),
+                marcador: const SizedBox.shrink(),
+                alFallar: _InicialPerfil(perfil: perfil),
+                fundido: false,
+                calidadFiltro: FilterQuality.medium,
+              ),
             ),
             _ => _InicialPerfil(perfil: perfil),
           },
@@ -918,10 +931,22 @@ class _PublicacionPerfil extends StatelessWidget {
             ColoredBox(
               color: Color(producto.local?.colorHexadecimal ?? 0xFFE6E1D5),
               child: switch (producto.imagenUrl) {
-                final String url => Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => _EmojiProducto(producto.emoji),
+                // Ver la cuadricula del perfil publico: mismo criterio.
+                final String url => LayoutBuilder(
+                  builder: (context, limites) => FotoRed(
+                    url: url,
+                    anchoVisible: math.max(
+                      anchoFotoTarjeta,
+                      anchoVisibleCubriendo(
+                        limites.maxWidth,
+                        limites.maxHeight,
+                      ),
+                    ),
+                    marcador: const SizedBox.shrink(),
+                    alFallar: _EmojiProducto(producto.emoji),
+                    fundido: false,
+                    calidadFiltro: FilterQuality.medium,
+                  ),
                 ),
                 _ => _EmojiProducto(producto.emoji),
               },
@@ -1076,8 +1101,9 @@ class _PerfilSinLocal extends StatelessWidget {
 }
 
 class _PerfilSinPublicaciones extends StatelessWidget {
-  const _PerfilSinPublicaciones({required this.mensaje});
+  const _PerfilSinPublicaciones({required this.titulo, required this.mensaje});
 
+  final String titulo;
   final String mensaje;
 
   @override
@@ -1093,7 +1119,7 @@ class _PerfilSinPublicaciones extends StatelessWidget {
           Icon(Icons.grid_view_rounded, size: 46, color: color),
           const SizedBox(height: 12),
           Text(
-            'Todavía no tienes publicaciones',
+            titulo,
             style: TextStyle(
               color: color,
               fontSize: 16,

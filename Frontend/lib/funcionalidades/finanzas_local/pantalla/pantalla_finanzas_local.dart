@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
+import '../../../elementos_compartidos/interaccion/retroalimentacion_haptica.dart';
+import '../../herramientas_comerciales/finanzas/pestanas_finanzas.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../datos/repositorio_finanzas_local.dart';
 import '../modelos/resumen_finanzas.dart';
@@ -27,45 +29,75 @@ class _PantallaFinanzasLocalState extends State<PantallaFinanzasLocal> {
     await nueva;
   }
 
+  /// Tres pestañas: Resumen (las ventas reales de siempre), Estadísticas e
+  /// Inventario (por ahora con datos de ejemplo, y así lo dicen).
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _fondo(context),
-    appBar: AppBar(
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 3,
+    child: Scaffold(
       backgroundColor: _fondo(context),
-      surfaceTintColor: Colors.transparent,
-      title: const Text(
-        'Mis finanzas',
-        style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -.5),
+      appBar: AppBar(
+        backgroundColor: _fondo(context),
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Mis finanzas',
+          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -.5),
+        ),
+        bottom: TabBar(
+          labelColor: context.colorTexto,
+          unselectedLabelColor: context.colorTextoSuave,
+          indicatorColor: ConfiguracionTema.naranjaCoral,
+          indicatorSize: TabBarIndicatorSize.label,
+          dividerColor: Colors.transparent,
+          labelStyle: const TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 14.5,
+            fontWeight: FontWeight.w800,
+          ),
+          tabs: const [
+            Tab(text: 'Resumen'),
+            Tab(text: 'Estadísticas'),
+            Tab(text: 'Inventario'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        children: [
+          _resumenReal(),
+          const PestanaEstadisticas(),
+          const PestanaInventario(),
+        ],
       ),
     ),
-    body: FutureBuilder<ResumenFinanzas>(
-      future: _resumen,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return const Center(child: IndicadorCarga());
-        }
-        if (snapshot.hasError || !snapshot.hasData) {
-          return _ErrorFinanzas(alReintentar: _actualizar);
-        }
-        return RefreshIndicator.adaptive(
-          onRefresh: _actualizar,
-          color: context.colorTexto,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-            children: [
-              ContenidoCentrado(
-                anchoMaximo: 760,
-                child: _ContenidoFinanzas(resumen: snapshot.data!),
-              ),
-            ],
+  );
+
+  Widget _resumenReal() => FutureBuilder<ResumenFinanzas>(
+    future: _resumen,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting &&
+          !snapshot.hasData) {
+        return const Center(child: IndicadorCarga());
+      }
+      if (snapshot.hasError || !snapshot.hasData) {
+        return _ErrorFinanzas(alReintentar: _actualizar);
+      }
+      return RefreshIndicator.adaptive(
+        onRefresh: _actualizar,
+        color: context.colorTexto,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
           ),
-        );
-      },
-    ),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+          children: [
+            ContenidoCentrado(
+              anchoMaximo: 760,
+              child: _ContenidoFinanzas(resumen: snapshot.data!),
+            ),
+          ],
+        ),
+      );
+    },
   );
 }
 
@@ -122,13 +154,6 @@ class _ContenidoFinanzas extends StatelessWidget {
       ),
       const SizedBox(height: 26),
       const _TituloSeccion(
-        titulo: 'Últimos 7 días',
-        subtitulo: 'Pedidos y ventas rápidas',
-      ),
-      const SizedBox(height: 12),
-      _GraficoSemanal(datos: resumen.ventasSemana),
-      const SizedBox(height: 26),
-      const _TituloSeccion(
         titulo: 'Lo que mejor funciona',
         subtitulo: 'Productos y momentos destacados',
       ),
@@ -148,15 +173,78 @@ class _ContenidoFinanzas extends StatelessWidget {
         detalle: '${resumen.vistasProductoMasVisto} vistas',
         color: context.colorTextoSuave,
       ),
-      const SizedBox(height: 12),
-      _CuadriculaRendimiento(resumen: resumen),
-      const SizedBox(height: 26),
-      const _TituloSeccion(
-        titulo: 'Visibilidad',
-        subtitulo: 'Cómo están descubriendo tu local',
+      const SizedBox(height: 18),
+      // Lo secundario espera aquí: el resumen se lee de un vistazo.
+      _MasDetalles(
+        children: [
+          const _TituloSeccion(
+            titulo: 'Últimos 7 días',
+            subtitulo: 'Pedidos y ventas rápidas',
+          ),
+          const SizedBox(height: 12),
+          _GraficoSemanal(datos: resumen.ventasSemana),
+          const SizedBox(height: 22),
+          _CuadriculaRendimiento(resumen: resumen),
+          const SizedBox(height: 26),
+          const _TituloSeccion(
+            titulo: 'Visibilidad',
+            subtitulo: 'Cómo están descubriendo tu local',
+          ),
+          const SizedBox(height: 12),
+          _TarjetaVisitas(resumen: resumen),
+        ],
       ),
-      const SizedBox(height: 12),
-      _TarjetaVisitas(resumen: resumen),
+    ],
+  );
+}
+
+/// "Ver más de tus ventas": se abre hacia abajo con el detalle.
+class _MasDetalles extends StatefulWidget {
+  const _MasDetalles({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<_MasDetalles> createState() => _MasDetallesState();
+}
+
+class _MasDetallesState extends State<_MasDetalles> {
+  bool _abierto = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextButton.icon(
+        onPressed: () {
+          RetroalimentacionHaptica.seleccion();
+          setState(() => _abierto = !_abierto);
+        },
+        style: TextButton.styleFrom(foregroundColor: context.colorTexto),
+        icon: AnimatedRotation(
+          turns: _abierto ? .5 : 0,
+          duration: const Duration(milliseconds: 220),
+          child: const Icon(Icons.expand_more_rounded),
+        ),
+        label: Text(
+          _abierto ? 'Ver menos' : 'Ver más de tus ventas',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: _abierto
+            ? Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: widget.children,
+                ),
+              )
+            : const SizedBox(width: double.infinity),
+      ),
     ],
   );
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -413,12 +415,17 @@ class _SelectorFotoPerfil extends StatelessWidget {
                     ),
                   )
                 : switch (fotoUrl) {
-                    final String url => Image.network(
-                      url,
+                    final String url => SizedBox(
                       width: 104,
                       height: 104,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _InicialGrande(inicial),
+                      child: FotoRed(
+                        url: url,
+                        anchoVisible: anchoVisibleCubriendo(104, 104),
+                        marcador: const SizedBox.shrink(),
+                        alFallar: _InicialGrande(inicial),
+                        fundido: false,
+                        calidadFiltro: FilterQuality.medium,
+                      ),
                     ),
                     _ => _InicialGrande(inicial),
                   },

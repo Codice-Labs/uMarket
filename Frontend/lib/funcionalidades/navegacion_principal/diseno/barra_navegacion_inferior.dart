@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Barra persistente; el tercer espacio corresponde al botón `+` flotante.
+/// Barra persistente con Inicio, Publicar y Perfil.
 class BarraNavegacionInferior extends StatelessWidget {
   const BarraNavegacionInferior({
     required this.indice,
@@ -22,11 +22,6 @@ class BarraNavegacionInferior extends StatelessWidget {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
             label: 'Inicio',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'Locales',
           ),
           NavigationDestination(
             icon: Icon(Icons.add_circle_outline),

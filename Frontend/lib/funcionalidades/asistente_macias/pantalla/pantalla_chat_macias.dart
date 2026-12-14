@@ -34,7 +34,12 @@ import 'pantalla_casino.dart';
 /// materias, hace cuentas, y cuando hace falta lleva directo a la pantalla de
 /// la que habla. La conversacion queda en el telefono para seguirla despues.
 class PantallaChatMacias extends StatefulWidget {
-  const PantallaChatMacias({this.ritmo, this.almacen, super.key});
+  const PantallaChatMacias({
+    this.ritmo,
+    this.almacen,
+    this.saludoDesdeBuscador,
+    super.key,
+  });
 
   /// Cuanto tarda en "escribir". Sin indicarlo, a ritmo de conversacion, o
   /// al instante si el telefono pide reducir el movimiento.
@@ -43,6 +48,7 @@ class PantallaChatMacias extends StatefulWidget {
   /// Donde se guarda la conversacion. Sin indicarlo, en el telefono y
   /// separada por cuenta.
   final AlmacenMacias? almacen;
+  final String? saludoDesdeBuscador;
 
   @override
   State<PantallaChatMacias> createState() => _PantallaChatMaciasState();
@@ -82,6 +88,7 @@ class _PantallaChatMaciasState extends State<PantallaChatMacias> {
       ),
       almacen: widget.almacen ?? AlmacenMaciasLocal(_cuenta()),
       ritmo: widget.ritmo ?? RitmoMacias(inmediato: _sinMovimiento),
+      saludoDeEntrada: widget.saludoDesdeBuscador,
     );
     // Primero se guarda y despues se escucha y se arranca: el saludo avisa
     // en el acto, y el aviso tiene que encontrar el controlador ya puesto.

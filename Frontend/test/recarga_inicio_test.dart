@@ -118,6 +118,73 @@ void main() {
     expect(controlador.estado.publicaciones.single.precio, 15);
   });
 
+  testWidgets('volver a cargar con contenido no muestra el esqueleto', (
+    tester,
+  ) async {
+    await cargar(tester);
+    var vioCargando = false;
+    controlador.addListener(() {
+      if (controlador.estado.cargando) vioCargando = true;
+    });
+
+    repositorio.productos = [_producto(precio: 20)];
+    await controlador.cargar();
+    await tester.pump(Duration.zero);
+
+    expect(vioCargando, isFalse);
+    expect(repositorio.consultas, 1);
+    expect(controlador.estado.publicaciones.single.precio, 20);
+  });
+
+  testWidgets('la lista nunca queda vacia mientras se refresca', (
+    tester,
+  ) async {
+    await cargar(tester);
+    final enCamino = Completer<void>();
+    repositorio.retener = enCamino;
+
+    unawaited(controlador.refrescar());
+    await tester.pump(Duration.zero);
+    expect(controlador.estado.publicaciones, isNotEmpty);
+    expect(controlador.estado.cargando, isFalse);
+
+    repositorio.retener = null;
+    enCamino.complete();
+    await tester.pump(Duration.zero);
+  });
+
+  testWidgets('refrescos seguidos se juntan', (tester) async {
+    await cargar(tester);
+    final enCamino = Completer<void>();
+    repositorio.retener = enCamino;
+
+    unawaited(controlador.refrescar());
+    unawaited(controlador.refrescar());
+    unawaited(controlador.refrescar());
+    await tester.pump(Duration.zero);
+    expect(repositorio.consultas, 1);
+
+    repositorio.retener = null;
+    enCamino.complete();
+    await tester.pump(Duration.zero);
+    await tester.pump(ControladorInicioMarketplace.pausaEntreRecargas);
+    expect(repositorio.consultas, 2, reason: 'una sola vuelta extra');
+  });
+
+  testWidgets('una portada que no termina no traba la primera carga', (
+    tester,
+  ) async {
+    controlador.prepararPortada = () => Completer<void>().future;
+    final carga = controlador.cargar();
+    await tester.pump(ControladorInicioMarketplace.esperaVisual);
+    expect(controlador.estado.cargando, isTrue, reason: 'espera la portada');
+
+    await tester.pump(ControladorInicioMarketplace.topePortada);
+    await carga;
+    expect(controlador.estado.cargando, isFalse);
+    expect(controlador.estado.publicaciones, isNotEmpty);
+  });
+
   testWidgets('despues de cerrar la pantalla no se recarga nada', (
     tester,
   ) async {

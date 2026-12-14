@@ -29,6 +29,8 @@ class FotoRed extends StatelessWidget {
     this.anchoVisible,
     this.marcador,
     this.alFallar,
+    this.fundido = true,
+    this.calidadFiltro,
     super.key,
   });
 
@@ -50,6 +52,50 @@ class FotoRed extends StatelessWidget {
   /// Que mostrar si la foto no existe o falla la descarga.
   final Widget? alFallar;
 
+  /// Si la foto que tuvo que esperar entra fundiendose.
+  ///
+  /// En false aparece de golpe, como hace `Image.network` a secas: lo usan
+  /// los avatares y miniaturas que antes eran `Image.network`, para ganar la
+  /// cache en disco sin cambiar como se ven.
+  final bool fundido;
+
+  /// Calidad del escalado. Null deja la de siempre: media en la web y en el
+  /// modo local, baja en el telefono. Quien venia de `Image.network` pasa
+  /// media, que era la suya.
+  final FilterQuality? calidadFiltro;
+
+  /// Ancho de decodificacion: ver el comentario en [build].
+  static int? _anchoEnMemoria(BuildContext context, double? anchoVisible) {
+    final escala = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    return anchoVisible == null
+        ? null
+        : ((anchoVisible * escala / 50).ceil() * 50);
+  }
+
+  /// Baja y decodifica la foto que dibujaria un [FotoRed] con este [url] y
+  /// este [anchoVisible], y la deja en la memoria de imagenes: cuando el
+  /// widget aparezca, la muestra en el primer cuadro, sin marcador.
+  ///
+  /// Arma EXACTAMENTE el mismo proveedor que [build] (misma clase, mismo
+  /// ancho redondeado): con cualquier diferencia la memoria no la
+  /// reconoceria y se bajaria dos veces. Termina tambien si la foto falla.
+  static Future<void> precargar(
+    BuildContext context,
+    String url, {
+    double? anchoVisible,
+  }) {
+    if (url.isEmpty) return Future<void>.value();
+    final ancho = _anchoEnMemoria(context, anchoVisible);
+    final ImageProvider proveedor = !url.startsWith('http')
+        ? NetworkImage(url)
+        : ResizeImage.resizeIfNeeded(
+            ancho,
+            null,
+            kIsWeb ? NetworkImage(url) : CachedNetworkImageProvider(url),
+          );
+    return precacheImage(proveedor, context, onError: (_, _) {});
+  }
+
   /// Lo mismo que tarda en aparecer en el telefono.
   static const _fundido = Duration(milliseconds: 180);
 
@@ -67,29 +113,32 @@ class FotoRed extends StatelessWidget {
         fit: ajuste,
         alignment: alineacion,
         gaplessPlayback: true,
+        filterQuality: calidadFiltro ?? FilterQuality.medium,
         errorBuilder: (_, _, _) => vacio,
-        frameBuilder: (_, hijo, cuadro, sincronica) {
-          if (sincronica) return hijo;
-          final llego = cuadro != null;
-          return Stack(
-            fit: StackFit.passthrough,
-            children: [
-              Positioned.fill(
-                child: AnimatedOpacity(
-                  opacity: llego ? 0 : 1,
-                  duration: _fundido,
-                  child: marcador ?? const _Marcador(),
-                ),
-              ),
-              AnimatedOpacity(
-                opacity: llego ? 1 : 0,
-                duration: _fundido,
-                curve: Curves.easeOut,
-                child: hijo,
-              ),
-            ],
-          );
-        },
+        frameBuilder: !fundido
+            ? null
+            : (_, hijo, cuadro, sincronica) {
+                if (sincronica) return hijo;
+                final llego = cuadro != null;
+                return Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    Positioned.fill(
+                      child: AnimatedOpacity(
+                        opacity: llego ? 0 : 1,
+                        duration: _fundido,
+                        child: marcador ?? const _Marcador(),
+                      ),
+                    ),
+                    AnimatedOpacity(
+                      opacity: llego ? 1 : 0,
+                      duration: _fundido,
+                      curve: Curves.easeOut,
+                      child: hijo,
+                    ),
+                  ],
+                );
+              },
       );
     }
 
@@ -102,10 +151,7 @@ class FotoRed extends StatelessWidget {
     // deja de encontrarse la que ya estaba y hay que volver a bajarla. Al
     // rotar la pantalla o al animarse una transicion el ancho baila, y sin
     // redondear cada rebote generaba una copia nueva.
-    final escala = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
-    final anchoEnMemoria = anchoVisible == null
-        ? null
-        : ((anchoVisible! * escala / 50).ceil() * 50);
+    final anchoEnMemoria = _anchoEnMemoria(context, anchoVisible);
 
     // En la web manda `Image.network`, y no es un atajo: el almacen en disco
     // de `CachedNetworkImage` casi no funciona en un navegador, asi que cada
@@ -124,34 +170,37 @@ class FotoRed extends StatelessWidget {
         // Conserva lo ya dibujado mientras llega lo nuevo, en vez de
         // parpadear a vacio.
         gaplessPlayback: true,
+        filterQuality: calidadFiltro ?? FilterQuality.medium,
         errorBuilder: (_, _, _) => vacio,
-        frameBuilder: (_, hijo, cuadro, vinoDeLaMemoria) {
-          // Ya estaba: aparece de una, sin fundido (ver punto 3).
-          if (vinoDeLaMemoria) return hijo;
-          // Hubo que esperarla: entra fundiendose sobre el marcador, como en
-          // el telefono, en vez de saltar de gris a foto en un cuadro.
-          // `passthrough` deja a la foto con las mismas medidas que tenia
-          // sola; el marcador solo rellena lo que ella ocupe.
-          final llego = cuadro != null;
-          return Stack(
-            fit: StackFit.passthrough,
-            children: [
-              Positioned.fill(
-                child: AnimatedOpacity(
-                  opacity: llego ? 0 : 1,
-                  duration: _fundido,
-                  child: marcador ?? const _Marcador(),
-                ),
-              ),
-              AnimatedOpacity(
-                opacity: llego ? 1 : 0,
-                duration: _fundido,
-                curve: Curves.easeOut,
-                child: hijo,
-              ),
-            ],
-          );
-        },
+        frameBuilder: !fundido
+            ? null
+            : (_, hijo, cuadro, vinoDeLaMemoria) {
+                // Ya estaba: aparece de una, sin fundido (ver punto 3).
+                if (vinoDeLaMemoria) return hijo;
+                // Hubo que esperarla: entra fundiendose sobre el marcador, como en
+                // el telefono, en vez de saltar de gris a foto en un cuadro.
+                // `passthrough` deja a la foto con las mismas medidas que tenia
+                // sola; el marcador solo rellena lo que ella ocupe.
+                final llego = cuadro != null;
+                return Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    Positioned.fill(
+                      child: AnimatedOpacity(
+                        opacity: llego ? 0 : 1,
+                        duration: _fundido,
+                        child: marcador ?? const _Marcador(),
+                      ),
+                    ),
+                    AnimatedOpacity(
+                      opacity: llego ? 1 : 0,
+                      duration: _fundido,
+                      curve: Curves.easeOut,
+                      child: hijo,
+                    ),
+                  ],
+                );
+              },
       );
     }
 
@@ -164,7 +213,12 @@ class FotoRed extends StatelessWidget {
       memCacheWidth: anchoEnMemoria,
       // Sin fundido cuando ya estaba guardada: el efecto es para tapar una
       // espera, y si no hay espera solo hace parpadear la lista.
-      fadeInDuration: _fundido,
+      fadeInDuration: fundido ? _fundido : Duration.zero,
+      // Sin fundido tampoco se deja al marcador desvanecerse encima.
+      fadeOutDuration: fundido
+          ? const Duration(milliseconds: 1000)
+          : Duration.zero,
+      filterQuality: calidadFiltro ?? FilterQuality.low,
       placeholderFadeInDuration: Duration.zero,
       placeholder: (_, _) => marcador ?? const _Marcador(),
       errorWidget: (_, _, _) => vacio,

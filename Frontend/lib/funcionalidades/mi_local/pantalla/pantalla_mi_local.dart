@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../../finanzas_local/pantalla/pantalla_finanzas_local.dart';
 import '../../inicio_marketplace/modelos/producto_marketplace.dart';
+import '../../herramientas_comerciales/acceso_mi_local.dart';
 import '../../negocio_pro/diseno/acceso_pro_mi_local.dart';
 import '../../publicar_producto/logica/vigencia_publicacion.dart';
 import '../../visualizaciones/indicador_vistas.dart';
@@ -226,6 +229,11 @@ class PantallaMiLocal extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 10),
+              AccesosComercialesMiLocal(
+                localId: local.id,
+                nombreLocal: local.nombre,
+              ),
               const SizedBox(height: 22),
             ],
             _Encabezado(controlador: controlador),
@@ -448,14 +456,19 @@ class _Encabezado extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
             ),
             child: switch (controlador.local?.logoUrl) {
-              final String url => Image.network(
-                url,
+              final String url => SizedBox(
                 width: 64,
                 height: 64,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Text(
-                  controlador.logo,
-                  style: const TextStyle(fontSize: 30),
+                child: FotoRed(
+                  url: url,
+                  anchoVisible: anchoVisibleCubriendo(64, 64),
+                  marcador: const SizedBox.shrink(),
+                  alFallar: Text(
+                    controlador.logo,
+                    style: const TextStyle(fontSize: 30),
+                  ),
+                  fundido: false,
+                  calidadFiltro: FilterQuality.medium,
                 ),
               ),
               _ => Text(controlador.logo, style: const TextStyle(fontSize: 30)),
@@ -905,13 +918,18 @@ class _Miniatura extends StatelessWidget {
           : const Color(0xFFE6E1D5),
     ),
     child: switch (producto.imagenUrl) {
-      final String url => Image.network(
-        url,
+      final String url => SizedBox(
         width: lado,
         height: lado,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Center(
-          child: Text(producto.emoji, style: TextStyle(fontSize: lado * .34)),
+        child: FotoRed(
+          url: url,
+          anchoVisible: anchoVisibleCubriendo(lado, lado),
+          marcador: const SizedBox.shrink(),
+          alFallar: Center(
+            child: Text(producto.emoji, style: TextStyle(fontSize: lado * .34)),
+          ),
+          fundido: false,
+          calidadFiltro: FilterQuality.medium,
         ),
       ),
       _ => Center(

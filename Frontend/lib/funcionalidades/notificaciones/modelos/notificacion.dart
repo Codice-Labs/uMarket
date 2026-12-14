@@ -11,7 +11,9 @@ class Notificacion {
     this.pedidoId,
     this.localId,
     this.productoId,
+    this.acuerdoId,
     this.leidaEn,
+    this.abrirSimulada,
   });
 
   factory Notificacion.desdeMapa(Map<String, dynamic> fila) => Notificacion(
@@ -23,6 +25,7 @@ class Notificacion {
     pedidoId: fila['order_id'] as String?,
     localId: fila['store_id'] as String?,
     productoId: fila['product_id'] as String?,
+    acuerdoId: fila['acuerdo_id'] as String?,
     leidaEn: fila['read_at'] == null
         ? null
         : DateTime.parse(fila['read_at'] as String),
@@ -40,13 +43,44 @@ class Notificacion {
   final String? localId;
   final String? productoId;
 
+  /// El acuerdo de Partners del que habla el aviso (`acuerdo_id`). Los avisos
+  /// `partners_*` abren su chat o la pestaña de Partners; sin él (el aviso de
+  /// un mensaje antes de que hubiera acuerdo) se busca en la bandeja.
+  final String? acuerdoId;
+
   final DateTime? leidaEn;
+
+  /// Solo en los avisos de vista previa (Publicidad y Partners), que viven
+  /// en memoria y no en la tabla: abre su pantalla directamente.
+  final void Function(BuildContext context)? abrirSimulada;
+
+  bool get esSimulada => id.startsWith('sim:');
+
+  Notificacion comoLeida(DateTime cuando) => Notificacion(
+    id: id,
+    tipo: tipo,
+    titulo: titulo,
+    cuerpo: cuerpo,
+    creadaEn: creadaEn,
+    pedidoId: pedidoId,
+    localId: localId,
+    productoId: productoId,
+    acuerdoId: acuerdoId,
+    leidaEn: cuando,
+    abrirSimulada: abrirSimulada,
+  );
+
+  /// Los avisos de Partners (invitación, respuesta, jornada, mensaje).
+  bool get esDePartners => tipo.startsWith('partners_');
 
   /// Si hay algo que abrir al tocarla.
   bool get llevaAAlgunSitio =>
       pedidoId != null ||
       localId != null ||
       productoId != null ||
+      acuerdoId != null ||
+      esDePartners ||
+      abrirSimulada != null ||
       tipo == 'egresado_por_verificar';
 
   bool get leida => leidaEn != null;
@@ -66,6 +100,13 @@ class Notificacion {
     'egresado_resuelto' => Icons.workspace_premium_outlined,
     'stock_bajo' => Icons.inventory_2_outlined,
     'insumo_bajo' => Icons.kitchen_outlined,
+    'partners_invitacion' => Icons.handshake_outlined,
+    'partners_mensaje' => Icons.chat_bubble_outline_rounded,
+    'partners_respuesta' => Icons.how_to_reg_outlined,
+    'partners_jornada' => Icons.schedule_rounded,
+    'anuncio_proximo' => Icons.campaign_outlined,
+    'anuncio_inicio' => Icons.play_circle_outline_rounded,
+    'anuncio_resultados' => Icons.insights_rounded,
     _ => Icons.notifications_none_rounded,
   };
 }

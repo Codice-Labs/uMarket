@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
+import '../../../elementos_compartidos/imagenes/foto_red.dart';
 import '../../../elementos_compartidos/insignias/insignia_egresado.dart';
 import '../modelos/proveedor_upsa.dart';
 
@@ -171,10 +173,13 @@ class _Logo extends StatelessWidget {
             color: Color(proveedor.colorHex),
             child: url == null
                 ? emoji
-                : Image.network(
-                    url,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => emoji,
+                : FotoRed(
+                    url: url,
+                    anchoVisible: anchoVisibleCubriendo(52, 52),
+                    marcador: const SizedBox.shrink(),
+                    alFallar: emoji,
+                    fundido: false,
+                    calidadFiltro: FilterQuality.medium,
                   ),
           ),
         ),

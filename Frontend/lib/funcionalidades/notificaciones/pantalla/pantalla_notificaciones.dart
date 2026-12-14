@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../elementos_compartidos/estados_aplicacion/indicador_carga.dart';
 import '../../../elementos_compartidos/estructuras_aplicacion/contenido_centrado.dart';
 import '../../directorio_proveedores/pantalla/pantalla_solicitudes_egresado.dart';
+import '../../herramientas_comerciales/partners/pantalla/destino_aviso_partners.dart';
 import '../logica/controlador_notificaciones.dart';
 import '../logica/navegador_notificaciones.dart';
 import '../modelos/notificacion.dart';
@@ -29,6 +30,15 @@ class _PantallaNotificacionesState extends State<PantallaNotificaciones> {
 
   Future<void> _abrir(Notificacion notificacion) async {
     controlador.marcarLeida(notificacion);
+    if (notificacion.abrirSimulada case final abrir?) {
+      abrir(context);
+      return;
+    }
+    // Partners: el chat del acuerdo o la pestaña que le toca a esta cuenta.
+    if (notificacion.esDePartners) {
+      await abrirAvisoPartners(context, notificacion);
+      return;
+    }
     // A los admins: alguien pide que verifiquen que egreso.
     if (notificacion.tipo == 'egresado_por_verificar') {
       await Navigator.of(context).push(

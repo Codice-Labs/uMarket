@@ -104,6 +104,7 @@ class ControladorLocales extends ChangeNotifier {
   void mostrarTodos() {
     soloDestacados = false;
     categoriaId = 'todas';
+    busqueda = '';
     locales = _filtrar();
     notifyListeners();
   }

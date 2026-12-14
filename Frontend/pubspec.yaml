@@ -100,8 +100,6 @@ flutter:
     - assets/images/categorias/
     - assets/images/locales/
     - assets/images/marca/
-    - assets/images/publicidad/
-    - assets/images/virtual/
     # La licencia de Roboto Mono (OFL) tiene que viajar con la fuente.
     - assets/fonts/RobotoMono-OFL.txt
 

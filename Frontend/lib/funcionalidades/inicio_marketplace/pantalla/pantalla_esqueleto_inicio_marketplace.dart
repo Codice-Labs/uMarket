@@ -28,6 +28,7 @@ class PantallaEsqueletoInicioMarketplace extends StatelessWidget {
               alAbrirCarrito: () {},
               alAbrirPedidos: () {},
               mostrarCategorias: false,
+              bordeCurvoInferior: true,
             ),
             const Expanded(
               child: SingleChildScrollView(
@@ -48,7 +49,6 @@ class _BarraNavegacionNormal extends StatelessWidget {
 
   static const _destinos = <(IconData, IconData, String)>[
     (Icons.home_outlined, Icons.home_rounded, 'Inicio'),
-    (Icons.storefront_outlined, Icons.storefront_rounded, 'Locales'),
     (Icons.add_circle_outline_rounded, Icons.add_circle_rounded, 'Publicar'),
     (Icons.person_outline_rounded, Icons.person_rounded, 'Perfil'),
   ];

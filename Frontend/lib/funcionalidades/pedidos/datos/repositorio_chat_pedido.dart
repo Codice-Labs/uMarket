@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../elementos_compartidos/tiempo_real/lectura_en_vivo.dart';
 import '../modelos/mensaje_pedido.dart';
 import '../modelos/resumen_chat.dart';
 
@@ -16,16 +17,16 @@ class RepositorioChatPedido {
 
   SupabaseClient get _cliente => Supabase.instance.client;
 
-  Future<List<MensajePedido>> leer(String pedidoId) async {
-    final filas = await _cliente.rpc(
-      'leer_chat',
-      params: {'p_order_id': pedidoId},
-    );
-    return (filas as List)
-        .cast<Map<String, dynamic>>()
-        .map(MensajePedido.desdeMapa)
-        .toList();
-  }
+  Future<List<MensajePedido>> leer(String pedidoId) async =>
+      _comoMensajes(await _filasChat(pedidoId));
+
+  Future<Object?> _filasChat(String pedidoId) =>
+      _cliente.rpc('leer_chat', params: {'p_order_id': pedidoId});
+
+  static List<MensajePedido> _comoMensajes(Object? filas) => (filas as List)
+      .cast<Map<String, dynamic>>()
+      .map(MensajePedido.desdeMapa)
+      .toList();
 
   /// Todas las conversaciones abiertas, la más reciente primero.
   Future<List<ResumenChat>> listarChats() async {
@@ -57,50 +58,23 @@ class RepositorioChatPedido {
   /// Emite el hilo entero cada vez que cambia.
   ///
   /// Igual que la pantalla de espera del pedido: Realtime como camino normal y
-  /// un sondeo corto de respaldo. En un chat la espera se nota más que en
-  /// ningún otro sitio, así que si el websocket no conecta —red del campus,
-  /// proxy, pestaña suspendida— la conversación tiene que avanzar igual en vez
-  /// de parecer que la otra persona dejó de contestar.
-  Stream<List<MensajePedido>> escuchar(String pedidoId) {
-    late final StreamController<List<MensajePedido>> controlador;
-    StreamSubscription<dynamic>? tiempoReal;
-    Timer? sondeo;
-
-    Future<void> emitir() async {
-      if (controlador.isClosed) return;
-      try {
-        controlador.add(await leer(pedidoId));
-      } catch (error) {
-        // El chat cerrado no es un fallo de red: el pedido se entregó
-        // mientras la pantalla estaba abierta y ya no hay hilo que leer.
-        if (error.toString().contains('CHAT_CERRADO')) {
-          if (!controlador.isClosed) controlador.addError(error);
-          return;
-        }
-        // Cualquier otro fallo es puntual: lo reintenta el siguiente sondeo.
-      }
-    }
-
-    controlador = StreamController<List<MensajePedido>>(
-      onListen: () {
-        emitir();
-        sondeo = Timer.periodic(const Duration(seconds: 4), (_) => emitir());
-        try {
-          tiempoReal = _cliente
-              .from('mensajes_pedido')
-              .stream(primaryKey: ['id'])
-              .eq('order_id', pedidoId)
-              .listen((_) => emitir(), onError: (_) {});
-        } catch (_) {
-          // Sin websocket queda el sondeo.
-        }
-      },
-      onCancel: () {
-        sondeo?.cancel();
-        tiempoReal?.cancel();
-      },
-    );
-
-    return controlador.stream;
-  }
+  /// un sondeo de respaldo. En un chat la espera se nota más que en ningún
+  /// otro sitio, así que si el websocket no conecta —red del campus, proxy,
+  /// pestaña suspendida— la conversación tiene que avanzar igual en vez de
+  /// parecer que la otra persona dejó de contestar: cada 4 segundos con el
+  /// canal caído, como siempre, y cada 15 con el canal entregando. Ver
+  /// `lecturaEnVivo`.
+  Stream<List<MensajePedido>> escuchar(String pedidoId) => lecturaEnVivo(
+    leerFilas: () => _filasChat(pedidoId),
+    convertir: _comoMensajes,
+    tiempoReal: () => _cliente
+        .from('mensajes_pedido')
+        .stream(primaryKey: ['id'])
+        .eq('order_id', pedidoId),
+    respaldo: const Duration(seconds: 4),
+    respaldoConCanalVivo: const Duration(seconds: 15),
+    // El chat cerrado no es un fallo de red: el pedido se entregó mientras
+    // la pantalla estaba abierta y ya no hay hilo que leer.
+    esErrorFinal: (error) => error.toString().contains('CHAT_CERRADO'),
+  );
 }

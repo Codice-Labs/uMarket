@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../elementos_compartidos/tiempo_real/lectura_en_vivo.dart';
 import '../modelos/pedido.dart';
 
 /// Contacto de WhatsApp revelado tras aceptar un pedido.
@@ -120,6 +121,13 @@ class RepositorioPedidos {
   }
 
   Future<Pedido?> obtener(String pedidoId) async {
+    final fila = await _filaPedido(pedidoId);
+    return fila == null ? null : Pedido.desdeMapa(fila);
+  }
+
+  /// La fila del pedido tal como llega, con quien lo cancelo si aplica.
+  /// [escuchar] la compara cruda para no reconstruir si nada cambio.
+  Future<Map<String, dynamic>?> _filaPedido(String pedidoId) async {
     final fila = await _cliente
         .from('pedidos_detallados')
         .select()
@@ -142,7 +150,7 @@ class RepositorioPedidos {
       }
     }
 
-    return Pedido.desdeMapa(enriquecida);
+    return enriquecida;
   }
 
   /// Devuelve el id del pedido creado.
@@ -205,47 +213,18 @@ class RepositorioPedidos {
   /// Emite el pedido cada vez que cambia en el servidor. Lo usa la pantalla
   /// de espera para reaccionar en cuanto el vendedor acepta o rechaza.
   ///
-  /// Combina Realtime (websocket) con un sondeo periodico de respaldo:
-  /// si el websocket falla o se corta (redes de campus, proxies, la pestana
-  /// suspendida), la pantalla sigue actualizandose igual en vez de quedarse
-  /// esperando un evento que nunca llega. Los errores del canal se tragan
-  /// a proposito: el sondeo es la garantia de progreso.
-  Stream<Pedido?> escuchar(String pedidoId) {
-    late final StreamController<Pedido?> controlador;
-    StreamSubscription<dynamic>? tiempoReal;
-    Timer? sondeo;
-
-    Future<void> emitir() async {
-      if (controlador.isClosed) return;
-      try {
-        controlador.add(await obtener(pedidoId));
-      } catch (_) {
-        // Fallo puntual de red: el siguiente sondeo lo reintenta.
-      }
-    }
-
-    controlador = StreamController<Pedido?>(
-      onListen: () {
-        emitir();
-        // Respaldo corto: es la pantalla donde el usuario esta mirando
-        // fijamente, esperando que el vendedor responda.
-        sondeo = Timer.periodic(const Duration(seconds: 2), (_) => emitir());
-        try {
-          tiempoReal = _cliente
-              .from('orders')
-              .stream(primaryKey: ['id'])
-              .eq('id', pedidoId)
-              .listen((_) => emitir(), onError: (_) {});
-        } catch (_) {
-          // Sin websocket queda el sondeo.
-        }
-      },
-      onCancel: () {
-        sondeo?.cancel();
-        tiempoReal?.cancel();
-      },
-    );
-
-    return controlador.stream;
-  }
+  /// Realtime es el camino normal: avisa al instante. El sondeo es el
+  /// respaldo si el websocket falla o se corta (redes de campus, proxies, la
+  /// pestana suspendida): cada 2 segundos con el canal caido, como siempre,
+  /// y cada 15 con el canal entregando, por si se perdio un aviso. Ver
+  /// `lecturaEnVivo`.
+  Stream<Pedido?> escuchar(String pedidoId) => lecturaEnVivo(
+    leerFilas: () => _filaPedido(pedidoId),
+    convertir: (fila) =>
+        fila == null ? null : Pedido.desdeMapa(fila as Map<String, dynamic>),
+    tiempoReal: () =>
+        _cliente.from('orders').stream(primaryKey: ['id']).eq('id', pedidoId),
+    respaldo: const Duration(seconds: 2),
+    respaldoConCanalVivo: const Duration(seconds: 15),
+  );
 }

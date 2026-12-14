@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../configuracion_aplicacion/configuracion_tema.dart';
+import '../../../elementos_compartidos/imagenes/ancho_para_cubrir.dart';
 
 /// Acceso para crear o administrar el local, presentado como una tarjeta más
 /// del catálogo para no interrumpir visualmente la lista.
@@ -35,12 +36,21 @@ class InvitacionAbrirLocal extends StatelessWidget {
                     ? ConfiguracionTema.superficieOscura
                     : const Color(0xFFE6E1D5),
                 child: SizedBox.expand(
-                  child: Image.asset(
-                    yaTieneLocal
-                        ? 'assets/images/locales/buho-chef-administrar.png'
-                        : 'assets/images/locales/buho-chef-comenzar.png',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.center,
+                  child: LayoutBuilder(
+                    builder: (context, limites) => Image.asset(
+                      yaTieneLocal
+                          ? 'assets/images/locales/buho-chef-administrar.webp'
+                          : 'assets/images/locales/buho-chef-comenzar.webp',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      // Las dos ilustraciones miden 1448 x 1086.
+                      cacheWidth: anchoParaCubrir(
+                        context,
+                        limites,
+                        anchoImagen: 1448,
+                        altoImagen: 1086,
+                      ),
+                    ),
                   ),
                 ),
               ),
